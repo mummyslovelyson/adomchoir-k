@@ -1,0 +1,66 @@
+import { useState } from 'react'
+import { Package } from 'lucide-react'
+import { getDB, setDB, logAudit } from '../../lib/db'
+import { formatDate, formatMoney } from '../../lib/utils'
+import { useAuthStore, useNotificationStore } from '../../lib/authStore'
+import { PageHeader, DataTable, SelectFilter, StatCard } from '../../components/ui/Table'
+import Badge from '../../components/ui/Badge'
+
+const ORDER_STATUSES = ['Pending Payment', 'Processing', 'Ready for Pickup', 'Shipped', 'Delivered', 'Cancelled', 'Refunded']
+
+export default function AdminOrders() {
+  const user = useAuthStore((s) => s.user)
+  const pushToast = useNotificationStore((s) => s.push)
+  const [dbState, setDbState] = useState(() => getDB())
+  const [statusFilter, setStatusFilter] = useState('')
+
+  const orders = (dbState.orders || []).filter((o) => !statusFilter || o.status === statusFilter)
+  const totalSales = (dbState.orders || []).filter((o) => !['Cancelled', 'Refunded'].includes(o.status)).reduce((s, o) => s + Number(o.total || 0), 0)
+
+  const updateOrderStatus = (order, nextStatus) => {
+    const latestDB = getDB()
+    latestDB.orders = (latestDB.orders || []).map((o) => (o.id === order.id ? { ...o, status: nextStatus } : o))
+    setDB(latestDB)
+    setDbState(latestDB)
+    logAudit(user, 'ORDER_STATUS_UPDATED', `${order.ref || order.id} (${order.customer})`, `Status: ${nextStatus}`, 'Merchandise')
+    pushToast(`Order updated to ${nextStatus}.`, 'success')
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Merchandise Orders" subtitle="Confirm payments, process fulfillment and manage deliveries" />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard icon={Package} label="Total Orders" value={(dbState.orders || []).length} tone="brand" />
+        <StatCard icon={Package} label="Merchandise Revenue" value={formatMoney(totalSales)} tone="green" />
+        <StatCard icon={Package} label="Pending Fulfillment" value={(dbState.orders || []).filter((o) => !['Delivered', 'Cancelled', 'Refunded'].includes(o.status)).length} tone="amber" />
+      </div>
+
+      <div className="max-w-xs">
+        <SelectFilter value={statusFilter} onChange={setStatusFilter} options={ORDER_STATUSES} placeholder="All Order Statuses" />
+      </div>
+
+      <DataTable
+        columns={[
+          { key: 'ref', label: 'Order', sortable: true, render: (o) => <span className="font-mono text-xs font-semibold">{o.ref || o.id}</span> },
+          { key: 'customer', label: 'Customer', sortable: true, render: (o) => <div><p className="font-semibold text-ink-900">{o.customer}</p><p className="text-xs text-ink-400">{o.delivery || 'Standard'}</p></div> },
+          { key: 'items', label: 'Items', render: (o) => <span className="text-xs">{o.items}</span> },
+          { key: 'total', label: 'Total', sortable: true, render: (o) => formatMoney(o.total) },
+          { key: 'date', label: 'Date', sortable: true, render: (o) => formatDate(o.date) },
+          { key: 'status', label: 'Status', render: (o) => <Badge status={o.status} /> },
+        ]}
+        data={orders}
+        actions={(o) => (
+          <select
+            value={o.status}
+            onChange={(e) => updateOrderStatus(o, e.target.value)}
+            className="input w-36 py-1 text-xs"
+            aria-label="Order status"
+          >
+            {ORDER_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
+          </select>
+        )}
+      />
+    </div>
+  )
+}

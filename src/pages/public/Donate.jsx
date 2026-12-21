@@ -1,0 +1,199 @@
+import { useState } from 'react'
+import { motion } from 'framer-motion'
+import { HeartHandshake, CheckCircle2, Printer, ShieldCheck } from 'lucide-react'
+import { getDB, setDB } from '../../lib/db'
+import { publicApi, getApiError } from '../../lib/api'
+import { formatMoney, openPrintableReport } from '../../lib/utils'
+import { donateImage } from '../../lib/images'
+import { useNotificationStore } from '../../lib/authStore'
+
+const campaigns = [
+  { id: 'General Support', title: 'General Choir Support', desc: 'Supports weekly choir operations, music sheets and administration.' },
+  { id: 'Equipment & Uniforms', title: 'Equipment & Uniforms', desc: 'Supports choir robes, uniforms and musical instruments.' },
+  { id: 'Programmes & Outreach', title: 'Programmes & Outreach', desc: 'Supports concerts, church ministrations and community outreach.' },
+]
+
+const presets = [50, 100, 250, 500, 1000]
+
+export default function Donate() {
+  const pushToast = useNotificationStore((s) => s.push)
+  const [campaign, setCampaign] = useState('General Support')
+  const [amount, setAmount] = useState(100)
+  const [donor, setDonor] = useState('')
+  const [email, setEmail] = useState('')
+  const [anonymous, setAnonymous] = useState(false)
+  const [method, setMethod] = useState('Paystack Mobile Money')
+  const [message, setMessage] = useState('')
+  const [receipt, setReceipt] = useState(null)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!amount || Number(amount) <= 0) {
+      pushToast('Please enter a valid donation amount.', 'error')
+      return
+    }
+    if (!anonymous && !donor.trim()) {
+      pushToast('Please enter your name or choose Anonymous Donation.', 'error')
+      return
+    }
+    try {
+      const saved = await publicApi.submitDonation({
+        campaign,
+        donor: anonymous ? 'Anonymous' : donor.trim(),
+        email: email.trim() || undefined,
+        anonymous,
+        amount: Number(amount),
+        method,
+        message,
+      })
+      const entry = {
+        id: saved?.id,
+        ref: saved?.reference || saved?.ref,
+        donor: saved?.donor_name || (anonymous ? 'Anonymous' : donor.trim()),
+        email: email.trim(),
+        amount: Number(amount),
+        date: saved?.donated_date || new Date().toISOString().slice(0, 10),
+        method,
+        campaign,
+        anonymous,
+        message,
+      }
+      const db = getDB()
+      db.donations = [entry, ...(db.donations || [])]
+      setDB(db)
+      setReceipt(entry)
+      pushToast('Thank you for your generous support!', 'success')
+    } catch (err) {
+      pushToast(getApiError(err, 'Unable to record donation — backend server unavailable.'), 'error')
+    }
+  }
+
+  const printReceipt = () => {
+    if (!receipt) return
+    openPrintableReport(
+      `Donation Receipt — ${receipt.ref}`,
+      `<p><strong>Donor:</strong> ${receipt.donor}</p>
+       <p><strong>Campaign:</strong> ${receipt.campaign}</p>
+       <p><strong>Amount:</strong> ${formatMoney(receipt.amount)}</p>
+       <p><strong>Channel:</strong> ${receipt.method}</p>
+       <p><strong>Date:</strong> ${receipt.date}</p>
+       <p style="margin-top:16px;">Thank you for supporting Adom Choir&apos;s ministry and music education outreach.</p>`,
+    )
+  }
+
+  return (
+    <div>
+      <section className="relative overflow-hidden bg-ink-950 py-16 text-white">
+        <img src={donateImage} alt="Support Adom Choir" className="absolute inset-0 h-full w-full object-cover opacity-25" />
+        <div className="container-app relative">
+          <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-300">
+            Support the Ministry
+          </motion.p>
+          <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="mt-2 text-4xl font-bold text-white sm:text-5xl">
+            Support Adom Choir Kumasi
+          </motion.h1>
+          <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="mt-3 max-w-2xl text-ink-200">
+            Select a support fund and complete your contribution below.
+          </motion.p>
+        </div>
+      </section>
+
+      <section className="py-12 lg:py-16">
+        <div className="container-app grid gap-8 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <div className="card p-6 sm:p-8">
+              {receipt ? (
+                <div className="py-6 text-center">
+                  <CheckCircle2 size={48} className="mx-auto text-emerald-600" />
+                  <h2 className="mt-4 text-2xl font-bold">Thank You for Your Gift!</h2>
+                  <p className="mt-2 text-sm text-ink-600">
+                    Receipt Reference: <strong>{receipt.ref}</strong> &middot; Amount: <strong className="text-brand-700">{formatMoney(receipt.amount)}</strong>
+                  </p>
+                  <div className="mt-6 flex flex-wrap justify-center gap-3">
+                    <button onClick={printReceipt} className="btn-secondary"><Printer size={15} /> Print Receipt</button>
+                    <button onClick={() => setReceipt(null)} className="btn-primary">Give Again</button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={submit} className="space-y-5">
+                  <h2 className="text-xl font-bold">Make a Donation</h2>
+                  <div>
+                    <label className="label">Choose Fund / Campaign</label>
+                    <select value={campaign} onChange={(e) => setCampaign(e.target.value)} className="input">
+                      {campaigns.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="label">Donation Amount (GH&#8373;)</label>
+                    <div className="mb-3 flex flex-wrap gap-2">
+                      {presets.map((val) => (
+                        <button
+                          type="button"
+                          key={val}
+                          onClick={() => setAmount(val)}
+                          className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                            Number(amount) === val ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-700 hover:bg-ink-200'
+                          }`}
+                        >
+                          {formatMoney(val)}
+                        </button>
+                      ))}
+                    </div>
+                    <input type="number" min={5} value={amount} onChange={(e) => setAmount(e.target.value)} className="input" placeholder="Enter custom amount" />
+                  </div>
+
+                  <label className="flex items-center gap-2 text-sm text-ink-700">
+                    <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="rounded border-ink-300 text-brand-600 focus:ring-brand-500" />
+                    Donate anonymously
+                  </label>
+
+                  {!anonymous && (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="label">Full Name / Family / Organization</label>
+                        <input value={donor} onChange={(e) => setDonor(e.target.value)} className="input" placeholder="Full name or organization" />
+                      </div>
+                      <div>
+                        <label className="label">Email (for receipt)</label>
+                        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" placeholder="you@example.com" />
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="label">Payment Method</label>
+                    <select value={method} onChange={(e) => setMethod(e.target.value)} className="input">
+                      <option value="Paystack Mobile Money">Paystack — Mobile Money</option>
+                      <option value="Paystack Card">Paystack — Visa / Mastercard</option>
+                      <option value="Bank Transfer">Bank Transfer</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="label">Note or Dedication (Optional)</label>
+                    <textarea rows={2} value={message} onChange={(e) => setMessage(e.target.value)} className="input" placeholder="Words of encouragement..." />
+                  </div>
+
+                  <button type="submit" className="btn-primary w-full">
+                    <ShieldCheck size={16} /> Donate {formatMoney(amount)}
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {campaigns.map((c) => (
+              <div key={c.id} className="card p-5">
+                <HeartHandshake size={20} className="mb-2 text-brand-600" />
+                <h3 className="font-semibold text-ink-900">{c.title}</h3>
+                <p className="mt-1 text-sm text-ink-500">{c.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}

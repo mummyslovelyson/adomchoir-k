@@ -1,0 +1,235 @@
+import axios from 'axios'
+
+export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1'
+
+let inMemoryAccessToken = null
+
+export const setMemoryAccessToken = (token) => {
+  inMemoryAccessToken = token || null
+}
+
+const readCookie = (name) => {
+  if (typeof document === 'undefined') return null
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`))
+  return match ? decodeURIComponent(match[1]) : null
+}
+
+const isUnsafeMethod = (method = 'get') => !['get', 'head', 'options'].includes(String(method).toLowerCase())
+
+export const api = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: true,
+  timeout: 120000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+api.interceptors.request.use((config) => {
+  if (inMemoryAccessToken) {
+    config.headers.Authorization = `Bearer ${inMemoryAccessToken}`
+  }
+  // Integrity: echo the double-submit CSRF token so cookie-authenticated
+  // state-changing requests cannot be forged by another site.
+  if (isUnsafeMethod(config.method)) {
+    const csrfToken = readCookie('csrfToken')
+    if (csrfToken) config.headers['X-CSRF-Token'] = csrfToken
+  }
+  return config
+})
+
+let refreshPromise = null
+api.interceptors.response.use(
+  (res) => res,
+  async (err) => {
+    const original = err?.config
+    if (
+      err?.response?.status === 401 &&
+      original &&
+      !original._retry &&
+      !String(original.url || '').includes('/auth/login') &&
+      !String(original.url || '').includes('/auth/admin/login') &&
+      !String(original.url || '').includes('/auth/refresh-token')
+    ) {
+      original._retry = true
+      try {
+        if (!refreshPromise) {
+          refreshPromise = api.post('/auth/refresh-token').finally(() => {
+            refreshPromise = null
+          })
+        }
+        const refreshed = await refreshPromise
+        const token = refreshed?.data?.data?.accessToken || refreshed?.data?.accessToken
+        if (token) setMemoryAccessToken(token)
+        return api(original)
+      } catch {
+        setMemoryAccessToken(null)
+      }
+    }
+    return Promise.reject(err)
+  },
+)
+
+const unwrap = (res) => {
+  const body = res?.data
+  if (body && typeof body === 'object' && 'success' in body && 'data' in body) {
+    return body.data
+  }
+  return body
+}
+
+export const getApiError = (err, fallback = 'Request failed. Please ensure the backend server is connected.') =>
+  err?.response?.data?.message || err?.response?.data?.error || err?.message || fallback
+
+// Availability: the access token only lives in memory, so a page reload (or the
+// 15-minute token expiry) leaves authenticated requests tokenless. The 7-day
+// refresh cookie can still be valid, so try to exchange it for a fresh token.
+export const refreshSession = async () => {
+  const res = await api.post('/auth/refresh-token')
+  const payload = unwrap(res)
+  const token = payload?.accessToken || res?.data?.accessToken
+  if (token) setMemoryAccessToken(token)
+  return payload?.user || null
+}
+
+export const authApi = {
+  login: async (identifier, password, portal = 'member') => {
+    const res = await api.post(portal === 'admin' ? '/auth/admin/login' : '/auth/login', {
+      identifier,
+      password,
+    })
+    const payload = unwrap(res)
+    if (payload?.accessToken) setMemoryAccessToken(payload.accessToken)
+    return payload
+  },
+  verifyMfa: async (challengeToken, code) => {
+    const res = await api.post('/auth/verify-mfa', { challengeToken, code })
+    const payload = unwrap(res)
+    if (payload?.accessToken) setMemoryAccessToken(payload.accessToken)
+    return payload
+  },
+  logout: async () => {
+    setMemoryAccessToken(null)
+    await api.post('/auth/logout')
+  },
+  me: async () => unwrap(await api.get('/auth/me')),
+  updateProfile: async (updates) => unwrap(await api.patch('/auth/profile', updates)),
+  sendOtp: async (email, purpose = 'registration', phone, name) =>
+    unwrap(await api.post('/auth/otp/send', { email: email || undefined, phone: phone || undefined, name: name || undefined, purpose })),
+  registerApplication: async (payload, otpCode) =>
+    unwrap(await api.post('/membership-applications', { ...payload, otpCode })),
+  lookupApplication: async (email) =>
+    unwrap(await api.get('/membership-applications/status', { params: { email } })),
+  requestPasswordReset: async (identifier) => unwrap(await api.post('/auth/password/forgot', { identifier })),
+  resetPassword: async (identifier, code, newPassword) =>
+    unwrap(await api.post('/auth/password/reset', { identifier, code, newPassword })),
+  changePassword: async (currentPassword, newPassword) =>
+    unwrap(await api.post('/auth/change-password', { currentPassword, newPassword })),
+}
+
+export const dataApi = {
+  bootstrap: async () => unwrap(await api.get('/bootstrap')),
+  fetchUsers: async () => unwrap(await api.get('/users')),
+  syncDatabase: async (db) => unwrap(await api.put('/state', { db })),
+  syncUsers: async (users) => unwrap(await api.put('/users/sync', { users })),
+  saveCollectionItem: async (collection, item) => unwrap(await api.post(`/${collection}`, item)),
+  deleteCollectionItem: async (collection, id) => unwrap(await api.delete(`/${collection}/${id}`)),
+  createAuditLog: async (entry) => unwrap(await api.post('/audit-logs', entry)),
+  createNotification: async (item) => unwrap(await api.post('/notifications', item)),
+}
+
+export const publicApi = {
+  subscribeNewsletter: async (email) => unwrap(await api.post('/contact/newsletter', { email })),
+  sendEnquiry: async (payload) => unwrap(await api.post('/contact/enquiries', payload)),
+  submitBooking: async (payload) => unwrap(await api.post('/bookings', payload)),
+  submitDonation: async (payload) => unwrap(await api.post('/donations', payload)),
+  placeOrder: async (payload) => unwrap(await api.post('/orders', payload)),
+}
+
+export const memberApi = {
+  requestAttendanceCorrection: async (payload) => unwrap(await api.post('/attendance/corrections', payload)),
+  markNotificationRead: async (id) => unwrap(await api.patch(`/notifications/${encodeURIComponent(id)}/read`)),
+  markAllNotificationsRead: async () => unwrap(await api.post('/notifications/read-all')),
+  sendMessage: async (payload) => unwrap(await api.post('/messages', payload)),
+}
+
+export const paymentsApi = {
+  initiatePayment: async (payload) => unwrap(await api.post('/payments/initialize', payload)),
+  verifyPayment: async (reference) => unwrap(await api.get(`/payments/verify/${encodeURIComponent(reference)}`)),
+  checkoutTickets: async (payload) => unwrap(await api.post('/tickets/orders', payload)),
+  checkinTicket: async (payload) => unwrap(await api.post('/tickets/check-in', payload)),
+}
+
+export const auditionsApi = {
+  // Public & Shared
+  listVoiceSections: async () => unwrap(await api.get('/auditions/voice-sections')),
+  listProgrammes: async (params) => unwrap(await api.get('/auditions/programmes', { params })),
+  getProgramme: async (id) => unwrap(await api.get(`/auditions/programmes/${encodeURIComponent(id)}`)),
+  submitApplication: async (payload) => unwrap(await api.post('/auditions/applications', payload)),
+  uploadDocument: async (appId, payloadOrFormData) => {
+    const isForm = typeof FormData !== 'undefined' && payloadOrFormData instanceof FormData
+    const res = await api.post(`/auditions/applications/${encodeURIComponent(appId)}/documents`, payloadOrFormData, {
+      headers: isForm ? { 'Content-Type': 'multipart/form-data' } : undefined,
+    })
+    return unwrap(res)
+  },
+  trackApplication: async (reference, email) =>
+    unwrap(await api.get('/auditions/applications/track', { params: { reference, email } })),
+  withdrawApplication: async (id, payload) =>
+    unwrap(await api.post(`/auditions/applications/${encodeURIComponent(id)}/withdraw`, payload)),
+  getMyResult: async (id, params) =>
+    unwrap(await api.get(`/auditions/applications/${encodeURIComponent(id)}/my-result`, { params })),
+
+  // Dashboard & Reports
+  getOverview: async (params) => unwrap(await api.get('/auditions/dashboard/overview', { params })),
+  getStatistics: async (params) => unwrap(await api.get('/auditions/dashboard/statistics', { params })),
+  exportReportCsv: async (params) => {
+    const res = await api.get('/auditions/reports/export', { params, responseType: 'blob' })
+    return res.data
+  },
+
+  // Programmes Management
+  createProgramme: async (payload) => unwrap(await api.post('/auditions/programmes', payload)),
+  updateProgramme: async (id, payload) => unwrap(await api.patch(`/auditions/programmes/${encodeURIComponent(id)}`, payload)),
+  publishProgramme: async (id) => unwrap(await api.post(`/auditions/programmes/${encodeURIComponent(id)}/publish`)),
+  closeProgramme: async (id) => unwrap(await api.post(`/auditions/programmes/${encodeURIComponent(id)}/close`)),
+  cancelProgramme: async (id) => unwrap(await api.post(`/auditions/programmes/${encodeURIComponent(id)}/cancel`)),
+  archiveProgramme: async (id) => unwrap(await api.delete(`/auditions/programmes/${encodeURIComponent(id)}`)),
+
+  // Application Review
+  listApplications: async (params) => unwrap(await api.get('/auditions/applications', { params })),
+  getApplication: async (id) => unwrap(await api.get(`/auditions/applications/${encodeURIComponent(id)}`)),
+  updateApplication: async (id, payload) => unwrap(await api.patch(`/auditions/applications/${encodeURIComponent(id)}`, payload)),
+  shortlistApplication: async (id, notes) => unwrap(await api.post(`/auditions/applications/${encodeURIComponent(id)}/shortlist`, { notes })),
+  declineApplication: async (id, notes) => unwrap(await api.post(`/auditions/applications/${encodeURIComponent(id)}/decline`, { notes })),
+  requestInformation: async (id, message) => unwrap(await api.post(`/auditions/applications/${encodeURIComponent(id)}/request-information`, { message })),
+
+  // Scheduling & Panels
+  listSlots: async (params) => unwrap(await api.get('/auditions/slots', { params })),
+  createSlot: async (payload) => unwrap(await api.post('/auditions/slots', payload)),
+  updateSlot: async (id, payload) => unwrap(await api.patch(`/auditions/slots/${encodeURIComponent(id)}`, payload)),
+  deleteSlot: async (id) => unwrap(await api.delete(`/auditions/slots/${encodeURIComponent(id)}`)),
+  listSchedules: async (params) => unwrap(await api.get('/auditions/schedules', { params })),
+  listAssessors: async () => unwrap(await api.get('/auditions/assessors')),
+  scheduleCandidate: async (appId, payload) => unwrap(await api.post(`/auditions/applications/${encodeURIComponent(appId)}/schedule`, payload)),
+  bulkSchedule: async (payload) => unwrap(await api.post('/auditions/schedules/bulk', payload)),
+  reschedule: async (id, payload) => unwrap(await api.patch(`/auditions/schedules/${encodeURIComponent(id)}`, payload)),
+  cancelSchedule: async (id, reason) => unwrap(await api.post(`/auditions/schedules/${encodeURIComponent(id)}/cancel`, { reason })),
+
+  // Criteria & Assessments
+  listCriteria: async (params) => unwrap(await api.get('/auditions/criteria', { params })),
+  createCriterion: async (payload) => unwrap(await api.post('/auditions/criteria', payload)),
+  updateCriterion: async (id, payload) => unwrap(await api.patch(`/auditions/criteria/${encodeURIComponent(id)}`, payload)),
+  deleteCriterion: async (id) => unwrap(await api.delete(`/auditions/criteria/${encodeURIComponent(id)}`)),
+  listAssessments: async (params) => unwrap(await api.get('/auditions/assessments', { params })),
+  getCandidateAssessments: async (appId) => unwrap(await api.get(`/auditions/applications/${encodeURIComponent(appId)}/assessment`)),
+  submitAssessment: async (appId, payload) => unwrap(await api.post(`/auditions/applications/${encodeURIComponent(appId)}/assessments`, payload)),
+  updateAssessment: async (id, payload) => unwrap(await api.patch(`/auditions/assessments/${encodeURIComponent(id)}`, payload)),
+
+  // Results & Membership Transfer
+  listResults: async (params) => unwrap(await api.get('/auditions/results', { params })),
+  recordDecision: async (appId, payload) => unwrap(await api.post(`/auditions/applications/${encodeURIComponent(appId)}/result`, payload)),
+  publishResult: async (id) => unwrap(await api.post(`/auditions/results/${encodeURIComponent(id)}/publish`)),
+  publishBatchResults: async (resultIds) => unwrap(await api.post('/auditions/results/publish-batch', { resultIds })),
+  transferToMembership: async (appId) => unwrap(await api.post(`/auditions/applications/${encodeURIComponent(appId)}/transfer-membership`)),
+}
