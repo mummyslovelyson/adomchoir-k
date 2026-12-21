@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://adomchoir-backend.onrender.com/api/:path*"
+    }
+  ]
+}
