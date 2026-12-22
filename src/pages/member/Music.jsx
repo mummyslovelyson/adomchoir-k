@@ -1,3 +1,4 @@
+import { audioTracks } from '../../lib/audioTracks'
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { Play, Pause, FileText, Download, Music as MusicIcon } from 'lucide-react'
 import { getDB } from '../../lib/db'
@@ -26,9 +27,14 @@ export default function MemberMusic() {
   useEffect(() => {
     const audio = audioRef.current
     if (!audio) return
-    if (activeTrack) audio.play().catch(() => {})
+    if (activeTrack) audio.play().catch(() => {
+      if (audio.getAttribute('src') === activeTrack.url) {
+        setActiveTrack(null)
+        pushToast('Could not play this recording. Check the audio link.', 'error')
+      }
+    })
     else audio.pause()
-  }, [activeTrack])
+  }, [activeTrack, pushToast])
 
   const songs = useMemo(() => {
     return (db.songs || []).filter((s) => {
@@ -44,12 +50,11 @@ export default function MemberMusic() {
 
   const categories = [...new Set((db.songs || []).map((s) => s.category))]
 
-  const togglePlay = (songId, part) => {
+  const togglePlay = (songId, part, url) => {
     if (activeTrack?.songId === songId && activeTrack?.part === part) {
       setActiveTrack(null)
     } else {
-      setActiveTrack({ songId, part })
-      pushToast(`Playing ${part} practice track`, 'info')
+      setActiveTrack({ songId, part, url })
     }
   }
 
@@ -66,7 +71,7 @@ export default function MemberMusic() {
     <div className="space-y-6">
       <audio
         ref={audioRef}
-        src={`https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3?filename=music-Piano-Volleyball-11835.mp3&t=${activeTrack?.songId || '0'}`}
+        src={activeTrack?.url}
         preload="none"
         onEnded={() => setActiveTrack(null)}
       />
@@ -96,9 +101,7 @@ export default function MemberMusic() {
       ) : (
         <div className="space-y-4">
           {songs.map((song) => {
-            const parts = ['Full', 'Soprano', 'Alto', 'Tenor', 'Bass'].filter(
-              (p) => song.practiceTracks?.[p] !== false,
-            )
+            const parts = audioTracks(song)
             return (
               <div key={song.id} className="card p-5">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
@@ -124,13 +127,14 @@ export default function MemberMusic() {
                 </div>
 
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-ink-100 pt-3">
-                  {parts.map((part) => {
+                  {!parts.length && <span className="text-sm text-ink-500">No recording available.</span>}
+                  {parts.map(({part, url}) => {
                     const isCurrent = activeTrack?.songId === song.id && activeTrack?.part === part
                     const isMyVoice = part === voice
                     return (
                       <button
                         key={part}
-                        onClick={() => togglePlay(song.id, part)}
+                        onClick={() => togglePlay(song.id, part, url)}
                         className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                           isCurrent
                             ? 'bg-brand-700 text-white'

@@ -1,3 +1,4 @@
+import { audioTracks } from '../../lib/audioTracks'
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Play, Pause, FileText, Download, Music as MusicIcon } from 'lucide-react'
@@ -10,6 +11,7 @@ import { openPrintableReport } from '../../lib/utils'
 import { Link } from 'react-router-dom'
 
 function AudioPlayerItem({ song, isPlaying, onPlay, onViewLyrics, onDownloadScore }) {
+  const recording = audioTracks(song).find(track => track.part === 'Full')
   const audioRef = useRef(null)
   const [progress, setProgress] = useState(0)
 
@@ -24,9 +26,9 @@ function AudioPlayerItem({ song, isPlaying, onPlay, onViewLyrics, onDownloadScor
   useEffect(() => {
     const audio = audioRef.current
     if (!audio) return
-    if (isPlaying) audio.play().catch(() => {})
+    if (isPlaying) audio.play().catch(() => onPlay(null))
     else audio.pause()
-  }, [isPlaying])
+  }, [isPlaying, onPlay])
 
   const toggle = () => {
     if (isPlaying) {
@@ -39,10 +41,12 @@ function AudioPlayerItem({ song, isPlaying, onPlay, onViewLyrics, onDownloadScor
 
   return (
     <div className="card flex items-center gap-4 p-4 transition-shadow hover:shadow-card-hover">
-      <audio ref={audioRef} src={`https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3?filename=music-Piano-Volleyball-11835.mp3&t=${song.id}`} preload="none" onEnded={() => onPlay(null)} />
+      <audio ref={audioRef} src={recording?.url} preload="none" onEnded={() => onPlay(null)} />
       <button
+        disabled={!recording}
+        title={recording ? song.title : "No recording available"}
         onClick={toggle}
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-colors ${
+        className={`flex disabled:opacity-40 h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-colors ${
           isPlaying ? 'bg-brand-800' : 'bg-brand-600 hover:bg-brand-700'
         }`}
         aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`}

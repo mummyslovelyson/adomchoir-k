@@ -27,6 +27,8 @@ export default function AdminSettings() {
       setMaintenance(row.maintenance_mode)
       setSettings(current => ({
         ...current,
+        checkoutStatus: row.checkoutStatus,
+        recordingUploads: row.recordingUploads,
         maintenanceMode: row.maintenance_mode,
         backupStatus: row.backup_status || 'Unknown',
         lastBackup: row.last_backup_at ? new Date(row.last_backup_at).toLocaleString() : 'No backup recorded',
@@ -46,7 +48,7 @@ export default function AdminSettings() {
         choirName: settings.choirName, tagline: settings.tagline, currency: settings.currency,
         registrationOpen: settings.registrationOpen, mandatoryFields: settings.mandatoryFields,
         highValueExpenseThreshold: Number(settings.highValueExpenseThreshold || 1000),
-        paystackMode: settings.paystackMode, emailProvider: settings.emailProvider, smsProvider: settings.smsProvider,
+        emailProvider: settings.emailProvider, smsProvider: settings.smsProvider,
       }
       const saved = await dataApi.saveSettings(changes)
       const mode = saved?.maintenance_mode
@@ -134,16 +136,16 @@ export default function AdminSettings() {
       {tab === 'integrations' && (
         <div className="card max-w-2xl space-y-4 p-6">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label">Paystack Public Key</label>
-              <p className="text-xs text-ink-500">Ask the site administrator to change this key.</p>
-            </div>
-            <div>
-              <label className="label">Paystack mode</label>
-              <select value={settings.paystackMode || 'Test Mode'} onChange={(e) => setSettings({ ...settings, paystackMode: e.target.value })} className="input">
-                <option value="Test Mode">Test Mode</option>
-                <option value="Live Mode">Live Mode</option>
-              </select>
+            <div className="sm:col-span-2">
+              <h3 className="label">Paystack on the running server</h3>
+              <p role="status" className="text-sm text-ink-700">{({
+                test: 'Test key loaded. Checkout is in test mode.',
+                live: 'Live key loaded. Payments can use real money.',
+                missing: 'The running service did not load PAYSTACK_SECRET_KEY. Check the backend service on Render and redeploy.',
+                invalid: 'The value loaded for the secret key has an unexpected format. Use the secret key from Paystack, not the public key.',
+              })[settings.checkoutStatus] || 'Waiting for the server configuration.'}</p>
+              <button type="button" className="btn-secondary btn-sm mt-2" onClick={() => setReload(n => n + 1)}>Check again</button>
+              <p className="mt-3 text-sm">Recording uploads: {settings.recordingUploads ? 'Cloudinary configured' : 'Use a direct recording link until Cloudinary is configured.'}</p>
             </div>
             <div>
               <label className="label">Email Service Provider</label>
