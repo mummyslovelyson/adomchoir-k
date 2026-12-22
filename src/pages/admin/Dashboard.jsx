@@ -91,21 +91,21 @@ export default function AdminDashboard() {
 
   const metricSpecs = {
     members: () => ({ icon: Users, label: 'Active Members', value: activeMembers.length, sub: `${members.length} total \u00B7 ${suspendedMembers.length} suspended`, tone: 'brand', module: 'members' }),
-    applications: () => ({ icon: UserPlus, label: 'Applications', value: pendingApps.length, sub: `${applications.length} total \u00B7 pending review`, tone: 'amber', module: 'applications' }),
-    attendance: () => ({ icon: ClipboardCheck, label: 'Attendance Rate', value: `${presentRate}%`, sub: `${attendanceRecords.length} records`, tone: 'green', module: 'attendance' }),
-    collections: () => ({ icon: Wallet, label: 'Total Collections', value: formatMoney(totalCollections), sub: `${pendingPayments.length} payments pending`, tone: 'sky', module: 'finance' }),
-    rehearsals: () => ({ icon: CalendarClock, label: 'Rehearsals', value: rehearsals.length, sub: 'Scheduled sessions', tone: 'brand', module: 'rehearsals' }),
-    events: () => ({ icon: CalendarDays, label: 'Published Events', value: publishedEvents.length, sub: `${events.length} total programmes`, tone: 'sky', module: 'events' }),
+    applications: () => ({ icon: UserPlus, label: 'Applications to review', value: pendingApps.length, sub: `${applications.length} received in total`, tone: 'amber', module: 'applications' }),
+    attendance: () => ({ icon: ClipboardCheck, label: 'Attendance Rate', value: `${presentRate}%`, sub: `${attendanceRecords.length} ${attendanceRecords.length === 1 ? 'record' : 'records'}`, tone: 'green', module: 'attendance' }),
+    collections: () => ({ icon: Wallet, label: 'Total Collections', value: formatMoney(totalCollections), sub: `${pendingPayments.length} awaiting confirmation`, tone: 'sky', module: 'finance' }),
+    rehearsals: () => ({ icon: CalendarClock, label: 'Rehearsals', value: rehearsals.length, sub: 'On the calendar', tone: 'brand', module: 'rehearsals' }),
+    events: () => ({ icon: CalendarDays, label: 'Published Events', value: publishedEvents.length, sub: `${events.length} in total`, tone: 'sky', module: 'events' }),
     bookings: () => ({ icon: BookOpen, label: 'Booking Requests', value: pendingBookings.length, sub: 'Awaiting review', tone: 'amber', module: 'bookings' }),
-    announcements: () => ({ icon: Megaphone, label: 'Announcements', value: publishedAnnouncements.length, sub: 'Published to members', tone: 'green', module: 'announcements' }),
+    announcements: () => ({ icon: Megaphone, label: 'Announcements', value: publishedAnnouncements.length, sub: 'Shared with members', tone: 'green', module: 'announcements' }),
     expenses: () => ({ icon: Receipt, label: 'Approved Expenses', value: formatMoney(approvedExpenses), sub: `${pendingExpenses.length} pending approval`, tone: 'amber', module: 'expenses' }),
     pendingPayments: () => ({ icon: Wallet, label: 'Pending Payments', value: pendingPayments.length, sub: 'Awaiting verification', tone: 'amber', module: 'finance' }),
     donations: () => ({ icon: HeartHandshake, label: 'Donations', value: formatMoney(donationsTotal), sub: `${donations.length} recorded`, tone: 'green', module: 'donations' }),
     songs: () => ({ icon: Music, label: 'Music Library', value: songs.length, sub: 'Songs & scores', tone: 'sky', module: 'music' }),
     media: () => ({ icon: ImageIcon, label: 'Gallery Photos', value: galleryPhotos.length, sub: 'Media library', tone: 'brand', module: 'media' }),
     cms: () => ({ icon: Globe, label: 'Website Status', value: cmsStatus, sub: 'Public website', tone: 'green', module: 'cms' }),
-    tickets: () => ({ icon: Ticket, label: 'Ticket Sales', value: formatMoney(ticketTotal), sub: `${ticketOrders.length} orders`, tone: 'brand', module: 'ticketing' }),
-    users: () => ({ icon: Users, label: 'User Accounts', value: allUsers.length, sub: 'Active accounts', tone: 'brand', module: 'users' }),
+    tickets: () => ({ icon: Ticket, label: 'Ticket Sales', value: formatMoney(ticketTotal), sub: `${ticketOrders.length} ${ticketOrders.length === 1 ? 'order' : 'orders'}`, tone: 'brand', module: 'ticketing' }),
+    users: () => ({ icon: Users, label: 'User accounts', value: allUsers.length, sub: `${allUsers.filter(u => u.status === 'active').length} active`, tone: 'brand', module: 'users' }),
   }
 
   // Only show metrics this role is actually allowed to see.
@@ -130,7 +130,7 @@ export default function AdminDashboard() {
   }))
 
   const financeMix = [
-    { name: 'Dues & Forms', amount: duesTotal },
+    { name: 'Dues and fees', amount: duesTotal },
     { name: 'Tickets', amount: ticketTotal },
     { name: 'Merchandise', amount: merchTotal },
     { name: 'Donations', amount: donationsTotal },
@@ -138,10 +138,10 @@ export default function AdminDashboard() {
   ]
 
   const operationItems = [
-    { to: '/applications', label: 'Pending Applications', value: pendingApps.length, status: 'Pending', module: 'applications' },
+    { to: '/applications', label: 'Applications to review', value: pendingApps.length, status: 'Pending', module: 'applications' },
     { to: '/bookings', label: 'Booking Requests', value: pendingBookings.length, status: 'Under Review', module: 'bookings' },
-    { to: '/expenses', label: 'Pending Expense Approvals', value: pendingExpenses.length, status: 'Pending', module: 'expenses' },
-    { to: '/orders', label: 'Active Merch Orders', value: pendingOrders.length, status: 'Processing', module: 'orders' },
+    { to: '/expenses', label: 'Expenses awaiting approval', value: pendingExpenses.length, status: 'Pending', module: 'expenses' },
+    { to: '/orders', label: 'Open orders', value: pendingOrders.length, status: 'Processing', module: 'orders' },
     { to: '/ticketing', label: 'Ticket Orders', value: ticketOrders.length, status: 'Processing', module: 'ticketing' },
   ].filter((item) => hasPermission(role, item.module))
 
@@ -190,8 +190,8 @@ export default function AdminDashboard() {
           {showMembersChart && (
             <div className={`card min-w-0 p-5 ${!showFinanceChart ? 'mx-auto w-full max-w-3xl' : ''}`}>
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-bold text-ink-900">Membership by Voice Section</h2>
-                <Link to={`${base}/members`} className="text-xs font-semibold text-brand-700 hover:underline">Manage &rarr;</Link>
+                <h2 className="font-bold text-ink-900">Singers by section</h2>
+                <Link to={`${base}/members`} className="text-xs font-semibold text-brand-700 hover:underline">View members &rarr;</Link>
               </div>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
@@ -211,8 +211,8 @@ export default function AdminDashboard() {
           {showFinanceChart && (
             <div className={`card min-w-0 p-5 ${!showMembersChart ? 'mx-auto w-full max-w-3xl' : ''}`}>
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-bold text-ink-900">Financial Breakdown (GH&#8373;)</h2>
-                <Link to={`${base}/finance`} className="text-xs font-semibold text-brand-700 hover:underline">Ledger &rarr;</Link>
+                <h2 className="font-bold text-ink-900">Income and expenses (GH&#8373;)</h2>
+                <Link to={`${base}/finance`} className="text-xs font-semibold text-brand-700 hover:underline">View payments &rarr;</Link>
               </div>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
@@ -236,7 +236,7 @@ export default function AdminDashboard() {
             <div className="card p-5">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="flex items-center gap-2 font-bold text-ink-900">
-                  <AlertCircle size={16} className="text-brand-600" /> Operational Queue
+                  <AlertCircle size={16} className="text-brand-600" /> Needs attention
                 </h2>
               </div>
               <div className="space-y-2.5 text-sm">
@@ -247,7 +247,7 @@ export default function AdminDashboard() {
                     className="flex items-center justify-between rounded-lg bg-ink-50 px-3 py-2.5 hover:bg-brand-50"
                   >
                     <span>{item.label}</span>
-                    <Badge status={item.status}>{item.value}</Badge>
+                    <Badge status={item.status}>{String(item.value)}</Badge>
                   </Link>
                 ))}
               </div>
@@ -258,7 +258,7 @@ export default function AdminDashboard() {
             <div className="card p-5">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="flex items-center gap-2 font-bold text-ink-900">
-                  <Megaphone size={16} className="text-brand-600" /> Latest Announcements
+                  <Megaphone size={16} className="text-brand-600" /> Latest notices
                 </h2>
                 <Link to={`${base}/announcements`} className="text-xs font-semibold text-brand-700 hover:underline">Manage</Link>
               </div>
@@ -273,7 +273,7 @@ export default function AdminDashboard() {
                   </div>
                 ))}
                 {publishedAnnouncements.length === 0 && (
-                  <p className="py-4 text-center text-xs text-ink-400">No announcements published yet.</p>
+                  <p className="py-4 text-center text-xs text-ink-400">No notices yet.</p>
                 )}
               </div>
             </div>
@@ -283,9 +283,9 @@ export default function AdminDashboard() {
             <div className="card p-5">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="flex items-center gap-2 font-bold text-ink-900">
-                  <TrendingUp size={16} className="text-brand-600" /> Live Activity &amp; Login Alerts
+                  <TrendingUp size={16} className="text-brand-600" /> Recent activity
                 </h2>
-                <Link to={`${base}/audit-logs`} className="text-xs font-semibold text-brand-700 hover:underline">Audit &amp; Logins</Link>
+                <Link to={`${base}/audit-logs`} className="text-xs font-semibold text-brand-700 hover:underline">View activity log</Link>
               </div>
               <div className="space-y-2.5">
                 {(db.notifications || []).filter((n) => n.audience === 'Administrators' || !n.userId).slice(0, 3).map((n) => (
@@ -303,7 +303,7 @@ export default function AdminDashboard() {
                   </div>
                 ))}
                 {(db.notifications || []).length === 0 && (db.auditLogs || []).length === 0 && (
-                  <p className="py-4 text-center text-xs text-ink-400">No recent user or choir activity yet.</p>
+                  <p className="py-4 text-center text-xs text-ink-400">No recent activity.</p>
                 )}
               </div>
             </div>

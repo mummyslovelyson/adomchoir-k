@@ -60,7 +60,7 @@ export default function MemberDashboard() {
       <div className="member-metrics grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={ClipboardCheck} label="Attendance Rate" value={`${pct}%`} sub="Rehearsal & event record" tone="green" />
         <StatCard icon={CalendarClock} label="Upcoming Rehearsals" value={upcomingRehearsals.length} sub="Scheduled for your section" tone="brand" />
-        <StatCard icon={Wallet} label="Outstanding Dues" value={formatMoney(outstandingTotal)} sub={`${openForms.length} open payment form(s)`} tone={outstandingTotal > 0 ? 'amber' : 'green'} />
+        <StatCard icon={Wallet} label="Outstanding Dues" value={formatMoney(outstandingTotal)} sub={`${openForms.length} open ${openForms.length === 1 ? 'payment form' : 'payment forms'}`} tone={outstandingTotal > 0 ? 'amber' : 'green'} />
         <StatCard icon={Music} label="Music Library" value={assignedSongs.length} sub="Practice tracks & scores" tone="sky" />
       </div>
 
@@ -110,7 +110,7 @@ export default function MemberDashboard() {
 
         <div className="card min-w-0 p-4 sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h2 className="text-lg font-bold">Music Assignments</h2>
+            <h2 className="text-lg font-bold">Music to practise</h2>
             <Link to="/member/music" className="text-xs font-semibold text-brand-700 hover:underline">Open library &rarr;</Link>
           </div>
           <div className="divide-y divide-ink-100">
@@ -130,7 +130,7 @@ export default function MemberDashboard() {
 
         <div className="card min-w-0 p-4 sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h2 className="text-lg font-bold">Upcoming Events &amp; Recent Transactions</h2>
+            <h2 className="text-lg font-bold">Events and recent payments</h2>
             <Link to="/member/events" className="text-xs font-semibold text-brand-700 hover:underline">My Events &rarr;</Link>
           </div>
           <div className="space-y-3">

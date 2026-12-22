@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { HeartHandshake, Plus, Printer, Download } from 'lucide-react'
-import { getDB, setDB, uid, logAudit } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, useDatabaseStore } from '../../lib/db'
 import { formatDate, formatMoney, exportToCSV, openPrintableReport } from '../../lib/utils'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
 import { PageHeader, StatCard, DataTable } from '../../components/ui/Table'
@@ -9,7 +9,7 @@ import { Modal } from '../../components/ui/Feedback'
 export default function AdminDonations() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [openAdd, setOpenAdd] = useState(false)
   const [form, setForm] = useState({ donor: '', email: '', amount: 500, campaign: 'General Support', method: 'Bank Transfer', anonymous: false })
 
@@ -32,7 +32,6 @@ export default function AdminDonations() {
     }
     latestDB.donations = [entry, ...(latestDB.donations || [])]
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, 'DONATION_RECORDED', `${entry.donor} (${entry.campaign})`, formatMoney(entry.amount), 'Finance')
     setOpenAdd(false)
     pushToast('Donation recorded.', 'success')
@@ -52,8 +51,8 @@ export default function AdminDonations() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Donations &amp; Support"
-        subtitle="Track campaigns, donor contributions and issue official receipts"
+        title="Donations"
+        subtitle="Record gifts and issue receipts to donors."
         actions={
           <>
             <button onClick={() => exportToCSV('adom-donations.csv', donations)} className="btn-secondary btn-sm"><Download size={15} /> CSV</button>
@@ -82,11 +81,11 @@ export default function AdminDonations() {
         )}
       />
 
-      <Modal open={openAdd} onClose={() => setOpenAdd(false)} title="Record Offline Donation" size="sm">
+      <Modal open={openAdd} onClose={() => setOpenAdd(false)} title="Record a gift received in person" size="sm">
         <form onSubmit={recordDonation} className="space-y-4">
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={form.anonymous} onChange={(e) => setForm({ ...form, anonymous: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-            Anonymous Donor
+            Anonymous donor
           </label>
           {!form.anonymous && (
             <div>

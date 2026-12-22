@@ -8,9 +8,9 @@ import { donateImage } from '../../lib/images'
 import { useNotificationStore } from '../../lib/authStore'
 
 const campaigns = [
-  { id: 'General Support', title: 'General Choir Support', desc: 'Supports weekly choir operations, music sheets and administration.' },
-  { id: 'Equipment & Uniforms', title: 'Equipment & Uniforms', desc: 'Supports choir robes, uniforms and musical instruments.' },
-  { id: 'Programmes & Outreach', title: 'Programmes & Outreach', desc: 'Supports concerts, church ministrations and community outreach.' },
+  { id: 'General Support', title: 'General Choir Support', desc: 'Helps cover sheet music and weekly rehearsal costs.' },
+  { id: 'Equipment & Uniforms', title: 'Equipment & Uniforms', desc: 'Helps us buy robes, uniforms and instruments.' },
+  { id: 'Programmes & Outreach', title: 'Programmes & Outreach', desc: 'Helps us sing at concerts, churches and community gatherings.' },
 ]
 
 const presets = [50, 100, 250, 500, 1000]
@@ -64,7 +64,7 @@ export default function Donate() {
       setReceipt(entry)
       pushToast('Thank you for your generous support!', 'success')
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to record donation — backend server unavailable.'), 'error')
+      pushToast(getApiError(err, 'We could not confirm your gift. If you paid, please contact us with your reference.'), 'error')
     }
   }
 
@@ -93,7 +93,7 @@ export default function Donate() {
             Support Adom Choir Kumasi
           </motion.h1>
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="mt-3 max-w-2xl text-ink-200">
-            Select a support fund and complete your contribution below.
+            Choose how you’d like us to use your gift.
           </motion.p>
         </div>
       </section>

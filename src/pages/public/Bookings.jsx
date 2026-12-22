@@ -12,7 +12,7 @@ import Badge from '../../components/ui/Badge'
 
 const bookingSchema = z.object({
   requester: z.string().min(2, 'Your full name is required'),
-  org: z.string().min(2, 'Church or organization name is required'),
+  org: z.string().min(2, 'Church or organisation name is required'),
   email: z.string().email('Valid email required'),
   phone: z.string().min(9, 'Valid phone number required'),
   type: z.string().min(1, 'Select event type'),
@@ -71,7 +71,7 @@ export default function Bookings() {
       pushToast(`Booking request ${ref} submitted!`, 'success')
       reset()
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to submit booking — backend server unavailable.'), 'error')
+      pushToast(getApiError(err, 'We could not send your request. Please try again.'), 'error')
     }
   }
 
@@ -93,7 +93,7 @@ export default function Bookings() {
             Book Adom Choir
           </motion.h1>
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="mt-3 max-w-2xl text-ink-500">
-            Invite Adom Choir to minister or perform at your church service, wedding, corporate gala, anniversary or memorial service.
+            Would you like us to sing at your church service, wedding, anniversary, memorial or company event? Tell us when and where.
           </motion.p>
         </div>
       </section>
@@ -105,10 +105,10 @@ export default function Bookings() {
               {submittedRef ? (
                 <div className="py-8 text-center">
                   <CheckCircle2 size={48} className="mx-auto text-emerald-600" />
-                  <h2 className="mt-4 text-2xl font-bold">Booking Request Received</h2>
+                  <h2 className="mt-4 text-2xl font-bold">We’ve received your request</h2>
                   <p className="mt-2 text-sm text-ink-600">
                     Your booking reference is <strong className="text-brand-700">{submittedRef.ref}</strong>.
-                    Our General Secretary and leadership team will review choir availability and respond with a quotation.
+                    Our General Secretary will check the choir’s calendar and get back to you about availability and cost.
                   </p>
                   <button onClick={() => setSubmittedRef(null)} className="btn-primary mt-6">
                     Submit Another Request
@@ -125,7 +125,7 @@ export default function Bookings() {
                     </div>
                     <div>
                       <label className="label">Church / Organization / Family</label>
-                      <input {...register('org')} className="input" placeholder="Church or organization name" />
+                      <input {...register('org')} className="input" placeholder="Church or organisation name" />
                       {errors.org && <p className="mt-1 text-xs text-red-600">{errors.org.message}</p>}
                     </div>
                     <div>
@@ -166,13 +166,13 @@ export default function Bookings() {
                     {errors.venue && <p className="mt-1 text-xs text-red-600">{errors.venue.message}</p>}
                   </div>
                   <div>
-                    <label className="label">Nature of Musical Engagement</label>
-                    <textarea {...register('engagementNature')} rows={3} className="input" placeholder="e.g. Full choir ministration (3 anthems), processional hymns, duration..." />
+                    <label className="label">What would you like us to sing?</label>
+                    <textarea {...register('engagementNature')} rows={3} className="input" placeholder="For example, a processional hymn and two anthems during the service" />
                     {errors.engagementNature && <p className="mt-1 text-xs text-red-600">{errors.engagementNature.message}</p>}
                   </div>
                   <div>
                     <label className="label">Special Requests (Optional)</label>
-                    <textarea {...register('specialRequests')} rows={2} className="input" placeholder="Specific songs, attire preferences, sound equipment details..." />
+                    <textarea {...register('specialRequests')} rows={2} className="input" placeholder="Tell us about the dress code, sound system or any special requests." />
                   </div>
                   <button type="submit" className="btn-primary">
                     <Send size={15} /> Submit Booking Request
@@ -217,10 +217,10 @@ export default function Bookings() {
               <Music size={24} className="mb-3 text-brand-600" />
               <h3 className="text-lg font-bold">How Our Booking Works</h3>
               <ol className="mt-3 space-y-2.5 text-sm text-ink-600">
-                <li>1. Submit your engagement details and date.</li>
-                <li>2. Our Secretariat verifies choir calendar availability.</li>
-                <li>3. Receive an official quotation &amp; confirmation terms.</li>
-                <li>4. Confirm via Paystack or bank transfer.</li>
+                <li>1. Send us the date, venue and programme.</li>
+                <li>2. We check whether the choir is free.</li>
+                <li>3. We send you a quote and explain how to confirm.</li>
+                <li>4. Confirm your booking by paying through Paystack or by bank transfer.</li>
               </ol>
             </div>
           </div>

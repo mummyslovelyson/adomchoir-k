@@ -94,7 +94,7 @@ export default function EventDetail() {
     const targetEvent = latestDB.events.find((e) => e.id === event.id)
     const targetTier = targetEvent?.tickets?.find((t) => t.id === reviewOrder.tier.id)
     if (!targetTier || targetTier.qty - (targetTier.sold || 0) < reviewOrder.qty) {
-      pushToast('Sorry, insufficient tickets remaining in this category.', 'error')
+      pushToast('There aren’t enough tickets left in this category. Try a smaller quantity.', 'error')
       setReviewOrder(null)
       return
     }
@@ -118,7 +118,7 @@ export default function EventDetail() {
       const order = result?.order
       const createdTickets = result?.tickets || []
       if (!order) {
-        pushToast('Unexpected ticket checkout response from backend server.', 'error')
+        pushToast('We could not confirm your order. Please check your email before trying again.', 'error')
         return
       }
 
@@ -131,7 +131,7 @@ export default function EventDetail() {
       setIssuedOrder({ order, tickets: createdTickets })
       pushToast(`Order confirmed! E-tickets issued to ${order.email}.`, 'success')
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to complete ticket checkout — backend server not connected.'), 'error')
+      pushToast(getApiError(err, 'We could not confirm your tickets. If you paid, contact us with your payment reference.'), 'error')
     }
   }
 
@@ -234,7 +234,7 @@ export default function EventDetail() {
               {event.status === 'Cancelled' ? (
                 <p className="mt-4 text-sm text-red-600">This event has been cancelled. Ticket sales are closed.</p>
               ) : event.ticketingEnabled === false || availableTiers.length === 0 ? (
-                <p className="mt-4 text-sm text-ink-500">No online ticketing required for this event.</p>
+                <p className="mt-4 text-sm text-ink-500">You don’t need to book a ticket online for this event.</p>
               ) : (
                 <form onSubmit={handleSubmit(onProceedToReview)} className="mt-5 space-y-4">
                   <div>

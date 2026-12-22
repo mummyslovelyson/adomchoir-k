@@ -71,7 +71,7 @@ export default function Login() {
         <div className="mb-7 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-300">Member Portal</p>
           <h1 className="mt-2 text-2xl font-bold text-white">Member Sign In</h1>
-          <p className="mt-1 text-sm text-ink-200">Access your Adom Choir Kumasi member portal</p>
+          <p className="mt-1 text-sm text-ink-200">Sign in to see rehearsal dates, practise your part and check your dues.</p>
         </div>
 
         <div className="rounded-xl border border-ink-200/80 bg-white p-6 shadow-xl sm:p-8">
@@ -85,10 +85,10 @@ export default function Login() {
             <form onSubmit={handleVerifyMfa} className="space-y-4">
               <div className="flex items-center gap-2 text-brand-700">
                 <ShieldCheck size={20} />
-                <h2 className="font-semibold">Two-Factor Verification</h2>
+                <h2 className="font-semibold">Check your email or phone</h2>
               </div>
               <p className="text-xs text-ink-500">
-                Enter the 6-digit verification code sent to your registered contact.
+                Enter the six-digit code we sent you.
               </p>
               <input
                 value={otpInput}

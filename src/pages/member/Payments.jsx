@@ -91,7 +91,7 @@ export default function MemberPayments() {
     if (!activeForm) return
     const latestDB = getDB()
     if ((latestDB.payments || []).some((p) => p.idempotencyKey === idempotencyKey)) {
-      pushToast('Duplicate transaction prevented by idempotency check.', 'info')
+      pushToast('We already have this payment on record.', 'info')
       return
     }
 
@@ -122,7 +122,7 @@ export default function MemberPayments() {
       const tx = result?.transaction
       const receipt = result?.receipt || null
       if (!tx) {
-        pushToast('Unexpected payment response from backend server.', 'error')
+        pushToast('We could not confirm this payment. Check your payment history before trying again.', 'error')
         return
       }
 
@@ -146,7 +146,7 @@ export default function MemberPayments() {
         'success',
       )
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to reach payment verification server.'), 'error')
+      pushToast(getApiError(err, 'We could not verify this payment yet. If you were charged, contact the Treasurer.'), 'error')
     }
   }
 
@@ -167,7 +167,7 @@ export default function MemberPayments() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My Payments &amp; Dues" subtitle="Review published payment forms, pay online via Paystack or submit manual transfer details, and download receipts" />
+      <PageHeader title="My Payments &amp; Dues" subtitle="Check what you owe, make a payment or download a receipt." />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard icon={Wallet} label="Total Verified Paid" value={formatMoney(totalPaid)} tone="green" />
@@ -178,7 +178,7 @@ export default function MemberPayments() {
       <div>
         <h2 className="mb-3 text-lg font-bold">Active Choir Payment Forms</h2>
         {publishedForms.length === 0 ? (
-          <div className="card p-8 text-center text-sm text-ink-500">No active payment forms assigned to you right now.</div>
+          <div className="card p-8 text-center text-sm text-ink-500">There’s nothing to pay here at the moment.</div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {publishedForms.map((f) => {
@@ -231,7 +231,7 @@ export default function MemberPayments() {
         <h2 className="mb-3 text-lg font-bold">Payment History, Receipts &amp; Refunds</h2>
         {myPayments.some((p) => p.status === 'Refunded') && (
           <div className="mb-3 rounded-xl border border-ink-200 bg-ink-50 px-4 py-3 text-xs text-ink-900">
-            One or more transactions have a recorded refund or adjustment entry below. Contact the Treasurer for settlement timelines.
+            See the refunds and adjustments below. Ask the Treasurer when to expect a refund.
           </div>
         )}
         <DataTable
@@ -347,7 +347,7 @@ export default function MemberPayments() {
               <p><strong>Member:</strong> {user?.name}</p>
               <p><strong>Amount:</strong> <span className="font-bold text-brand-700">{formatCurr(payAmount, activeForm.currency)}</span></p>
               <p><strong>Channel:</strong> {channel}</p>
-              <p><strong>Idempotency Key:</strong> <span className="font-mono">{idempotencyKey}</span></p>
+              <p><strong>Payment request ID</strong> <span className="font-mono">{idempotencyKey}</span></p>
             </div>
             <div className="flex gap-2">
               <button onClick={() => setStep('select')} className="btn-secondary flex-1">Back</button>
@@ -370,7 +370,7 @@ export default function MemberPayments() {
             </p>
             {confirmedReceipt.tx.status === 'Pending' && (
               <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
-                Your manual payment is queued as Pending until verified by the Choir Treasurer.
+                Your payment will show as pending until the Treasurer confirms it.
               </p>
             )}
             <div className="flex justify-center gap-2">

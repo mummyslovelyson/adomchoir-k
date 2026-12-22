@@ -62,7 +62,7 @@ export default function Gallery() {
             <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Gallery</motion.p>
             <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="mt-2 text-4xl font-bold sm:text-5xl">Photos &amp; Song Videos</motion.h1>
             <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="mt-3 max-w-2xl text-ink-500">
-              Choir photographs, stage ministrations, and music videos playable directly on the website.
+              Photos and videos from our concerts and church services.
             </motion.p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -128,7 +128,7 @@ export default function Gallery() {
             </div>
 
             {photos.length === 0 ? (
-              <EmptyState icon={Images} title="No photos in this album" message="Photos added by the Media Manager will appear here." />
+              <EmptyState icon={Images} title="No photos in this album" message="Choose another album to see more photos." />
             ) : (
               <div className="columns-2 gap-3 sm:columns-3 lg:columns-4">
                 {photos.map((photo, i) => (

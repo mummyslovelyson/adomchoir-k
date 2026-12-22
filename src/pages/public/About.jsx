@@ -65,7 +65,7 @@ export default function About() {
                 <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Adom Choir Kumasi</h2>
               </div>
               <Link to="/gallery" className="btn-ghost self-start sm:self-auto">
-                <Images size={16} /> View Full Gallery <ArrowRight size={15} />
+                <Images size={16} /> See more photos <ArrowRight size={15} />
               </Link>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -123,26 +123,26 @@ export default function About() {
         </section>
       )}
 
-      {/* Musical Journey & Achievements */}
+      {/* Our music & Achievements */}
       <section className="bg-white py-14 lg:py-20">
         <div className="container-app grid gap-10 lg:grid-cols-2">
           <div className="card p-8">
             <div className="flex items-center gap-2 text-brand-600">
               <Music size={20} />
-              <h2 className="text-xl font-bold">Musical Journey</h2>
+              <h2 className="text-xl font-bold">Our music</h2>
             </div>
             <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink-600">
-              {cms.musicalJourney || 'Update Adom Choir Kumasi’s musical journey in Admin → Website CMS.'}
+              {cms.musicalJourney || 'We sing choral and contemporary music.'}
             </p>
           </div>
 
           <div className="card p-8">
             <div className="flex items-center gap-2 text-accent-700">
               <Award size={20} />
-              <h2 className="text-xl font-bold">Achievements</h2>
+              <h2 className="text-xl font-bold">Milestones</h2>
             </div>
             {achievements.length === 0 ? (
-              <p className="mt-3 text-sm text-ink-500">Add choir achievements and milestones in Admin &rarr; Website CMS.</p>
+              <p className="mt-3 text-sm text-ink-500">Adom Choir began in Kumasi in October 2017.</p>
             ) : (
               <div className="mt-4 space-y-4 border-l-2 border-brand-200 pl-4">
                 {achievements.map((a, i) => (
@@ -174,11 +174,11 @@ export default function About() {
       {/* Leadership Summary */}
       <section className="bg-ink-900 py-14 lg:py-20">
         <div className="container-app">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent-400">Governance</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent-400">Our people</p>
           <h2 className="mt-2 text-3xl font-bold text-white">Choir Leadership</h2>
           {leadership.length === 0 ? (
             <p className="mt-4 text-sm text-ink-400">
-              Leadership profiles will appear here once added in Admin &rarr; Leadership.
+              If you would like to speak with a choir leader, please contact our secretary.
             </p>
           ) : (
             <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -192,7 +192,7 @@ export default function About() {
             </div>
           )}
           <Link to="/leadership" className="btn mt-6 border border-ink-700 text-ink-200 hover:bg-ink-800">
-            View Full Leadership Page
+            Meet the choir leaders
           </Link>
         </div>
       </section>

@@ -15,7 +15,7 @@ export default function Leadership() {
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Governance</p>
           <h1 className="mt-2 text-4xl font-bold sm:text-5xl">Choir Leadership</h1>
           <p className="mt-3 max-w-2xl text-ink-500">
-            Official executive leadership structure of Adom Choir Kumasi.
+            Meet the people who lead rehearsals and look after the day-to-day work of the choir.
           </p>
         </div>
       </section>
@@ -23,7 +23,7 @@ export default function Leadership() {
       <section className="py-14 lg:py-20">
         <div className="container-app">
           {leaders.length === 0 ? (
-            <EmptyState icon={Award} title="Leadership profiles coming soon" message="Authorized administrators can add leadership profiles from Admin → Leadership." />
+            <EmptyState icon={Award} title="Looking for a choir officer?" message="Send us a message through the contact page and we’ll put you in touch." />
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {leaders.map((leader) => (

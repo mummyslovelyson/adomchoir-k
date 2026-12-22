@@ -37,7 +37,7 @@ export default function MemberRehearsals() {
     <div className="space-y-6">
       <PageHeader
         title="My Rehearsals"
-        subtitle={`Rehearsal schedule and preparation notices for ${voice} section`}
+        subtitle={voice === 'All' ? 'See when we meet and what to practise.' : `See when the ${voice.toLowerCase()} section meets and what to practise.`}
         actions={
           <button onClick={() => setShowQr(true)} className="btn-primary btn-sm">
             <QrCode size={15} /> My Attendance QR Pass
@@ -50,7 +50,7 @@ export default function MemberRehearsals() {
       </div>
 
       {rehearsals.length === 0 ? (
-        <EmptyState icon={CalendarClock} title="No rehearsals scheduled" message="Upcoming rehearsals for your voice section will appear here." />
+        <EmptyState icon={CalendarClock} title="No rehearsals scheduled" message="Your section has no rehearsals scheduled yet." />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {rehearsals.map((r) => {
@@ -91,7 +91,7 @@ export default function MemberRehearsals() {
           <QRCodeSVG value={`ADOM-MEM:${memberNo}:${user?.name}`} size={160} className="border border-ink-200" />
           <p className="mt-3 font-bold text-ink-900">{user?.name}</p>
           <p className="text-xs text-ink-500">{memberNo} &middot; {voice}</p>
-          <p className="mt-2 text-xs text-ink-400">Show this QR code to the attendance officer upon arrival at rehearsals.</p>
+          <p className="mt-2 text-xs text-ink-400">Show this code to the attendance officer when you arrive.</p>
         </div>
       </Modal>
     </div>

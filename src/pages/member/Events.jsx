@@ -37,7 +37,7 @@ export default function MemberEvents() {
     <div className="space-y-6">
       <PageHeader
         title="My Events &amp; Tickets"
-        subtitle="View upcoming choir events, attendance status and electronic QR tickets"
+        subtitle="See where we’re singing next and find your tickets."
         actions={<Link to="/bookings" className="btn-secondary btn-sm">Submit Booking / Engagement</Link>}
       />
 
@@ -86,7 +86,7 @@ export default function MemberEvents() {
           <EmptyState
             icon={Ticket}
             title="No tickets yet"
-            message="Tickets you purchase or register for will appear here with QR codes."
+            message="Once you book a ticket, you’ll find its QR code here."
             action={<Link to="/events" className="btn-primary btn-sm">Browse Events</Link>}
           />
         ) : (

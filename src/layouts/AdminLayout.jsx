@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import Logo from '../components/ui/Logo'
 import { useAuthStore, useNotificationStore, getRoleLabel, hasPermission } from '../lib/authStore'
-import { hydrateAppFromApi, isDbSyncPending, useDatabaseStore } from '../lib/db'
+import { retryDBSync, hydrateAppFromApi, isDbSyncPending, useDatabaseStore } from '../lib/db'
 import { memberApi } from '../lib/api'
 import { getWorkspace, getWorkspaceBase } from '../lib/workspaces'
 import WorkspaceSkeleton from '../components/ui/WorkspaceSkeleton'
@@ -21,11 +21,11 @@ const NAV = [
   { to: '/leadership', label: 'Leadership', icon: Award, module: 'leadership', group: 'Membership' },
   { to: '/rehearsals', label: 'Rehearsals', icon: CalendarClock, module: 'rehearsals', group: 'Programme' },
   { to: '/attendance', label: 'Attendance', icon: ClipboardCheck, module: 'attendance', group: 'Programme' },
-  { to: '/music', label: 'Music Library', icon: Music, module: 'music', group: 'Programme' },
+  { to: '/music', label: 'Music library', icon: Music, module: 'music', group: 'Programme' },
   { to: '/events', label: 'Events', icon: CalendarDays, module: 'events', group: 'Programme' },
   { to: '/ticketing', label: 'Ticketing', icon: Ticket, module: 'ticketing', group: 'Programme' },
   { to: '/finance', label: 'Finance', icon: Wallet, module: 'finance', group: 'Finance' },
-  { to: '/payment-forms', label: 'Payment Forms', icon: FileText, module: 'paymentForms', group: 'Finance' },
+  { to: '/payment-forms', label: 'Payment forms', icon: FileText, module: 'paymentForms', group: 'Finance' },
   { to: '/expenses', label: 'Expenses', icon: Receipt, module: 'expenses', group: 'Finance' },
   { to: '/donations', label: 'Donations', icon: HeartHandshake, module: 'donations', group: 'Finance' },
   { to: '/merchandise', label: 'Merchandise', icon: ShoppingBag, module: 'merchandise', group: 'Commerce' },
@@ -33,13 +33,13 @@ const NAV = [
   { to: '/bookings', label: 'Bookings', icon: BookOpen, module: 'bookings', group: 'Commerce' },
   { to: '/announcements', label: 'Announcements', icon: Megaphone, module: 'announcements', group: 'Communication' },
   { to: '/messages', label: 'Messages', icon: MessageSquare, module: 'messages', group: 'Communication' },
-  { to: '/media', label: 'Media & Gallery', icon: Image, module: 'media', group: 'Communication' },
+  { to: '/media', label: 'Photos, videos and news', icon: Image, module: 'media', group: 'Communication' },
   { to: '/reports', label: 'Reports', icon: BarChart3, module: 'reports', group: 'System' },
-  { to: '/users', label: 'User Management', icon: UserCog, module: 'users', group: 'System' },
-  { to: '/roles', label: 'Roles & Permissions', icon: Shield, module: 'roles', group: 'System' },
-  { to: '/cms', label: 'Website CMS', icon: Globe, module: 'cms', group: 'System' },
+  { to: '/users', label: 'User accounts', icon: UserCog, module: 'users', group: 'System' },
+  { to: '/roles', label: 'Roles and permissions', icon: Shield, module: 'roles', group: 'System' },
+  { to: '/cms', label: 'Website content', icon: Globe, module: 'cms', group: 'System' },
   { to: '/settings', label: 'Settings', icon: Settings, module: 'settings', group: 'System' },
-  { to: '/audit-logs', label: 'Audit Logs', icon: ScrollText, module: 'auditLogs', group: 'System' },
+  { to: '/audit-logs', label: 'Activity log', icon: ScrollText, module: 'auditLogs', group: 'System' },
 ]
 
 export default function AdminLayout() {
@@ -53,6 +53,8 @@ export default function AdminLayout() {
   const workspace = getWorkspace(user?.role)
   const base = getWorkspaceBase(user?.role)
   const db = useDatabaseStore((s) => s.db)
+  const userSaveError = useDatabaseStore(s => s.userSaveError)
+  const syncError = useDatabaseStore((s) => s.syncError)
   const dbError = useDatabaseStore((s) => s.error)
   const hydrated = useDatabaseStore((s) => s.hydrated)
   const navigate = useNavigate()
@@ -86,7 +88,7 @@ export default function AdminLayout() {
     pollInitializedRef.current = true
 
     const timer = setInterval(async () => {
-      if (isDbSyncPending()) return
+      if (isDbSyncPending() || useDatabaseStore.getState().maintenance) return
       const res = await hydrateAppFromApi()
       if (!res?.ok) return
       const freshNotifs = (useDatabaseStore.getState().db?.notifications || []).filter(
@@ -228,7 +230,7 @@ export default function AdminLayout() {
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
                 className="input w-56 py-2 pl-9"
-                placeholder="Quick jump..."
+                placeholder="Find a page…"
               />
               {searchMatches.length > 0 && (
                 <div className="absolute right-0 z-50 mt-1.5 w-60 rounded-xl border border-ink-200 bg-white p-1.5 shadow-card-hover">
@@ -263,21 +265,21 @@ export default function AdminLayout() {
                 <div className="absolute right-0 z-50 mt-2 w-96 max-w-[92vw] rounded-xl border border-ink-200 bg-white shadow-card-hover">
                   <div className="flex items-center justify-between border-b border-ink-100 px-3.5 py-2.5">
                     <p className="text-xs font-semibold uppercase tracking-wide text-ink-600">
-                      Alerts &amp; Activity ({totalBadgeCount})
+                      Notifications ({totalBadgeCount})
                     </p>
                     {unreadAlerts.length > 0 && (
                       <button
                         onClick={markAllRead}
                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700 hover:underline"
                       >
-                        <CheckCheck size={13} /> Mark all read
+                        <CheckCheck size={13} /> Mark all as read
                       </button>
                     )}
                   </div>
                   <div className="max-h-96 overflow-y-auto p-2 space-y-1">
                     {actionItems.length > 0 && (
                       <div className="mb-1 pb-1 border-b border-ink-100">
-                        <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-700">Action Required ({actionItems.length})</p>
+                        <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-700">Needs attention ({actionItems.length})</p>
                         {actionItems.map((a, idx) => (
                           <Link
                             key={idx}
@@ -292,10 +294,10 @@ export default function AdminLayout() {
                     )}
 
                     <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-ink-400">
-                      Logins, Accounts &amp; System Activity
+                      Recent activity
                     </p>
                     {activityAlerts.length === 0 && actionItems.length === 0 ? (
-                      <p className="px-3 py-5 text-center text-xs text-ink-400">No recent activity alerts yet.</p>
+                      <p className="px-3 py-5 text-center text-xs text-ink-400">No new alerts.</p>
                     ) : (
                       activityAlerts.map((n) => (
                         <Link
@@ -338,11 +340,11 @@ export default function AdminLayout() {
                 <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-ink-200 bg-white py-1.5 shadow-card-hover">
                   {hasPermission(user?.role, 'settings') && (
                     <button className="flex w-full items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-ink-50" onClick={() => { setMenuOpen(false); navigate(`${base}/settings`) }}>
-                      <Settings size={15} /> System Settings
+                      <Settings size={15} /> Choir settings
                     </button>
                   )}
                   <button className="flex w-full items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-ink-50" onClick={() => { setMenuOpen(false); navigate('/member') }}>
-                    <User size={15} /> Member View
+                    <User size={15} /> Member view
                   </button>
                   <div className="my-1 border-t border-ink-100" />
                   <button className="flex w-full items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50" onClick={() => { logout(); navigate('/admin/login') }}>
@@ -355,10 +357,17 @@ export default function AdminLayout() {
         </header>
 
         <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-8" style={{ scrollbarGutter: 'stable' }}>
-          {dbError && (
+          {userSaveError && <div role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-red-900">User changes were not saved. {userSaveError}</div>}
+          {syncError && (
+            <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+              <span><strong>Your changes haven’t been saved.</strong> {syncError} Keep this tab open and try saving again.</span>
+              <button type="button" onClick={retryDBSync} className="btn-secondary btn-sm">Retry save</button>
+            </div>
+          )}
+          {dbError && !syncError && (
             <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <span>
-                <strong>Could not load live data:</strong> {dbError}
+                <strong>We couldn’t load the latest records.</strong> {dbError}
               </span>
               <button
                 type="button"
@@ -369,7 +378,9 @@ export default function AdminLayout() {
               </button>
             </div>
           )}
-          {!hydrated && !dbError ? (
+          {dbError && !location.pathname.endsWith('/settings') ? (
+            <p className="p-4 text-sm">Try again before making changes. If the problem continues, sign out and sign back in.</p>
+          ) : !hydrated && !dbError ? (
             <WorkspaceSkeleton title={`Loading ${workspace.label}`} />
           ) : (
             <Outlet />

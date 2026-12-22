@@ -25,14 +25,20 @@ export const api = axios.create({
   },
 })
 
-api.interceptors.request.use((config) => {
+let csrfRequest = null
+api.interceptors.request.use(async (config) => {
   if (inMemoryAccessToken) {
     config.headers.Authorization = `Bearer ${inMemoryAccessToken}`
   }
   // Integrity: echo the double-submit CSRF token so cookie-authenticated
   // state-changing requests cannot be forged by another site.
   if (isUnsafeMethod(config.method)) {
-    const csrfToken = readCookie('csrfToken')
+    let csrfToken = readCookie('csrfToken')
+    if (!csrfToken) {
+      // The API cookie is not visible to JS on a different origin.
+      csrfRequest ??= api.get('/auth/csrf-token').finally(() => { csrfRequest = null })
+      csrfToken = (await csrfRequest).data.csrfToken
+    }
     if (csrfToken) config.headers['X-CSRF-Token'] = csrfToken
   }
   return config
@@ -78,7 +84,8 @@ const unwrap = (res) => {
   return body
 }
 
-const isGatewayError = (err) => [502, 503, 504].includes(err?.response?.status)
+const isGatewayError = (err) =>
+  err?.response?.data?.code !== 'MAINTENANCE_MODE' && [502, 503, 504].includes(err?.response?.status)
 let lastReady = 0
 
 // Retry only read-only requests. Never replay login or payment submissions.
@@ -96,7 +103,7 @@ async function readWhenReady(url) {
   }
 }
 
-export const getApiError = (err, fallback = 'Request failed. Please ensure the backend server is connected.') =>
+export const getApiError = (err, fallback = 'We couldn’t complete your request. Please try again.') =>
   isGatewayError(err)
     ? 'The server is temporarily unavailable. Please try again in a moment.'
     : err?.response?.data?.message || err?.response?.data?.error || err?.message || fallback
@@ -141,8 +148,10 @@ export const authApi = {
     unwrap(await api.post('/auth/otp/send', { email: email || undefined, phone: phone || undefined, name: name || undefined, purpose })),
   registerApplication: async (payload, otpCode) =>
     unwrap(await api.post('/membership-applications', { ...payload, otpCode })),
-  lookupApplication: async (email) =>
-    unwrap(await api.get('/membership-applications/status', { params: { email } })),
+  requestApplicationCode: async (email, action) =>
+    unwrap(await api.post('/membership-applications/status/code', { email, action })),
+  lookupApplication: async (email, action, code) =>
+    unwrap(await api.post('/membership-applications/status', { email, action, code })),
   requestPasswordReset: async (identifier) => unwrap(await api.post('/auth/password/forgot', { identifier })),
   resetPassword: async (identifier, code, newPassword) =>
     unwrap(await api.post('/auth/password/reset', { identifier, code, newPassword })),
@@ -153,7 +162,14 @@ export const authApi = {
 export const dataApi = {
   bootstrap: async () => unwrap(await readWhenReady('/bootstrap')),
   fetchUsers: async () => unwrap(await api.get('/users')),
-  syncDatabase: async (db) => unwrap(await api.put('/state', { db })),
+  readSettings: async () => unwrap(await api.get('/admin/settings')),
+  saveSettings: async (changes) => unwrap(await api.patch('/admin/settings', changes)),
+  syncDatabase: async (db, removals = {}) => {
+    // Configuration has its own authenticated endpoint. Never replay stale settings.
+    const snapshot = { ...db }
+    delete snapshot.settings
+    return unwrap(await api.put('/state', { db: snapshot, ...(Object.keys(removals).length ? { removals } : {}) }))
+  },
   syncUsers: async (users) => unwrap(await api.put('/users/sync', { users })),
   saveCollectionItem: async (collection, item) => unwrap(await api.post(`/${collection}`, item)),
   deleteCollectionItem: async (collection, id) => unwrap(await api.delete(`/${collection}/${id}`)),

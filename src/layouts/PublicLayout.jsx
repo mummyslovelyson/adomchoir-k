@@ -5,6 +5,7 @@ import Logo from '../components/ui/Logo'
 import { useAuthStore, useCartStore } from '../lib/authStore'
 import { getWorkspaceBase } from '../lib/workspaces'
 import Footer from '../components/public/Footer'
+import { useDatabaseStore } from '../lib/db'
 
 const nav = [
   { to: '/', label: 'Home' },
@@ -20,6 +21,7 @@ const nav = [
 ]
 
 export default function PublicLayout() {
+  const maintenanceMessage = useDatabaseStore((s) => s.maintenance && s.error)
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const user = useAuthStore((s) => s.user)
@@ -134,7 +136,13 @@ export default function PublicLayout() {
       </header>
 
       <main className="flex-1">
-        <Outlet />
+        {maintenanceMessage ? (
+          <section role="status" className="mx-auto max-w-xl px-6 py-24 text-center">
+            <h1 className="text-3xl font-bold">Scheduled maintenance</h1>
+            <p className="my-5">{maintenanceMessage}</p>
+            <button className="rounded-lg bg-emerald-700 px-5 py-3 text-white" onClick={() => window.location.reload()}>Try again</button>
+          </section>
+        ) : <Outlet />}
       </main>
 
       <Footer />

@@ -41,9 +41,9 @@ export default function NewsletterForm() {
 
   return (
     <div>
-      <h3 className="text-2xl font-bold">Stay in Tune</h3>
+      <h3 className="text-2xl font-bold">Hear from the choir</h3>
       <p className="mt-2 text-sm leading-relaxed text-ink-500">
-        Subscribe to receive concert announcements, new music releases and choir news in your inbox.
+        Leave your email address and we’ll let you know about concerts and new recordings.
       </p>
       <form onSubmit={submit} className="mt-5 flex flex-col gap-3 sm:flex-row">
         <input

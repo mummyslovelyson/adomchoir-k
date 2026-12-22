@@ -124,9 +124,9 @@ export default function Merchandise() {
       clear()
       setCartOpen(false)
       setCheckoutDone(order)
-      pushToast(`Order ${order.ref} placed successfully!`, 'success')
+      pushToast(`We’ve received order ${order.ref}.`, 'success')
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to place order — backend server unavailable.'), 'error')
+      pushToast(getApiError(err, 'We could not confirm your order. Please try again later.'), 'error')
     }
   }
 
@@ -142,7 +142,7 @@ export default function Merchandise() {
               Official Merchandise
             </motion.h1>
             <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="mt-3 max-w-2xl text-ink-500">
-              Choir uniforms, apparel, albums and keepsakes. Every purchase supports the Adom Choir ministry.
+              Shop for choir uniforms, albums and keepsakes. Each purchase supports our ministry.
             </motion.p>
           </div>
           <div className="flex flex-wrap gap-2 self-start sm:self-auto">
@@ -285,7 +285,7 @@ export default function Merchandise() {
                   <input value={phone} onChange={(e) => setPhone(e.target.value)} className="input" required />
                 </div>
                 <div>
-                  <label className="label">Fulfillment</label>
+                  <label className="label">Delivery or collection</label>
                   <select value={delivery} onChange={(e) => setDelivery(e.target.value)} className="input">
                     <option value="Rehearsal Pickup">Rehearsal Pickup (Kumasi)</option>
                     <option value="Kumasi Delivery">Kumasi / Nationwide Delivery</option>
@@ -347,7 +347,7 @@ export default function Merchandise() {
             </p>
             <div className="rounded-xl bg-ink-50 p-3 text-left text-xs text-ink-600">
               <p><Package size={13} className="mr-1 inline" /> <strong>Items:</strong> {checkoutDone.items}</p>
-              <p className="mt-1"><strong>Total:</strong> {formatMoney(checkoutDone.total)} &middot; <strong>Fulfillment:</strong> {checkoutDone.delivery}</p>
+              <p className="mt-1"><strong>Total:</strong> {formatMoney(checkoutDone.total)} &middot; <strong>Delivery or collection:</strong> {checkoutDone.delivery}</p>
             </div>
             <button onClick={() => setCheckoutDone(null)} className="btn-primary w-full">Continue Shopping</button>
           </div>

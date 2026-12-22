@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Download } from 'lucide-react'
-import { getDB } from '../../lib/db'
+import { useDatabaseStore } from '../../lib/db'
 import { exportToCSV } from '../../lib/utils'
 import { useNotificationStore } from '../../lib/authStore'
 import { PageHeader, Tabs, DataTable, SearchInput, SelectFilter } from '../../components/ui/Table'
@@ -8,7 +8,7 @@ import Badge from '../../components/ui/Badge'
 
 export default function AdminAuditLogs() {
   const pushToast = useNotificationStore((s) => s.push)
-  const db = getDB()
+  const db = useDatabaseStore(s => s.db)
   const [tab, setTab] = useState('audit')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
@@ -32,16 +32,16 @@ export default function AdminAuditLogs() {
 
   const handleExport = () => {
     exportToCSV('adom-audit-logs.csv', filteredAudit)
-    pushToast('Audit logs exported to CSV.', 'success')
+    pushToast('Activity log downloaded.', 'success')
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Security &amp; Audit Logs"
-        subtitle="Immutable record of administrative actions, financial approvals and login attempts"
+        title="Activity log"
+        subtitle="See who signed in, approved a payment or changed a record."
         actions={
-          <button onClick={handleExport} className="btn-secondary btn-sm"><Download size={15} /> Export Logs</button>
+          <button onClick={handleExport} className="btn-secondary btn-sm"><Download size={15} /> Download CSV</button>
         }
       />
 
@@ -49,8 +49,8 @@ export default function AdminAuditLogs() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: 'audit', label: `System Audit Trail (${auditLogs.length})` },
-          { id: 'logins', label: `Login Activity (${loginLogs.length})` },
+          { id: 'audit', label: `Changes (${auditLogs.length})` },
+          { id: 'logins', label: `Sign-ins (${loginLogs.length})` },
         ]}
       />
 
@@ -58,17 +58,17 @@ export default function AdminAuditLogs() {
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <SearchInput value={search} onChange={setSearch} placeholder="Filter by actor, action, or affected record..." />
+              <SearchInput value={search} onChange={setSearch} placeholder="Search by name, action or record…" />
             </div>
             <SelectFilter value={category} onChange={setCategory} options={categories} placeholder="All Categories" />
           </div>
 
           <DataTable
             columns={[
-              { key: 'timestamp', label: 'Timestamp', sortable: true, render: (l) => <span className="font-mono text-xs">{l.timestamp}</span> },
-              { key: 'actor', label: 'Actor', sortable: true, render: (l) => <div><p className="font-semibold text-ink-900">{l.actor}</p><p className="text-xs text-ink-400">{l.actorRole}</p></div> },
+              { key: 'timestamp', label: 'Date and time', sortable: true, render: (l) => <span className="font-mono text-xs">{l.timestamp}</span> },
+              { key: 'actor', label: 'Who', sortable: true, render: (l) => <div><p className="font-semibold text-ink-900">{l.actor}</p><p className="text-xs text-ink-400">{l.actorRole}</p></div> },
               { key: 'action', label: 'Action', render: (l) => <Badge variant="brand">{l.action}</Badge> },
-              { key: 'target', label: 'Affected Record' },
+              { key: 'target', label: 'Record' },
               { key: 'details', label: 'Metadata', render: (l) => <span className="text-xs text-ink-500">{l.details || '\u2014'}</span> },
               { key: 'ip', label: 'IP', render: (l) => <span className="font-mono text-xs text-ink-400">{l.ip}</span> },
             ]}
@@ -84,7 +84,7 @@ export default function AdminAuditLogs() {
             { key: 'name', label: 'User' },
             { key: 'email', label: 'Email' },
             { key: 'role', label: 'Role' },
-            { key: 'device', label: 'Device / Agent' },
+            { key: 'device', label: 'Browser or device' },
             { key: 'status', label: 'Result', render: (l) => <Badge status={l.status === 'Success' ? 'Active' : 'Suspended'}>{l.status}</Badge> },
           ]}
           data={loginLogs}

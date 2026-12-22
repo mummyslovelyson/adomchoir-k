@@ -3,7 +3,7 @@ import {
   Plus, Trash2, Eye, EyeOff, Star, Newspaper, Video, Image as ImageIcon,
   Pencil, Play, FolderOpen, Upload, Sparkles, BookOpen,
 } from 'lucide-react'
-import { getDB, setDB, uid, logAudit } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, useDatabaseStore } from '../../lib/db'
 import { galleryImages, resolveGalleryPhotoSrc } from '../../lib/images'
 import { formatDate, getEmbedUrl, getYouTubeThumb, isDirectVideoUrl } from '../../lib/utils'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
@@ -45,7 +45,7 @@ const blankArticle = () => ({
 export default function AdminMedia() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [tab, setTab] = useState('photos')
   const [albumFilter, setAlbumFilter] = useState('')
   const [placementFilter, setPlacementFilter] = useState('all')
@@ -61,11 +61,10 @@ export default function AdminMedia() {
   const [newsForm, setNewsForm] = useState(() => blankArticle())
   const [albumForm, setAlbumForm] = useState({ id: null, title: '' })
 
-  const persistDB = (updater, toastMsg) => {
+  const persistDB = (updater, toastMsg, removals) => {
     const latestDB = getDB()
     updater(latestDB)
-    setDB(latestDB)
-    setDbState(latestDB)
+    setDB(latestDB, removals)
     if (toastMsg) pushToast(toastMsg, 'success')
     return latestDB
   }
@@ -73,7 +72,7 @@ export default function AdminMedia() {
   const handleImageFile = (file, onLoad) => {
     if (!file) return
     if (file.size > 3 * 1024 * 1024) {
-      pushToast('Please keep uploaded images under 3 MB for browser storage.', 'error')
+      pushToast('Choose an image smaller than 3 MB.', 'error')
       return
     }
     const reader = new FileReader()
@@ -84,7 +83,7 @@ export default function AdminMedia() {
   const handleVideoFile = (file, onLoad) => {
     if (!file) return
     if (file.size > 8 * 1024 * 1024) {
-      pushToast('Please keep uploaded video files under 8 MB or paste a YouTube/video URL.', 'error')
+      pushToast('Choose a video smaller than 8 MB or paste a link to it.', 'error')
       return
     }
     const reader = new FileReader()
@@ -192,7 +191,7 @@ export default function AdminMedia() {
     persistDB((db) => {
       db.galleryAlbums = (db.galleryAlbums || []).filter((a) => a.id !== alb.id)
       db.galleryPhotos = (db.galleryPhotos || []).map((p) => (p.albumId === alb.id ? { ...p, albumId: '' } : p))
-    }, 'Album deleted.')
+    }, 'Album deleted.', { galleryAlbums: [alb.id] })
   }
 
   // --- Videos ---
@@ -309,7 +308,7 @@ export default function AdminMedia() {
   const deleteItem = (collection, id) => {
     persistDB((db) => {
       db[collection] = (db[collection] || []).filter((x) => x.id !== id)
-    }, 'Item deleted.')
+    }, 'Item deleted.', { [collection]: [id] })
     logAudit(user, 'MEDIA_DELETED', `${collection}:${id}`, 'Removed media entry', 'Media')
   }
 
@@ -328,8 +327,8 @@ export default function AdminMedia() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Media, Gallery &amp; Newsroom"
-        subtitle="Manage homepage hero photos, About pictures, photo albums, song videos, and news articles"
+        title="Photos, videos and news"
+        subtitle="Choose photos for the website, share videos and publish choir news."
         actions={
           <>
             <button onClick={openCreatePhoto} className="btn-secondary btn-sm"><ImageIcon size={14} /> Add Photo</button>
@@ -373,9 +372,9 @@ export default function AdminMedia() {
             </div>
             <div className="flex flex-wrap gap-1.5">
               {[
-                { id: 'all', label: 'All Placements' },
-                { id: 'hero', label: `Homepage Hero (${heroPhotosCount})` },
-                { id: 'about', label: `Homepage About (${aboutPhotosCount})` },
+                { id: 'all', label: 'All photos' },
+                { id: 'hero', label: `Homepage slideshow (${heroPhotosCount})` },
+                { id: 'about', label: `About the choir (${aboutPhotosCount})` },
               ].map((pf) => (
                 <button
                   key={pf.id}
@@ -399,7 +398,7 @@ export default function AdminMedia() {
                   />
                   <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
                     {p.showInHero && (
-                      <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-semibold text-white">Hero</span>
+                      <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-semibold text-white">Slideshow</span>
                     )}
                     {p.showInAbout && (
                       <span className="rounded-full bg-accent-600 px-2 py-0.5 text-[10px] font-semibold text-white">About</span>
@@ -413,22 +412,22 @@ export default function AdminMedia() {
                   <div>
                     <p className="truncate text-sm font-semibold text-ink-900">{p.caption}</p>
                     <p className="text-xs text-ink-400">
-                      {albumTitleMap[p.albumId] || 'Unassigned Album'} &middot; {p.downloadAllowed ? 'Downloadable' : 'Protected'}
+                      {albumTitleMap[p.albumId] || 'No album'} &middot; {p.downloadAllowed ? 'Downloadable' : 'Protected'}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-1 border-t border-ink-100 pt-2.5">
                     <div className="flex flex-wrap gap-1">
                       <button
-                        onClick={() => togglePhotoField(p, 'showInHero', 'Hero placement')}
+                        onClick={() => togglePhotoField(p, 'showInHero', 'Homepage slideshow')}
                         className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${p.showInHero ? 'bg-brand-50 text-brand-700' : 'bg-ink-100 text-ink-500 hover:bg-ink-200'}`}
-                        title="Show in Homepage Hero slideshow"
+                        title="Include in the homepage slideshow"
                       >
-                        <Sparkles size={11} className="mr-1 inline" />Hero
+                        <Sparkles size={11} className="mr-1 inline" />Slideshow
                       </button>
                       <button
-                        onClick={() => togglePhotoField(p, 'showInAbout', 'About placement')}
+                        onClick={() => togglePhotoField(p, 'showInAbout', 'About the choir')}
                         className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${p.showInAbout ? 'bg-accent-50 text-accent-700' : 'bg-ink-100 text-ink-500 hover:bg-ink-200'}`}
-                        title="Show on About page & Home About strip"
+                        title="Show on the About page and homepage"
                       >
                         <BookOpen size={11} className="mr-1 inline" />About
                       </button>
@@ -437,7 +436,7 @@ export default function AdminMedia() {
                       <button onClick={() => openEditPhoto(p)} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Edit photo">
                         <Pencil size={15} />
                       </button>
-                      <button onClick={() => togglePhotoField(p, 'visible', 'Photo visibility')} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Toggle visibility">
+                      <button onClick={() => togglePhotoField(p, 'visible', 'Photo visibility')} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Show or hide photo">
                         {p.visible !== false ? <Eye size={15} /> : <EyeOff size={15} />}
                       </button>
                       <button onClick={() => deleteItem('galleryPhotos', p.id)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Delete photo">
@@ -493,7 +492,7 @@ export default function AdminMedia() {
       {tab === 'videos' && (
         <div className="space-y-4">
           <p className="text-sm text-ink-500">
-            Add YouTube share links (`youtu.be/...`, `youtube.com/watch?v=...`) or embed URLs. Visible videos play directly inside Homepage, Gallery, and Video Gallery.
+            Paste a YouTube link when you add a video. Choose whether visitors can watch it or only signed-in members.
           </p>
           <DataTable
             columns={[
@@ -532,10 +531,10 @@ export default function AdminMedia() {
                 <button onClick={() => openEditVideo(v)} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Edit video">
                   <Pencil size={15} />
                 </button>
-                <button onClick={() => toggleVideoField(v, 'public', 'Video visibility')} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Toggle public visibility">
+                <button onClick={() => toggleVideoField(v, 'public', 'Video visibility')} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Show or hide video">
                   {v.public !== false ? <Eye size={15} /> : <EyeOff size={15} />}
                 </button>
-                <button onClick={() => toggleVideoField(v, 'featured', 'Featured status')} className="rounded-lg p-1.5 text-amber-600 hover:bg-amber-50" title="Toggle featured">
+                <button onClick={() => toggleVideoField(v, 'featured', 'Featured status')} className="rounded-lg p-1.5 text-amber-600 hover:bg-amber-50" title="Change featured video">
                   <Star size={15} className={v.featured ? 'fill-amber-400' : ''} />
                 </button>
                 <button onClick={() => deleteItem('videos', v.id)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Delete video">
@@ -551,7 +550,7 @@ export default function AdminMedia() {
       {tab === 'news' && (
         <DataTable
           columns={[
-            { key: 'title', label: 'Article Headline', sortable: true },
+            { key: 'title', label: 'Headline', sortable: true },
             { key: 'category', label: 'Category' },
             { key: 'date', label: 'Date', render: (n) => formatDate(n.date) },
             { key: 'status', label: 'Status', render: (n) => <Badge status={n.status} /> },
@@ -582,7 +581,7 @@ export default function AdminMedia() {
               </select>
             </div>
             <div>
-              <label className="label">Upload Image File</label>
+              <label className="label">Upload a photo</label>
               <label className="btn-secondary w-full cursor-pointer justify-center text-xs">
                 <Upload size={14} /> Choose Image
                 <input
@@ -601,13 +600,13 @@ export default function AdminMedia() {
           </div>
 
           <div>
-            <label className="label">Image URL (Optional if uploaded or using asset)</label>
-            <input value={photoForm.imageUrl} onChange={(e) => setPhotoForm({ ...photoForm, imageUrl: e.target.value })} className="input" placeholder="https://... or leave blank to pick a built-in choir photo below" />
+            <label className="label">Or paste a photo link</label>
+            <input value={photoForm.imageUrl} onChange={(e) => setPhotoForm({ ...photoForm, imageUrl: e.target.value })} className="input" placeholder="https://…" />
           </div>
 
           {!photoForm.imageUrl && (
             <div>
-              <label className="label">Or Choose Built-In Asset Photo</label>
+              <label className="label">Or choose a choir photo</label>
               <div className="grid grid-cols-7 gap-1.5">
                 {galleryImages.map((src, idx) => (
                   <button
@@ -616,7 +615,7 @@ export default function AdminMedia() {
                     onClick={() => setPhotoForm({ ...photoForm, imageIndex: idx })}
                     className={`overflow-hidden rounded border-2 ${Number(photoForm.imageIndex) === idx ? 'border-brand-600' : 'border-transparent opacity-70 hover:opacity-100'}`}
                   >
-                    <img src={src} alt={`Asset ${idx + 1}`} className="aspect-square w-full object-cover object-top" />
+                    <img src={src} alt={`Choir photo ${idx + 1}`} className="aspect-square w-full object-cover object-top" />
                   </button>
                 ))}
               </div>
@@ -634,11 +633,11 @@ export default function AdminMedia() {
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={photoForm.showInHero} onChange={(e) => setPhotoForm({ ...photoForm, showInHero: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-              Show in Homepage Hero (max 6)
+              Include in the homepage slideshow (up to six photos)
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={photoForm.showInAbout} onChange={(e) => setPhotoForm({ ...photoForm, showInAbout: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-              Show on About &amp; Home showcase
+              Show beside the choir’s story
             </label>
           </div>
 
@@ -663,10 +662,10 @@ export default function AdminMedia() {
             </select>
           </div>
           <div>
-            <label className="label">YouTube Link or Direct Video URL</label>
+            <label className="label">YouTube or video link</label>
             <input value={videoForm.url} onChange={(e) => setVideoForm({ ...videoForm, url: e.target.value })} className="input" placeholder="https://youtu.be/... or https://.../video.mp4" required />
             <div className="mt-2 flex items-center justify-between gap-2">
-              <p className="text-[11px] text-ink-400">YouTube links embed automatically; MP4/WebM files also play inline.</p>
+              <p className="text-[11px] text-ink-400">You can use a YouTube link or a link to an MP4 or WebM file.</p>
               <label className="btn-secondary btn-sm shrink-0 cursor-pointer text-[11px]">
                 <Upload size={12} /> Upload Video
                 <input
@@ -679,9 +678,9 @@ export default function AdminMedia() {
             </div>
           </div>
           <div>
-            <label className="label">Custom Thumbnail URL or Image Upload (Optional)</label>
+            <label className="label">Video cover image (optional)</label>
             <div className="flex gap-2">
-              <input value={videoForm.thumbnailUrl} onChange={(e) => setVideoForm({ ...videoForm, thumbnailUrl: e.target.value })} className="input flex-1" placeholder="Auto-fetched from YouTube if blank" />
+              <input value={videoForm.thumbnailUrl} onChange={(e) => setVideoForm({ ...videoForm, thumbnailUrl: e.target.value })} className="input flex-1" placeholder="Leave blank to use the YouTube image" />
               <label className="btn-secondary btn-sm shrink-0 cursor-pointer text-xs">
                 <Upload size={13} /> Upload
                 <input
@@ -700,11 +699,11 @@ export default function AdminMedia() {
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={videoForm.public} onChange={(e) => setVideoForm({ ...videoForm, public: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-              Publicly visible on Homepage &amp; Gallery
+              Show on the homepage and in the gallery
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={videoForm.featured} onChange={(e) => setVideoForm({ ...videoForm, featured: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-              Featured video (shown first on Homepage)
+              Play this video first on the homepage
             </label>
           </div>
           <button type="submit" className="btn-primary w-full">{videoForm.id ? 'Update Video' : 'Save Video'}</button>
@@ -776,7 +775,7 @@ export default function AdminMedia() {
             </div>
           </div>
           <div>
-            <label className="label">Excerpt / Article Summary</label>
+            <label className="label">Short summary</label>
             <textarea rows={3} value={newsForm.excerpt} onChange={(e) => setNewsForm({ ...newsForm, excerpt: e.target.value })} className="input" required />
           </div>
           <button type="submit" className="btn-primary w-full">{newsForm.id ? 'Update Article' : 'Save Article'}</button>

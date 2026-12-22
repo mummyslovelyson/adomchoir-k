@@ -183,7 +183,7 @@ export default function AdminAuditions() {
       await auditionsApi.requestInformation(infoModal.id, infoMsg.trim())
       setInfoModal(null)
       setInfoMsg('')
-      pushToast('Information request sent via Email & SMS.', 'success')
+      pushToast('We’ve asked the applicant for more information by email and text.', 'success')
       loadAll()
     } catch (err) {
       pushToast(getApiError(err), 'error')
@@ -232,7 +232,7 @@ export default function AdminAuditions() {
       durationMinutes: 30,
       venue: first.programme_venue || 'Kumasi Choir Sanctuary',
       meetingLink: '',
-      instructions: 'Prepare one sacred piece and be ready for vocal range & sight-reading checks.',
+      instructions: 'Please prepare one sacred piece. We’ll also check your range and ask you to sight-read.',
       assessorIds: assessors[0] ? [assessors[0].id] : [],
       scheduleId: null,
     })
@@ -255,14 +255,14 @@ export default function AdminAuditions() {
       }
       if (schedModal.scheduleId) {
         await auditionsApi.reschedule(schedModal.scheduleId, payload)
-        pushToast('Audition appointment rescheduled & candidate notified.', 'success')
+        pushToast('Audition moved. We’ve notified the applicant.', 'success')
       } else if (schedModal.mode === 'bulk') {
         await auditionsApi.bulkSchedule({ ...payload, applicationIds: schedModal.applicationIds })
         setSelectedAppIds([])
         pushToast(`Scheduled ${schedModal.applicationIds.length} candidates & notified via Email/SMS.`, 'success')
       } else {
         await auditionsApi.scheduleCandidate(schedModal.applicationIds[0], payload)
-        pushToast('Candidate scheduled & notified.', 'success')
+        pushToast('Audition booked. We’ve notified the applicant.', 'success')
       }
       setSchedModal(null)
       loadAll()
@@ -278,7 +278,7 @@ export default function AdminAuditions() {
       if (critModal.id) await auditionsApi.updateCriterion(critModal.id, critModal)
       else await auditionsApi.createCriterion(critModal)
       setCritModal(null)
-      pushToast('Scoring criterion saved.', 'success')
+      pushToast('Scoring guide updated.', 'success')
       loadAll()
     } catch (err) {
       pushToast(getApiError(err), 'error')
@@ -344,7 +344,7 @@ export default function AdminAuditions() {
         pushToast('Assessment updated.', 'success')
       } else {
         await auditionsApi.submitAssessment(assessModal.app.id, { ...assessForm, scores, status: 'Submitted' })
-        pushToast('Assessment submitted!', 'success')
+        pushToast('Assessment submitted.', 'success')
       }
       setAssessModal(null)
       loadAll()
@@ -359,7 +359,7 @@ export default function AdminAuditions() {
     try {
       await auditionsApi.recordDecision(decisionModal.applicationId, decisionModal)
       setDecisionModal(null)
-      pushToast('Final panel decision saved.', 'success')
+      pushToast('Panel decision saved.', 'success')
       loadAll()
     } catch (err) {
       pushToast(getApiError(err), 'error')
@@ -405,9 +405,9 @@ export default function AdminAuditions() {
     { id: 'overview', label: 'Overview' },
     ...(canManage ? [{ id: 'programmes', label: `Programmes (${programmes.length})` }] : []),
     { id: 'applications', label: `Applications (${applications.length})` },
-    ...(canSchedule || canAssess ? [{ id: 'scheduling', label: `Schedule & Panels (${schedules.length})` }] : []),
-    ...(canAssess || canManage ? [{ id: 'scoring', label: `Assessment & Criteria (${assessments.length})` }] : []),
-    ...(canResults || canTransfer ? [{ id: 'results', label: `Results & Transfer (${results.length})` }] : []),
+    ...(canSchedule || canAssess ? [{ id: 'scheduling', label: `Times and panellists (${schedules.length})` }] : []),
+    ...(canAssess || canManage ? [{ id: 'scoring', label: `Scoring (${assessments.length})` }] : []),
+    ...(canResults || canTransfer ? [{ id: 'results', label: `Results and membership (${results.length})` }] : []),
   ]
 
   const statusData = overview?.statusBreakdown || []
@@ -416,8 +416,8 @@ export default function AdminAuditions() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Auditions Management"
-        subtitle="Programmes, candidate screening, panel scheduling, vocal scoring, results and membership transfer"
+        title="Auditions"
+        subtitle="Set audition dates, assign panellists and review results."
         actions={
           canManage ? (
             <button
@@ -446,7 +446,7 @@ export default function AdminAuditions() {
 
       <div className="flex flex-col gap-3 rounded-xl border border-ink-200 bg-white px-4 py-3 shadow-card sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-ink-500">Programme Scope:</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-ink-500">Programme</span>
           <select
             value={programmeFilter}
             onChange={(e) => setProgrammeFilter(e.target.value)}
@@ -471,7 +471,7 @@ export default function AdminAuditions() {
       <Tabs active={tab} onChange={setTab} tabs={tabsList} />
 
       {loading && (
-        <div className="card p-6 text-center text-sm text-ink-500">Syncing auditions data from Neon PostgreSQL...</div>
+        <div className="card p-6 text-center text-sm text-ink-500">Loading auditions…</div>
       )}
 
       {/* TAB 1: DASHBOARD OVERVIEW */}
@@ -479,15 +479,15 @@ export default function AdminAuditions() {
         <div className="space-y-6">
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard icon={ClipboardList} label="Total Applications" value={sum.total_applications || 0} sub="All submitted registrations" tone="brand" />
-              <StatCard icon={Clock} label="Pending" value={sum.pending_applications || 0} sub="Awaiting initial screening" tone="amber" />
-              <StatCard icon={Eye} label="Under Review" value={sum.under_review || 0} sub="Review & info requested" tone="sky" />
-              <StatCard icon={CalendarClock} label="Scheduled" value={sum.scheduled_auditions || 0} sub="Assigned audition slots" tone="gold" />
+              <StatCard icon={ClipboardList} label="Total Applications" value={sum.total_applications || 0} sub="Applications received" tone="brand" />
+              <StatCard icon={Clock} label="Pending" value={sum.pending_applications || 0} sub="Waiting for a first review" tone="amber" />
+              <StatCard icon={Eye} label="Under Review" value={sum.under_review || 0} sub="Under review or awaiting details" tone="sky" />
+              <StatCard icon={CalendarClock} label="Scheduled" value={sum.scheduled_auditions || 0} sub="Audition times booked" tone="gold" />
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
-              <StatCard icon={CheckCircle2} label="Completed Auditions" value={sum.completed_auditions || 0} sub="Panel scoring completed" tone="green" />
-              <StatCard icon={Award} label="Successful Candidates" value={sum.successful_candidates || 0} sub="Approved for membership" tone="green" />
-              <StatCard icon={XCircle} label="Unsuccessful Candidates" value={sum.unsuccessful_candidates || 0} sub="Did not pass assessment" tone="red" />
+              <StatCard icon={CheckCircle2} label="Completed Auditions" value={sum.completed_auditions || 0} sub="Scored by the panel" tone="green" />
+              <StatCard icon={Award} label="Successful Candidates" value={sum.successful_candidates || 0} sub="Passed the audition" tone="green" />
+              <StatCard icon={XCircle} label="Unsuccessful Candidates" value={sum.unsuccessful_candidates || 0} sub="Did not pass this audition" tone="red" />
             </div>
           </div>
 
@@ -495,15 +495,15 @@ export default function AdminAuditions() {
             <div className="card p-5">
               <div className="mb-4 flex items-center justify-between gap-2">
                 <h3 className="flex items-center gap-2 font-bold text-ink-900">
-                  <BarChart3 size={17} className="text-brand-600" /> Application Status Breakdown
+                  <BarChart3 size={17} className="text-brand-600" /> Where applications stand
                 </h3>
                 <span className="text-xs text-ink-400">{statusData.length} statuses</span>
               </div>
               {statusData.length === 0 ? (
                 <div className="flex h-60 flex-col items-center justify-center rounded-lg border border-dashed border-ink-200 bg-ink-50/60 px-4 text-center">
                   <BarChart3 size={28} className="mb-2 text-ink-300" />
-                  <p className="text-sm font-medium text-ink-600">No application status data yet</p>
-                  <p className="mt-1 text-xs text-ink-400">Status distribution will appear once candidates submit registrations.</p>
+                  <p className="text-sm font-medium text-ink-600">No applications yet</p>
+                  <p className="mt-1 text-xs text-ink-400">You’ll see the number of applicants at each stage here.</p>
                 </div>
               ) : (
                 <div className="h-60">
@@ -523,15 +523,15 @@ export default function AdminAuditions() {
             <div className="card p-5">
               <div className="mb-4 flex items-center justify-between gap-2">
                 <h3 className="flex items-center gap-2 font-bold text-ink-900">
-                  <Mic2 size={17} className="text-brand-600" /> Voice Section Distribution &amp; Pass Stats
+                  <Mic2 size={17} className="text-brand-600" /> Results by voice section
                 </h3>
                 <span className="text-xs text-ink-400">{voiceData.length} sections</span>
               </div>
               {voiceData.length === 0 ? (
                 <div className="flex h-60 flex-col items-center justify-center rounded-lg border border-dashed border-ink-200 bg-ink-50/60 px-4 text-center">
                   <Mic2 size={28} className="mb-2 text-ink-300" />
-                  <p className="text-sm font-medium text-ink-600">No voice section statistics yet</p>
-                  <p className="mt-1 text-xs text-ink-400">Applicant counts and pass rates by voice part will show here.</p>
+                  <p className="text-sm font-medium text-ink-600">No results by section yet</p>
+                  <p className="mt-1 text-xs text-ink-400">Once the panel has scored auditions, you’ll see results for each section.</p>
                 </div>
               ) : (
                 <div className="h-60">
@@ -575,7 +575,7 @@ export default function AdminAuditions() {
 
             <div className="card space-y-3 p-5">
               <div className="flex items-center justify-between border-b border-ink-100 pb-2.5">
-                <h3 className="font-bold text-ink-900">Upcoming Audition Sessions</h3>
+                <h3 className="font-bold text-ink-900">Next auditions</h3>
                 {(canSchedule || canAssess) && (
                   <button type="button" onClick={() => setTab('scheduling')} className="text-xs font-semibold text-brand-700 hover:underline">
                     Manage schedule
@@ -583,7 +583,7 @@ export default function AdminAuditions() {
                 )}
               </div>
               {(overview?.upcomingSessions || []).length === 0 ? (
-                <p className="rounded-lg bg-ink-50 py-6 text-center text-xs text-ink-400">No upcoming audition sessions scheduled.</p>
+                <p className="rounded-lg bg-ink-50 py-6 text-center text-xs text-ink-400">No auditions are scheduled.</p>
               ) : (
                 overview.upcomingSessions.map((s) => (
                   <div key={s.id} className="flex items-center justify-between rounded-lg bg-ink-50 px-3 py-2 text-xs">
@@ -599,7 +599,7 @@ export default function AdminAuditions() {
 
             <div className="card space-y-3 p-5">
               <div className="flex items-center justify-between border-b border-ink-100 pb-2.5">
-                <h3 className="font-bold text-ink-900">Candidates Awaiting Assessment</h3>
+                <h3 className="font-bold text-ink-900">Still to assess</h3>
                 {(canAssess || canManage) && (
                   <button type="button" onClick={() => setTab('scoring')} className="text-xs font-semibold text-brand-700 hover:underline">
                     Scoring panel
@@ -625,10 +625,10 @@ export default function AdminAuditions() {
 
             <div className="card space-y-3 p-5">
               <div className="flex items-center justify-between border-b border-ink-100 pb-2.5">
-                <h3 className="font-bold text-ink-900">Recently Published Results</h3>
+                <h3 className="font-bold text-ink-900">Latest results</h3>
                 {(canResults || canTransfer) && (
                   <button type="button" onClick={() => setTab('results')} className="text-xs font-semibold text-brand-700 hover:underline">
-                    Results &amp; transfer
+                    Results and membership
                   </button>
                 )}
               </div>
@@ -720,7 +720,7 @@ export default function AdminAuditions() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="grid flex-1 gap-3 sm:grid-cols-3">
-              <SearchInput value={appSearch} onChange={setAppSearch} placeholder="Search candidate name, ref, email..." />
+              <SearchInput value={appSearch} onChange={setAppSearch} placeholder="Search by name, reference number or email…" />
               <SelectFilter value={appVoiceFilter} onChange={setAppVoiceFilter} options={VOICES} placeholder="All Voice Sections" />
               <SelectFilter value={appStatusFilter} onChange={setAppStatusFilter} options={APP_STATUSES} placeholder="All Statuses" />
             </div>
@@ -729,7 +729,7 @@ export default function AdminAuditions() {
                 onClick={() => openScheduleModal(applications.filter((a) => selectedAppIds.includes(a.id)))}
                 className="btn-primary btn-sm shrink-0"
               >
-                <Calendar size={14} /> Schedule Selected ({selectedAppIds.length})
+                <Calendar size={14} /> Book auditions ({selectedAppIds.length})
               </button>
             )}
           </div>
@@ -775,7 +775,7 @@ export default function AdminAuditions() {
             data={filteredApplications}
             actions={(a) => (
               <div className="inline-flex items-center gap-1">
-                <button onClick={() => openAppDetails(a)} className="rounded-lg p-1.5 text-ink-600 hover:bg-ink-100" title="View Candidate Dossier">
+                <button onClick={() => openAppDetails(a)} className="rounded-lg p-1.5 text-ink-600 hover:bg-ink-100" title="View application">
                   <Eye size={15} />
                 </button>
                 {canApps && !['Shortlisted', 'Scheduled', 'Assessed', 'Successful'].includes(a.status) && (
@@ -800,7 +800,7 @@ export default function AdminAuditions() {
                   <button
                     onClick={() => openScheduleModal([a])}
                     className="rounded-lg p-1.5 text-brand-700 hover:bg-brand-50"
-                    title="Schedule Audition & Panel"
+                    title="Choose a time and panel"
                   >
                     <Calendar size={15} />
                   </button>
@@ -835,7 +835,7 @@ export default function AdminAuditions() {
           {canSchedule && (
             <div className="card p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-bold text-ink-900">Audition Time Slots ({slots.length})</h3>
+                <h3 className="font-bold text-ink-900">Available times ({slots.length})</h3>
                 <button
                   onClick={() =>
                     setSlotModal({
@@ -947,9 +947,9 @@ export default function AdminAuditions() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="flex items-center gap-2 font-bold text-ink-900">
-                    <Sliders size={16} className="text-brand-600" /> Configurable Scoring Criteria (Total Max: {activeCriteria.reduce((s, c) => s + Number(c.max_score || 0), 0)})
+                    <Sliders size={16} className="text-brand-600" /> Scoring guide (marks available: {activeCriteria.reduce((s, c) => s + Number(c.max_score || 0), 0)})
                   </h3>
-                  <p className="text-xs text-ink-500">Customize assessment rubric areas and weightings for future auditions.</p>
+                  <p className="text-xs text-ink-500">Choose what the panel will assess and how many marks each part carries.</p>
                 </div>
                 <button
                   onClick={() => setCritModal({ name: '', description: '', maxScore: 10, displayOrder: criteria.length + 1, active: true, programmeId: null })}
@@ -1021,7 +1021,7 @@ export default function AdminAuditions() {
       {!loading && tab === 'results' && (canResults || canTransfer) && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-ink-600">Review panel scores, approve decisions, publish private notifications, and transfer successful candidates.</p>
+            <p className="text-sm text-ink-600">Review the panel’s scores and share results privately with each applicant.</p>
             <div className="flex flex-wrap gap-2">
               <button onClick={printResultsReport} className="btn-secondary btn-sm"><Printer size={14} /> Results Report</button>
               {canResults && selectedResultIds.length > 0 && (
@@ -1111,9 +1111,9 @@ export default function AdminAuditions() {
                       )
                     }
                     className="btn-secondary btn-sm text-emerald-700"
-                    title="Transfer to Membership Application Review"
+                    title="Send for membership review"
                   >
-                    <ArrowRightCircle size={14} /> Transfer Membership
+                    <ArrowRightCircle size={14} /> Send for membership review
                   </button>
                 )}
                 {r.transferred_to_membership && <Badge status="Active">Transferred</Badge>}
@@ -1179,7 +1179,7 @@ export default function AdminAuditions() {
       </Modal>
 
       {/* VIEW CANDIDATE APPLICATION DOSSIER MODAL */}
-      <Modal open={Boolean(viewApp)} onClose={() => setViewApp(null)} title="Candidate Audition Application" size="xl">
+      <Modal open={Boolean(viewApp)} onClose={() => setViewApp(null)} title="Audition application" size="xl">
         {viewApp && (
           <div className="space-y-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-ink-50 p-4">
@@ -1213,7 +1213,7 @@ export default function AdminAuditions() {
 
             {(viewApp.documents || []).length > 0 && (
               <div className="space-y-2 rounded-xl border border-ink-200 p-4">
-                <p className="flex items-center gap-1.5 font-bold text-ink-900"><FileAudio size={14} /> Uploaded Recordings &amp; Documents</p>
+                <p className="flex items-center gap-1.5 font-bold text-ink-900"><FileAudio size={14} /> Recordings and documents</p>
                 {viewApp.documents.map((d) => (
                   <div key={d.id} className="space-y-1 rounded-lg bg-ink-50 p-2.5">
                     <div className="flex items-center justify-between">
@@ -1254,7 +1254,7 @@ export default function AdminAuditions() {
       {/* REQUEST INFO MODAL */}
       <Modal open={Boolean(infoModal)} onClose={() => setInfoModal(null)} title={`Request Info — ${infoModal?.full_name}`} size="sm">
         <form onSubmit={sendInfoRequest} className="space-y-4">
-          <textarea rows={3} value={infoMsg} onChange={(e) => setInfoMsg(e.target.value)} className="input" placeholder="Specify missing voice recording, training details, etc." required />
+          <textarea rows={3} value={infoMsg} onChange={(e) => setInfoMsg(e.target.value)} className="input" placeholder="Tell the applicant what you still need." required />
           <button type="submit" className="btn-primary w-full">Send Info Request</button>
         </form>
       </Modal>
@@ -1288,7 +1288,7 @@ export default function AdminAuditions() {
                 <input type="date" value={schedModal.auditionDate} onChange={(e) => setSchedModal({ ...schedModal, auditionDate: e.target.value })} className="input" required />
               </div>
               <div>
-                <label className="label">Expected Duration (mins)</label>
+                <label className="label">Length in minutes</label>
                 <input type="number" min={5} value={schedModal.durationMinutes} onChange={(e) => setSchedModal({ ...schedModal, durationMinutes: e.target.value })} className="input" required />
               </div>
               <div>
@@ -1304,12 +1304,12 @@ export default function AdminAuditions() {
                 <input value={schedModal.venue} onChange={(e) => setSchedModal({ ...schedModal, venue: e.target.value })} className="input" />
               </div>
               <div>
-                <label className="label">Meeting Link (if Virtual)</label>
+                <label className="label">Link for an online audition</label>
                 <input value={schedModal.meetingLink} onChange={(e) => setSchedModal({ ...schedModal, meetingLink: e.target.value })} className="input" placeholder="https://..." />
               </div>
             </div>
             <div>
-              <label className="label flex items-center gap-1.5"><Users size={14} /> Assign Panel / Assessors</label>
+              <label className="label flex items-center gap-1.5"><Users size={14} /> Choose panellists</label>
               <div className="grid gap-2 rounded-xl border border-ink-200 p-3 sm:grid-cols-2">
                 {assessors.map((ass) => (
                   <label key={ass.id} className="flex items-center gap-2 text-xs">
@@ -1331,10 +1331,10 @@ export default function AdminAuditions() {
               </div>
             </div>
             <div>
-              <label className="label">Special Candidate Instructions</label>
+              <label className="label">What should the applicant prepare?</label>
               <textarea rows={2} value={schedModal.instructions} onChange={(e) => setSchedModal({ ...schedModal, instructions: e.target.value })} className="input" />
             </div>
-            <button type="submit" className="btn-primary w-full">Save Schedule &amp; Notify Candidate</button>
+            <button type="submit" className="btn-primary w-full">Save and notify the applicant</button>
           </form>
         )}
       </Modal>
@@ -1344,7 +1344,7 @@ export default function AdminAuditions() {
         {critModal && (
           <form onSubmit={saveCriterion} className="space-y-3">
             <input value={critModal.name} onChange={(e) => setCritModal({ ...critModal, name: e.target.value })} className="input" placeholder="Criterion name" required />
-            <textarea rows={2} value={critModal.description} onChange={(e) => setCritModal({ ...critModal, description: e.target.value })} className="input" placeholder="Assessment rubric description" />
+            <textarea rows={2} value={critModal.description} onChange={(e) => setCritModal({ ...critModal, description: e.target.value })} className="input" placeholder="What should the panel listen for?" />
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="label">Max Score</label>
@@ -1430,12 +1430,12 @@ export default function AdminAuditions() {
                 <textarea rows={2} value={assessForm.weaknesses} onChange={(e) => setAssessForm({ ...assessForm, weaknesses: e.target.value })} className="input" />
               </div>
               <div className="sm:col-span-2">
-                <label className="label">Written Panel Comments</label>
+                <label className="label">Panel notes</label>
                 <textarea rows={2} value={assessForm.comments} onChange={(e) => setAssessForm({ ...assessForm, comments: e.target.value })} className="input" />
               </div>
             </div>
 
-            <button type="submit" className="btn-primary w-full">Submit Candidate Assessment</button>
+            <button type="submit" className="btn-primary w-full">Submit scores</button>
           </form>
         )}
       </Modal>
@@ -1457,14 +1457,14 @@ export default function AdminAuditions() {
               </select>
             </div>
             <div>
-              <label className="label">Official Panel Summary</label>
+              <label className="label">Panel summary</label>
               <textarea rows={3} value={decisionModal.panelSummary} onChange={(e) => setDecisionModal({ ...decisionModal, panelSummary: e.target.value })} className="input" />
             </div>
             <label className="flex items-center gap-2 text-xs">
               <input type="checkbox" checked={decisionModal.publishNow} onChange={(e) => setDecisionModal({ ...decisionModal, publishNow: e.target.checked })} />
-              Publish immediately &amp; notify candidate via Email/SMS
+              Publish now and notify the applicant by email or text
             </label>
-            <button type="submit" className="btn-primary w-full">Save Final Decision</button>
+            <button type="submit" className="btn-primary w-full">Save decision</button>
           </form>
         )}
       </Modal>

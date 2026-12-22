@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Settings, Save, Database, ShieldCheck, RefreshCw } from 'lucide-react'
-import { getDB, setDB, logAudit } from '../../lib/db'
+import { getDB, useDatabaseStore, logAudit, hydrateAppFromApi } from '../../lib/db'
+import { dataApi, getApiError } from '../../lib/api'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
 import { PageHeader, Tabs } from '../../components/ui/Table'
 import Badge from '../../components/ui/Badge'
@@ -11,41 +12,78 @@ export default function AdminSettings() {
   const [settings, setSettings] = useState(() => ({ ...getDB().settings }))
   const [tab, setTab] = useState('general')
 
-  const saveSettings = (e) => {
-    e?.preventDefault()
-    const latestDB = getDB()
-    latestDB.settings = { ...settings, highValueExpenseThreshold: Number(settings.highValueExpenseThreshold || 1000) }
-    setDB(latestDB)
-    logAudit(user, 'SYSTEM_SETTINGS_UPDATED', 'Adom Choir Configuration', `Registration open: ${settings.registrationOpen}, Maintenance: ${settings.maintenanceMode}`, 'System')
-    pushToast('System settings saved.', 'success')
-  }
+  const [saving, setSaving] = useState(false)
+  const [maintenance, setMaintenance] = useState(null)
+  const [loadError, setLoadError] = useState('')
+  const [reload, setReload] = useState(0)
+  const dbError = useDatabaseStore(s => s.error)
 
-  const runBackup = () => {
-    const nextTime = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
-    const updated = { ...settings, lastBackup: nextTime, backupStatus: 'Healthy' }
-    setSettings(updated)
-    const latestDB = getDB()
-    latestDB.settings = updated
-    setDB(latestDB)
-    logAudit(user, 'BACKUP_SNAPSHOT_CREATED', nextTime, 'Manual backup check verified.', 'System')
-    pushToast('Database backup snapshot verified.', 'success')
+  // This endpoint remains available to authorized admins even when bootstrap is paused.
+  useEffect(() => {
+    let active = true
+    dataApi.readSettings().then(row => {
+      if (!active) return
+      if (typeof row?.maintenance_mode !== 'boolean') throw new Error('Maintenance status unavailable.')
+      setMaintenance(row.maintenance_mode)
+      setSettings(current => ({
+        ...current,
+        maintenanceMode: row.maintenance_mode,
+        backupStatus: row.backup_status || 'Unknown',
+        lastBackup: row.last_backup_at ? new Date(row.last_backup_at).toLocaleString() : 'No backup recorded',
+      }))
+      setLoadError('')
+    }).catch(err => {
+      if (active) setLoadError(getApiError(err))
+    })
+    return () => { active = false }
+  }, [reload])
+
+  const saveSettings = async (toggle = false) => {
+    if (saving || maintenance === null) return
+    setSaving(true)
+    try {
+      const changes = toggle ? { maintenanceMode: !maintenance } : {
+        choirName: settings.choirName, tagline: settings.tagline, currency: settings.currency,
+        registrationOpen: settings.registrationOpen, mandatoryFields: settings.mandatoryFields,
+        highValueExpenseThreshold: Number(settings.highValueExpenseThreshold || 1000),
+        paystackMode: settings.paystackMode, emailProvider: settings.emailProvider, smsProvider: settings.smsProvider,
+      }
+      const saved = await dataApi.saveSettings(changes)
+      const mode = saved?.maintenance_mode
+      if (typeof mode !== 'boolean' || (toggle && mode !== changes.maintenanceMode)) {
+        throw new Error('We couldn’t confirm the change. Refresh the settings and check again.')
+      }
+      setMaintenance(mode)
+      setSettings(current => ({ ...current, maintenanceMode: mode }))
+      useDatabaseStore.setState(({ db }) => ({
+        db: { ...db, settings: { ...db.settings, ...changes, maintenanceMode: mode } },
+      }))
+      logAudit(user, 'SYSTEM_SETTINGS_UPDATED', 'Adom Choir Configuration', 'Maintenance mode ' + (mode ? 'on' : 'off'), 'System')
+      pushToast(toggle ? (mode ? 'Maintenance is on. Public access is paused.' : 'The site is open again.') : 'Settings saved.', 'success')
+      if (dbError && !mode) await hydrateAppFromApi()
+    } catch (err) {
+      pushToast(getApiError(err), 'error')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
     <div className="space-y-6">
+      {loadError && <div role="alert">{loadError} <button type="button" onClick={() => setReload(n => n + 1)}>Retry settings</button></div>}
       <PageHeader
-        title="System Configuration &amp; Health"
-        subtitle="Configure choir identity, registration policy, payment integrations and maintenance controls"
-        actions={<button onClick={saveSettings} className="btn-primary btn-sm"><Save size={15} /> Save All Settings</button>}
+        title="Choir settings"
+        subtitle="Update the choir’s details, open registration or pause public access."
+        actions={<button disabled={saving || maintenance === null || Boolean(dbError)} onClick={() => saveSettings()} className="btn-primary btn-sm"><Save size={15} /> Save All Settings</button>}
       />
 
       <Tabs
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: 'general', label: 'Identity & Registration' },
-          { id: 'integrations', label: 'Payments, Email & SMS' },
-          { id: 'health', label: 'Backups & System Health' },
+          { id: 'general', label: 'Choir details and registration' },
+          { id: 'integrations', label: 'Payments and messages' },
+          { id: 'health', label: 'Backups and maintenance' },
         ]}
       />
 
@@ -65,27 +103,27 @@ export default function AdminSettings() {
               <input value={settings.currency || 'GHS'} onChange={(e) => setSettings({ ...settings, currency: e.target.value })} className="input" />
             </div>
             <div>
-              <label className="label">High-Value Expense Approval Threshold (GH&#8373;)</label>
+              <label className="label">Expenses need executive approval at or above (GH&#8373;)</label>
               <input type="number" value={settings.highValueExpenseThreshold || 1000} onChange={(e) => setSettings({ ...settings, highValueExpenseThreshold: e.target.value })} className="input" />
             </div>
           </div>
 
           <div className="space-y-3 border-t border-ink-100 pt-4">
             <label className="flex items-center justify-between text-sm font-medium">
-              <span>Allow Public Membership Registration</span>
+              <span>Accept membership applications on the website</span>
               <input type="checkbox" checked={settings.registrationOpen !== false} onChange={(e) => setSettings({ ...settings, registrationOpen: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
             </label>
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">Mandatory Registration Fields</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">Required on the application form</p>
             <div className="grid grid-cols-2 gap-2 text-sm">
               {['gender', 'dob', 'address', 'emergencyContact'].map((field) => (
-                <label key={field} className="flex items-center gap-2 rounded-lg bg-ink-50 px-3 py-2 capitalize">
+                <label key={field} className="flex items-center gap-2 rounded-lg bg-ink-50 px-3 py-2">
                   <input
                     type="checkbox"
                     checked={Boolean(settings.mandatoryFields?.[field])}
                     onChange={(e) => setSettings({ ...settings, mandatoryFields: { ...settings.mandatoryFields, [field]: e.target.checked } })}
                     className="rounded border-ink-300 text-brand-600"
                   />
-                  {field.replace(/([A-Z])/g, ' $1')}
+                  {{ gender: 'Gender', dob: 'Date of birth', address: 'Address', emergencyContact: 'Emergency contact' }[field]}
                 </label>
               ))}
             </div>
@@ -98,10 +136,10 @@ export default function AdminSettings() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label">Paystack Public Key</label>
-              <input value={settings.paystackPublicKey || ''} onChange={(e) => setSettings({ ...settings, paystackPublicKey: e.target.value })} className="input font-mono text-xs" />
+              <p className="text-xs text-ink-500">Ask the site administrator to change this key.</p>
             </div>
             <div>
-              <label className="label">Paystack Environment</label>
+              <label className="label">Paystack mode</label>
               <select value={settings.paystackMode || 'Test Mode'} onChange={(e) => setSettings({ ...settings, paystackMode: e.target.value })} className="input">
                 <option value="Test Mode">Test Mode</option>
                 <option value="Live Mode">Live Mode</option>
@@ -112,12 +150,12 @@ export default function AdminSettings() {
               <input value={settings.emailProvider || 'Resend'} onChange={(e) => setSettings({ ...settings, emailProvider: e.target.value })} className="input" />
             </div>
             <div>
-              <label className="label">SMS Gateway</label>
+              <label className="label">Text message provider</label>
               <input value={settings.smsProvider || 'SMSonlineGH'} onChange={(e) => setSettings({ ...settings, smsProvider: e.target.value })} className="input" />
             </div>
           </div>
           <p className="rounded-lg bg-ink-50 p-3 text-xs text-ink-500">
-            Secret keys (<code>PAYSTACK_SECRET_KEY</code>, <code>DATABASE_URL</code>, <code>RESEND_API_KEY</code>, <code>SMSONLINEGH_API_KEY</code>) are managed strictly via server environment variables when backend APIs are connected.
+            Ask the site administrator to update payment, email or SMS keys on the server.
           </p>
         </div>
       )}
@@ -126,24 +164,25 @@ export default function AdminSettings() {
         <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
           <div className="card space-y-3 p-5">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 font-bold"><Database size={18} className="text-brand-600" /> Storage &amp; Backups</span>
+              <span className="flex items-center gap-2 font-bold"><Database size={18} className="text-brand-600" /> Database backups</span>
               <Badge status="Active">{settings.backupStatus || 'Healthy'}</Badge>
             </div>
-            <p className="text-xs text-ink-500">Last verified snapshot: <strong>{settings.lastBackup}</strong></p>
-            <button onClick={runBackup} className="btn-secondary btn-sm"><RefreshCw size={14} /> Run Backup Check</button>
+            <p className="text-xs text-ink-500">Last recorded backup: <strong>{settings.lastBackup}</strong></p>
+            <button disabled={saving} onClick={() => { setMaintenance(null); setReload(n => n + 1) }} className="btn-secondary btn-sm"><RefreshCw size={14} /> Refresh status</button>
           </div>
 
           <div className="card space-y-3 p-5">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 font-bold"><ShieldCheck size={18} className="text-emerald-600" /> Maintenance Mode</span>
-              <Badge status={settings.maintenanceMode ? 'Suspended' : 'Active'}>{settings.maintenanceMode ? 'Maintenance' : 'Online'}</Badge>
+              {maintenance === null ? <span>Not checked</span> : <Badge status={maintenance ? 'Suspended' : 'Active'}>{maintenance ? 'Maintenance' : 'Online'}</Badge>}
             </div>
-            <p className="text-xs text-ink-500">Temporarily restrict non-admin access during upgrades.</p>
+            <p className="text-xs text-ink-500">While maintenance is on, only administrators can use the site. Turn it off to let members and visitors back in.</p>
             <button
-              onClick={() => setSettings({ ...settings, maintenanceMode: !settings.maintenanceMode })}
+              disabled={saving || maintenance === null}
+              onClick={() => saveSettings(true)}
               className="btn-secondary btn-sm"
             >
-              <Settings size={14} /> {settings.maintenanceMode ? 'Disable Maintenance' : 'Enable Maintenance'}
+              <Settings size={14} /> {saving ? 'Saving...' : maintenance === null ? 'Status unavailable' : maintenance ? 'Reopen the site' : 'Turn on maintenance'}
             </button>
           </div>
         </div>

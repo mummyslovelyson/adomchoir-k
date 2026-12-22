@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Package } from 'lucide-react'
-import { getDB, setDB, logAudit } from '../../lib/db'
+import { getDB, setDB, logAudit, useDatabaseStore } from '../../lib/db'
 import { formatDate, formatMoney } from '../../lib/utils'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
 import { PageHeader, DataTable, SelectFilter, StatCard } from '../../components/ui/Table'
@@ -11,7 +11,7 @@ const ORDER_STATUSES = ['Pending Payment', 'Processing', 'Ready for Pickup', 'Sh
 export default function AdminOrders() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [statusFilter, setStatusFilter] = useState('')
 
   const orders = (dbState.orders || []).filter((o) => !statusFilter || o.status === statusFilter)
@@ -21,23 +21,22 @@ export default function AdminOrders() {
     const latestDB = getDB()
     latestDB.orders = (latestDB.orders || []).map((o) => (o.id === order.id ? { ...o, status: nextStatus } : o))
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, 'ORDER_STATUS_UPDATED', `${order.ref || order.id} (${order.customer})`, `Status: ${nextStatus}`, 'Merchandise')
     pushToast(`Order updated to ${nextStatus}.`, 'success')
   }
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Merchandise Orders" subtitle="Confirm payments, process fulfillment and manage deliveries" />
+      <PageHeader title="Shop orders" subtitle="Check payments and arrange collection or delivery." />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard icon={Package} label="Total Orders" value={(dbState.orders || []).length} tone="brand" />
-        <StatCard icon={Package} label="Merchandise Revenue" value={formatMoney(totalSales)} tone="green" />
-        <StatCard icon={Package} label="Pending Fulfillment" value={(dbState.orders || []).filter((o) => !['Delivered', 'Cancelled', 'Refunded'].includes(o.status)).length} tone="amber" />
+        <StatCard icon={Package} label="Shop sales" value={formatMoney(totalSales)} tone="green" />
+        <StatCard icon={Package} label="Orders to prepare" value={(dbState.orders || []).filter((o) => !['Delivered', 'Cancelled', 'Refunded'].includes(o.status)).length} tone="amber" />
       </div>
 
       <div className="max-w-xs">
-        <SelectFilter value={statusFilter} onChange={setStatusFilter} options={ORDER_STATUSES} placeholder="All Order Statuses" />
+        <SelectFilter value={statusFilter} onChange={setStatusFilter} options={ORDER_STATUSES} placeholder="All orders" />
       </div>
 
       <DataTable

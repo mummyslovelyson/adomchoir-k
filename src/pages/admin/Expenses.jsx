@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Receipt, Plus, CheckCircle2, XCircle, Download } from 'lucide-react'
-import { getDB, setDB, uid, logAudit } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, useDatabaseStore } from '../../lib/db'
 import { formatDate, formatMoney, exportToCSV } from '../../lib/utils'
 import { useAuthStore, useNotificationStore, hasPermission } from '../../lib/authStore'
 import { PageHeader, StatCard, DataTable } from '../../components/ui/Table'
@@ -12,7 +12,7 @@ const EXPENSE_CATS = ['Transport', 'Uniforms', 'Music Materials', 'Event Logisti
 export default function AdminExpenses() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [creating, setCreating] = useState(null)
 
   const canCreate = hasPermission(user?.role, 'expenses', 'create')
@@ -37,7 +37,6 @@ export default function AdminExpenses() {
     }
     latestDB.expenses = [record, ...(latestDB.expenses || [])]
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, 'EXPENSE_SUBMITTED', record.title, `${formatMoney(record.amount)} (${record.category})`, 'Finance')
     setCreating(null)
     pushToast('Expense submitted for approval.', 'success')
@@ -46,7 +45,7 @@ export default function AdminExpenses() {
   const decideExpense = (exp, nextStatus) => {
     const isHighValue = Number(exp.amount) >= threshold
     if (nextStatus === 'Approved' && isHighValue && !['admin', 'president'].includes(user?.role)) {
-      pushToast(`Expenses >= ${formatMoney(threshold)} require President or System Admin authorization.`, 'error')
+      pushToast(`Only the President or an administrator can approve expenses of ${formatMoney(threshold)} or more.`, 'error')
       return
     }
     const latestDB = getDB()
@@ -54,7 +53,6 @@ export default function AdminExpenses() {
       item.id === exp.id ? { ...item, status: nextStatus, approvedBy: user?.name || 'Approver' } : item,
     )
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, `EXPENSE_${nextStatus.toUpperCase()}`, exp.title, `${formatMoney(exp.amount)}`, 'Finance')
     pushToast(`Expense "${exp.title}" ${nextStatus.toLowerCase()}.`, 'success')
   }
@@ -62,8 +60,8 @@ export default function AdminExpenses() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Expense Management &amp; Approvals"
-        subtitle={`High-value threshold: ${formatMoney(threshold)} requires executive approval`}
+        title="Expenses and approvals"
+        subtitle={`Expenses of ${formatMoney(threshold)} or more need executive approval.`}
         actions={
           <>
             <button onClick={() => exportToCSV('adom-expenses.csv', expenses)} className="btn-secondary btn-sm"><Download size={15} /> CSV</button>
@@ -105,7 +103,7 @@ export default function AdminExpenses() {
         }
       />
 
-      <Modal open={Boolean(creating)} onClose={() => setCreating(null)} title="Submit New Expense" size="md">
+      <Modal open={Boolean(creating)} onClose={() => setCreating(null)} title="New expense" size="md">
         {creating && (
           <form onSubmit={submitExpense} className="space-y-4">
             <div>
@@ -137,10 +135,10 @@ export default function AdminExpenses() {
               </div>
             </div>
             <div>
-              <label className="label">Description / Justification</label>
+              <label className="label">What was the money for?</label>
               <textarea rows={2} value={creating.description} onChange={(e) => setCreating({ ...creating, description: e.target.value })} className="input" />
             </div>
-            <button type="submit" className="btn-primary w-full">Submit for Approval</button>
+            <button type="submit" className="btn-primary w-full">Send for approval</button>
           </form>
         )}
       </Modal>

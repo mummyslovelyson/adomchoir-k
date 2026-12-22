@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { hydrateAppFromApi, useDatabaseStore } from './lib/db'
@@ -7,70 +7,70 @@ import { ToastStack } from './components/ui/Feedback'
 import PublicLayout from './layouts/PublicLayout'
 import PublicRoute from './routes/PublicRoute'
 import ProtectedRoute from './routes/ProtectedRoute'
-import MemberLayout from './layouts/MemberLayout'
-import AdminLayout from './layouts/AdminLayout'
+const MemberLayout = lazy(() => import('./layouts/MemberLayout'))
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'))
 import { WORKSPACE_ROUTE_KEYS, getWorkspacePathByKey } from './lib/workspaces'
 
 import Home from './pages/public/Home'
-import About from './pages/public/About'
-import Leadership from './pages/public/Leadership'
-import VoiceSections from './pages/public/VoiceSections'
-import Music from './pages/public/Music'
-import Videos from './pages/public/Videos'
-import Gallery from './pages/public/Gallery'
-import News from './pages/public/News'
-import NewsArticle from './pages/public/NewsArticle'
-import Events from './pages/public/Events'
-import EventDetail from './pages/public/EventDetail'
-import Merchandise from './pages/public/Merchandise'
-import Bookings from './pages/public/Bookings'
-import Donate from './pages/public/Donate'
-import PayForm from './pages/public/PayForm'
-import Auditions from './pages/public/Auditions'
-import Contact from './pages/public/Contact'
-import Legal from './pages/public/Legal'
-import NotFound from './pages/public/NotFound'
+const About = lazy(() => import('./pages/public/About'))
+const Leadership = lazy(() => import('./pages/public/Leadership'))
+const VoiceSections = lazy(() => import('./pages/public/VoiceSections'))
+const Music = lazy(() => import('./pages/public/Music'))
+const Videos = lazy(() => import('./pages/public/Videos'))
+const Gallery = lazy(() => import('./pages/public/Gallery'))
+const News = lazy(() => import('./pages/public/News'))
+const NewsArticle = lazy(() => import('./pages/public/NewsArticle'))
+const Events = lazy(() => import('./pages/public/Events'))
+const EventDetail = lazy(() => import('./pages/public/EventDetail'))
+const Merchandise = lazy(() => import('./pages/public/Merchandise'))
+const Bookings = lazy(() => import('./pages/public/Bookings'))
+const Donate = lazy(() => import('./pages/public/Donate'))
+const PayForm = lazy(() => import('./pages/public/PayForm'))
+const Auditions = lazy(() => import('./pages/public/Auditions'))
+const Contact = lazy(() => import('./pages/public/Contact'))
+const Legal = lazy(() => import('./pages/public/Legal'))
+const NotFound = lazy(() => import('./pages/public/NotFound'))
 
-import Login from './pages/auth/Login'
-import AdminLogin from './pages/auth/AdminLogin'
-import Register from './pages/auth/Register'
-import ForgotPassword from './pages/auth/ForgotPassword'
+const Login = lazy(() => import('./pages/auth/Login'))
+const AdminLogin = lazy(() => import('./pages/auth/AdminLogin'))
+const Register = lazy(() => import('./pages/auth/Register'))
+const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'))
 
-import MemberDashboard from './pages/member/Dashboard'
-import MemberProfile from './pages/member/Profile'
-import MemberAttendance from './pages/member/Attendance'
-import MemberRehearsals from './pages/member/Rehearsals'
-import MemberPayments from './pages/member/Payments'
-import MemberMusic from './pages/member/Music'
-import MemberEvents from './pages/member/Events'
-import MemberNotifications from './pages/member/Notifications'
+const MemberDashboard = lazy(() => import('./pages/member/Dashboard'))
+const MemberProfile = lazy(() => import('./pages/member/Profile'))
+const MemberAttendance = lazy(() => import('./pages/member/Attendance'))
+const MemberRehearsals = lazy(() => import('./pages/member/Rehearsals'))
+const MemberPayments = lazy(() => import('./pages/member/Payments'))
+const MemberMusic = lazy(() => import('./pages/member/Music'))
+const MemberEvents = lazy(() => import('./pages/member/Events'))
+const MemberNotifications = lazy(() => import('./pages/member/Notifications'))
 
-import AdminDashboard from './pages/admin/Dashboard'
-import AdminMembers from './pages/admin/Members'
-import AdminApplications from './pages/admin/Applications'
-import AdminAuditions from './pages/admin/Auditions'
-import AdminLeadership from './pages/admin/Leadership'
-import AdminRehearsals from './pages/admin/Rehearsals'
-import AdminAttendance from './pages/admin/Attendance'
-import AdminMusic from './pages/admin/Music'
-import AdminEvents from './pages/admin/Events'
-import AdminTicketing from './pages/admin/Ticketing'
-import AdminFinance from './pages/admin/Finance'
-import AdminPaymentForms from './pages/admin/PaymentForms'
-import AdminExpenses from './pages/admin/Expenses'
-import AdminDonations from './pages/admin/Donations'
-import AdminMerchandise from './pages/admin/Merchandise'
-import AdminOrders from './pages/admin/Orders'
-import AdminBookings from './pages/admin/Bookings'
-import AdminAnnouncements from './pages/admin/Announcements'
-import AdminMessages from './pages/admin/Messages'
-import AdminMedia from './pages/admin/Media'
-import AdminReports from './pages/admin/Reports'
-import AdminUsers from './pages/admin/Users'
-import AdminRoles from './pages/admin/Roles'
-import AdminCms from './pages/admin/Cms'
-import AdminSettings from './pages/admin/Settings'
-import AdminAuditLogs from './pages/admin/AuditLogs'
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
+const AdminMembers = lazy(() => import('./pages/admin/Members'))
+const AdminApplications = lazy(() => import('./pages/admin/Applications'))
+const AdminAuditions = lazy(() => import('./pages/admin/Auditions'))
+const AdminLeadership = lazy(() => import('./pages/admin/Leadership'))
+const AdminRehearsals = lazy(() => import('./pages/admin/Rehearsals'))
+const AdminAttendance = lazy(() => import('./pages/admin/Attendance'))
+const AdminMusic = lazy(() => import('./pages/admin/Music'))
+const AdminEvents = lazy(() => import('./pages/admin/Events'))
+const AdminTicketing = lazy(() => import('./pages/admin/Ticketing'))
+const AdminFinance = lazy(() => import('./pages/admin/Finance'))
+const AdminPaymentForms = lazy(() => import('./pages/admin/PaymentForms'))
+const AdminExpenses = lazy(() => import('./pages/admin/Expenses'))
+const AdminDonations = lazy(() => import('./pages/admin/Donations'))
+const AdminMerchandise = lazy(() => import('./pages/admin/Merchandise'))
+const AdminOrders = lazy(() => import('./pages/admin/Orders'))
+const AdminBookings = lazy(() => import('./pages/admin/Bookings'))
+const AdminAnnouncements = lazy(() => import('./pages/admin/Announcements'))
+const AdminMessages = lazy(() => import('./pages/admin/Messages'))
+const AdminMedia = lazy(() => import('./pages/admin/Media'))
+const AdminReports = lazy(() => import('./pages/admin/Reports'))
+const AdminUsers = lazy(() => import('./pages/admin/Users'))
+const AdminRoles = lazy(() => import('./pages/admin/Roles'))
+const AdminCms = lazy(() => import('./pages/admin/Cms'))
+const AdminSettings = lazy(() => import('./pages/admin/Settings'))
+const AdminAuditLogs = lazy(() => import('./pages/admin/AuditLogs'))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -123,6 +123,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <Suspense fallback={<div role="status" className="p-8 text-center">Loading…</div>}>
         <Routes key={hydrated ? 'hydrated' : 'init'}>
           <Route element={<PublicLayout />}>
             <Route index element={<PublicRoute><Home /></PublicRoute>} />
@@ -178,6 +179,7 @@ export default function App() {
 
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
       <ToastStack toasts={toasts} dismiss={dismiss} />
     </QueryClientProvider>

@@ -59,7 +59,7 @@ export default function PayForm() {
       const tx = result?.transaction
       const rct = result?.receipt || null
       if (!tx) {
-        pushToast('Unexpected payment response from backend server.', 'error')
+        pushToast('We could not confirm the payment. Please check your payment history.', 'error')
         return
       }
 
@@ -75,7 +75,7 @@ export default function PayForm() {
       setDbState(latestDB)
       pushToast(`Payment ${tx.ref} submitted (${tx.status}).`, 'success')
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to process payment — backend gateway server not connected.'), 'error')
+      pushToast(getApiError(err, 'We could not confirm your payment. If you were charged, contact us with your reference.'), 'error')
     }
   }
 
@@ -84,9 +84,9 @@ export default function PayForm() {
       <section className="border-b border-ink-200 bg-white py-14">
         <div className="container-app">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Payments</p>
-          <h1 className="mt-2 text-4xl font-bold sm:text-5xl">Public Payment Forms</h1>
+          <h1 className="mt-2 text-4xl font-bold sm:text-5xl">Choir contributions</h1>
           <p className="mt-3 max-w-2xl text-ink-500">
-            Make contributions towards published Adom Choir Kumasi programmes and campaigns.
+            Choose the programme you’d like to support.
           </p>
         </div>
       </section>
@@ -94,7 +94,7 @@ export default function PayForm() {
       <section className="py-12 lg:py-16">
         <div className="container-app">
           {publicForms.length === 0 ? (
-            <EmptyState icon={Wallet} title="No public payment forms active" message="Public payment forms published by the Treasurer will appear here." />
+            <EmptyState icon={Wallet} title="No collections are open" message="If you were expecting a payment link, please contact the Treasurer." />
           ) : (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {publicForms.map((f) => (

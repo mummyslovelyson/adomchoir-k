@@ -97,7 +97,7 @@ export default function Auditions() {
     setTrackError('')
     setTracked(null)
     if (!trackRef.trim() || !trackEmail.trim()) {
-      setTrackError('Enter both your Application Reference Number and Email.')
+      setTrackError('Enter your reference number and email address.')
       return
     }
     setTrackingLoading(true)
@@ -120,7 +120,7 @@ export default function Auditions() {
       fd.append('email', tracked.email)
       await auditionsApi.uploadDocument(tracked.id, fd)
       setExtraFile(null)
-      pushToast('File uploaded to your audition dossier.', 'success')
+      pushToast('We’ve added the file to your application.', 'success')
       handleTrack()
     } catch (err) {
       pushToast(getApiError(err, 'Unable to upload file.'), 'error')
@@ -153,7 +153,7 @@ export default function Auditions() {
             Adom Choir Auditions
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm text-ink-300 sm:text-base">
-            Explore open recruitment sessions, register for an audition slot, and track your assessment &amp; results online.
+            Choose an audition below. If you’ve already applied, use your reference number to check your date or result.
           </p>
         </div>
       </section>
@@ -163,19 +163,19 @@ export default function Auditions() {
         <section className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h2 className="text-2xl font-bold text-ink-900">Open Audition Programmes</h2>
-              <p className="text-sm text-ink-500">Select a published audition session below to apply.</p>
+              <h2 className="text-2xl font-bold text-ink-900">Upcoming auditions</h2>
+              <p className="text-sm text-ink-500">Choose the audition you’d like to attend.</p>
             </div>
           </div>
 
           {loading ? (
-            <div className="card p-8 text-center text-sm text-ink-500">Loading open audition programmes...</div>
+            <div className="card p-8 text-center text-sm text-ink-500">Checking audition dates…</div>
           ) : programmes.length === 0 ? (
             <div className="card p-8 text-center">
               <Mic2 size={32} className="mx-auto text-ink-300" />
-              <h3 className="mt-3 font-bold text-ink-900">No Open Audition Programmes Right Now</h3>
+              <h3 className="mt-3 font-bold text-ink-900">Applications are closed for now</h3>
               <p className="mt-1 text-sm text-ink-500">
-                Check back soon or use the tracker below if you already submitted an audition application.
+                You can still check an existing application below.
               </p>
             </div>
           ) : (
@@ -237,27 +237,27 @@ export default function Auditions() {
           {/* Registration Form */}
           <div className="lg:col-span-3">
             <div className="card p-6 sm:p-8">
-              <h2 className="text-xl font-bold text-ink-900">Candidate Audition Registration</h2>
+              <h2 className="text-xl font-bold text-ink-900">Apply for an audition</h2>
               <p className="mt-1 text-sm text-ink-500">
-                Complete your vocal profile to receive your audition reference number and confirmation via email/SMS.
+                Tell us about your voice and when you can rehearse. Keep the reference number you receive after applying.
               </p>
 
               {submittedRef ? (
                 <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
                   <CheckCircle2 size={46} className="mx-auto text-emerald-600" />
-                  <h3 className="mt-3 text-xl font-bold text-emerald-950">Audition Registration Confirmed!</h3>
+                  <h3 className="mt-3 text-xl font-bold text-emerald-950">We’ve received your application</h3>
                   <p className="mt-1 text-sm text-emerald-800">
                     Your Reference Number is <span className="rounded bg-white px-2 py-0.5 font-mono font-bold">{submittedRef}</span>
                   </p>
                   <p className="mt-2 text-xs text-emerald-700">
-                    Use the status tracker on the right with your Reference Number and Email to check schedule updates &amp; results.
+                    Keep this number. You’ll need it and your email address to check your audition time and result.
                   </p>
                   <button
                     type="button"
                     onClick={() => { setSubmittedRef(''); handleTrack() }}
                     className="btn-primary btn-sm mt-4"
                   >
-                    View Application Status Now
+                    Check my application
                   </button>
                 </div>
               ) : (
@@ -387,7 +387,7 @@ export default function Auditions() {
                 <Search size={18} className="text-brand-600" /> Check Application &amp; Results
               </h3>
               <p className="text-xs text-ink-500">
-                Enter your reference number and email to view status, audition schedule, and private published results.
+                Use the reference number and email address from your application.
               </p>
 
               <form onSubmit={handleTrack} className="space-y-3">

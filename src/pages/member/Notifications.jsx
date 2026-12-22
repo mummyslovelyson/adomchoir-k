@@ -53,7 +53,7 @@ export default function MemberNotifications() {
       }
       const latest = getDB()
       useDatabaseStore.setState({ db: { ...latest, messages: [item, ...(latest.messages || [])] } })
-      pushToast('Message sent privately to choir administration.', 'success')
+      pushToast('Your private message was sent to the choir office.', 'success')
       return true
     } catch (err) {
       pushToast(getApiError(err), 'error')
@@ -78,7 +78,7 @@ export default function MemberNotifications() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Notifications &amp; Communication" subtitle="Choir announcements, reminders and direct messaging with leadership" />
+      <PageHeader title="Notices and messages" subtitle="Read choir notices or send a private message to the choir office." />
 
       <Tabs
         active={tab}
@@ -135,7 +135,7 @@ export default function MemberNotifications() {
           <form onSubmit={sendMessage} className="card h-fit space-y-3 p-5">
             <div className="flex items-center gap-2">
               <MessageSquare size={18} className="text-brand-600" />
-              <h3 className="font-bold">Message Administration</h3>
+              <h3 className="font-bold">Write to the choir office</h3>
             </div>
             <div>
               <label className="label">Topic</label>
@@ -182,7 +182,7 @@ export default function MemberNotifications() {
                   <input
                     value={replyMap[m.id] || ''}
                     onChange={(e) => setReplyMap((prev) => ({ ...prev, [m.id]: e.target.value }))}
-                    placeholder="Reply privately to administration..."
+                    placeholder="Write a private reply to the choir office…"
                     className="input flex-1 py-2 text-xs"
                   />
                   <button disabled={sending} onClick={() => sendReply(m)} className="btn-secondary btn-sm">Reply</button>

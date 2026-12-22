@@ -24,7 +24,7 @@ export default function VoiceSections() {
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Membership</p>
           <h1 className="mt-2 text-4xl font-bold sm:text-5xl">Voice Sections</h1>
           <p className="mt-3 max-w-2xl text-ink-500">
-            Voice section placement is assigned by the Membership Officer and Music Director after review or audition.
+            Listen for the four parts in a hymn. Which one do you find yourself singing?
           </p>
         </div>
       </section>
@@ -38,9 +38,9 @@ export default function VoiceSections() {
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
                     <Music size={24} />
                   </div>
-                  <span className="badge bg-ink-100 text-ink-600">
-                    <Users size={12} /> {counts[section] || 0} members
-                  </span>
+                  {counts[section] > 0 && <span className="badge bg-ink-100 text-ink-600">
+                    <Users size={12} /> {counts[section]} {counts[section] === 1 ? 'singer' : 'singers'}
+                  </span>}
                 </div>
                 <h3 className="mt-4 text-xl font-bold">{section}</h3>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-500">
@@ -55,9 +55,9 @@ export default function VoiceSections() {
 
           <div className="card mt-10 flex flex-col items-center gap-3 p-8 text-center">
             <Users size={28} className="text-brand-600" />
-            <h3 className="text-lg font-semibold">Membership &amp; Placement</h3>
+            <h3 className="text-lg font-semibold">Unsure which part to sing?</h3>
             <p className="max-w-lg text-sm leading-relaxed text-ink-500">
-              Select your preferred voice section when applying. Final placement and membership number assignment are completed by choir officers upon approval.
+              Choose the part that feels most comfortable when you apply. Our Music Director and Membership Officer will help you find the right section after reviewing your application or hearing you sing.
             </p>
             <Link to="/register" className="btn-primary mt-2">Apply for Membership</Link>
           </div>

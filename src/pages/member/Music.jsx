@@ -71,7 +71,7 @@ export default function MemberMusic() {
         onEnded={() => setActiveTrack(null)}
       />
 
-      <PageHeader title="Member Music Library" subtitle={`Voice-part practice recordings, lyrics & sheet music (${voice})`} />
+      <PageHeader title="Practice music" subtitle={`Practise your ${voice.toLowerCase()} part with recordings, lyrics and sheet music.`} />
 
       <Tabs
         active={tab}

@@ -168,7 +168,7 @@ export default function MemberLayout() {
                 value={quickQuery}
                 onChange={(e) => setQuickQuery(e.target.value)}
                 className="input w-64 py-2 pl-9"
-                placeholder="Jump to portal page..."
+                placeholder="Find a page…"
               />
               {quickMatches.length > 0 && (
                 <div className="absolute left-0 z-50 mt-1.5 w-64 rounded-xl border border-ink-200 bg-white p-1.5 shadow-card-hover">
@@ -285,7 +285,7 @@ export default function MemberLayout() {
         </header>
 
         <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3 sm:p-5 lg:p-8" style={{ scrollbarGutter: 'stable' }}>
-          {!hydrated ? <WorkspaceSkeleton title="Loading your member portal" /> : <Outlet />}
+          {!hydrated ? <WorkspaceSkeleton title="Loading your account…" /> : <Outlet />}
         </main>
       </div>
     </div>

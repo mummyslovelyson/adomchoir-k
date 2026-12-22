@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { QrCode, Ticket, CheckCircle2, AlertTriangle, RotateCcw, Plus, Printer, Download } from 'lucide-react'
-import { getDB, setDB, uid, logAudit } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, useDatabaseStore } from '../../lib/db'
 import { paymentsApi, getApiError } from '../../lib/api'
 import { formatMoney, formatDate, exportToCSV, openPrintableReport } from '../../lib/utils'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
@@ -11,7 +11,7 @@ import Badge from '../../components/ui/Badge'
 export default function AdminTicketing() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [tab, setTab] = useState('checkin')
   const [scanCode, setScanCode] = useState('')
   const [scanResult, setScanResult] = useState(null)
@@ -40,7 +40,7 @@ export default function AdminTicketing() {
           ok: false,
           tone: result?.tone || 'danger',
           title: result?.title || 'Invalid Ticket',
-          message: result?.message || `Ticket "${code}" rejected by verification server.`,
+          message: result?.message || `We couldn’t confirm ticket ${code}. Check the number and try again.`,
           ticket,
         })
         return
@@ -50,17 +50,16 @@ export default function AdminTicketing() {
       if (idx >= 0) latestDB.tickets[idx] = ticket
       else latestDB.tickets = [ticket, ...(latestDB.tickets || [])]
       setDB(latestDB)
-      setDbState(latestDB)
       logAudit(user, 'TICKET_CHECKED_IN', ticket.number, `${ticket.holder} (${ticket.category}) — ${ticket.event}`, 'Ticketing')
-      setScanResult({ ok: true, tone: 'success', title: 'Valid Ticket — Checked In!', message: `${ticket.holder} admitted (${ticket.category}).`, ticket })
+      setScanResult({ ok: true, tone: 'success', title: 'Checked in', message: `${ticket.holder} admitted (${ticket.category}).`, ticket })
       setScanCode('')
       pushToast(`Ticket ${ticket.number} checked in!`, 'success')
     } catch (err) {
       setScanResult({
         ok: false,
         tone: 'danger',
-        title: 'Verification Unavailable',
-        message: getApiError(err, 'Backend ticket validation server is not connected.'),
+        title: 'Couldn’t check this ticket',
+        message: getApiError(err, 'Check your connection and try again before admitting this guest.'),
       })
     }
   }
@@ -72,7 +71,6 @@ export default function AdminTicketing() {
     const tier = ev?.tickets?.find((tr) => tr.name === ticket.category)
     if (tier && (tier.sold || 0) > 0) tier.sold -= 1
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, 'TICKET_REFUNDED', ticket.number, `Holder: ${ticket.holder}`, 'Ticketing')
     pushToast(`Ticket ${ticket.number} marked as Refunded.`, 'info')
   }
@@ -82,7 +80,7 @@ export default function AdminTicketing() {
     const latestDB = getDB()
     const evt = (latestDB.events || []).find((x) => x.id === compForm.eventId)
     if (!evt) {
-      pushToast('Create an event first before issuing tickets.', 'error')
+      pushToast('Add an event before issuing tickets.', 'error')
       return
     }
     const num = `ACH-CMP-${String(Date.now()).slice(-5)}`
@@ -103,7 +101,6 @@ export default function AdminTicketing() {
     }
     latestDB.tickets = [ticket, ...(latestDB.tickets || [])]
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, 'COMPLIMENTARY_TICKET_ISSUED', num, `${compForm.holder} — ${evt.title}`, 'Ticketing')
     setCompOpen(false)
     setCompForm({ eventId: latestDB.events?.[0]?.id || '', holder: '', email: '', category: 'Complimentary' })
@@ -143,8 +140,8 @@ export default function AdminTicketing() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Ticketing &amp; Event Check-In"
-        subtitle="Verify QR tickets at the gate, monitor orders, refunds and event performance analytics"
+        title="Tickets and check-in"
+        subtitle="Check tickets at the door and review sales and refunds."
         actions={
           <>
             <button onClick={() => exportToCSV('adom-tickets.csv', tickets)} className="btn-secondary btn-sm">
@@ -169,10 +166,10 @@ export default function AdminTicketing() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: 'checkin', label: 'Gate Check-In Scanner' },
-          { id: 'tickets', label: `Issued Tickets (${tickets.length})` },
-          { id: 'orders', label: `Online Orders (${orders.length})` },
-          { id: 'analytics', label: 'Event Analytics & Reports' },
+          { id: 'checkin', label: 'Check in guests' },
+          { id: 'tickets', label: `Tickets issued (${tickets.length})` },
+          { id: 'orders', label: `Online orders (${orders.length})` },
+          { id: 'analytics', label: 'Sales by event' },
         ]}
       />
 
@@ -181,19 +178,19 @@ export default function AdminTicketing() {
           <div className="card p-6">
             <div className="flex items-center gap-2">
               <QrCode size={20} className="text-brand-600" />
-              <h2 className="text-lg font-bold">QR Code / Ticket Verification</h2>
+              <h2 className="text-lg font-bold">Check a ticket</h2>
             </div>
             <p className="mt-1 text-xs text-ink-500">
-              Scan or enter the ticket number or QR code payload (e.g. <strong>ACH-TC-...</strong>).
+              Scan the QR code or enter the ticket number printed on the ticket.
             </p>
             <form onSubmit={validateTicket} className="mt-4 flex gap-2">
               <input
                 value={scanCode}
                 onChange={(e) => setScanCode(e.target.value)}
                 className="input flex-1 font-mono uppercase"
-                placeholder="Scan QR or enter ticket no..."
+                placeholder="Ticket number"
               />
-              <button type="submit" className="btn-primary">Verify &amp; Check In</button>
+              <button type="submit" className="btn-primary">Check ticket and admit guest</button>
             </form>
 
             {scanResult && (
@@ -290,7 +287,7 @@ export default function AdminTicketing() {
       {tab === 'analytics' && (
         <div className="space-y-4">
           {(dbState.events || []).length === 0 ? (
-            <div className="card p-8 text-center text-sm text-ink-500">Create events to view ticket performance analytics.</div>
+            <div className="card p-8 text-center text-sm text-ink-500">Add an event to start tracking ticket sales.</div>
           ) : (
             (dbState.events || []).map((ev) => {
               const evTickets = tickets.filter((t) => t.eventId === ev.id || t.event === ev.title)
@@ -351,7 +348,7 @@ export default function AdminTicketing() {
             </select>
           </div>
           <div>
-            <label className="label">Guest / VIP Name</label>
+            <label className="label">Guest name</label>
             <input value={compForm.holder} onChange={(e) => setCompForm({ ...compForm, holder: e.target.value })} className="input" required />
           </div>
           <div>
@@ -362,7 +359,7 @@ export default function AdminTicketing() {
             <label className="label">Ticket Category</label>
             <input value={compForm.category} onChange={(e) => setCompForm({ ...compForm, category: e.target.value })} className="input" />
           </div>
-          <button type="submit" className="btn-primary w-full">Issue Complimentary QR Ticket</button>
+          <button type="submit" className="btn-primary w-full">Issue a complimentary ticket</button>
         </form>
       </Modal>
     </div>

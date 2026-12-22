@@ -11,7 +11,7 @@ import Badge from '../../components/ui/Badge'
 export default function AdminAnnouncements() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [tab, setTab] = useState('announcements')
   const [editing, setEditing] = useState(null)
   const [editingMtg, setEditingMtg] = useState(null)
@@ -43,13 +43,12 @@ export default function AdminAnnouncements() {
       const latest = getDB()
       const db = { ...latest, announcements: [record, ...latest.announcements.filter(a => a.id !== record.id)] }
       useDatabaseStore.setState({ db })
-      setDbState(db)
       setEditing(null)
       if (saved.delivery) {
         const { email, sms, unavailable } = saved.delivery
         pushToast(`Published to ${record.audience}. Queued ${email} email(s) and ${sms} text(s).`, 'success')
         if (unavailable.length) {
-          pushToast('Delivery unavailable. Configure ' + unavailable.join(' and ').toUpperCase() + ' on the server.', 'error')
+          pushToast('We couldn’t send this notice by ' + unavailable.join(' or ').toUpperCase() + '. Please contact the site administrator.', 'error')
         }
       } else {
         pushToast('Announcement saved.', 'success')
@@ -69,7 +68,6 @@ export default function AdminAnnouncements() {
     if (isNew) latestDB.meetings = [record, ...(latestDB.meetings || [])]
     else latestDB.meetings = (latestDB.meetings || []).map((m) => (m.id === record.id ? record : m))
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, isNew ? 'MEETING_MINUTES_RECORDED' : 'MEETING_MINUTES_UPDATED', record.title, record.date, 'Governance')
     setEditingMtg(null)
     pushToast('Meeting minutes saved.', 'success')
@@ -98,8 +96,7 @@ export default function AdminAnnouncements() {
       }
       latestDB.announcements = (latestDB.announcements || []).filter((a) => a.id !== deleting.item.id)
     }
-    setDB(latestDB)
-    setDbState(latestDB)
+    setDB(latestDB, deleting.kind === 'meeting' ? { meetings: [deleting.item.id] } : {})
     setDeleting(null)
     pushToast('Record deleted.', 'success')
   }
@@ -107,8 +104,8 @@ export default function AdminAnnouncements() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Announcements, Minutes &amp; Secretariat"
-        subtitle="Broadcast choir notices, record executive/general meeting minutes and manage subscribers"
+        title="Notices and minutes"
+        subtitle="Send a notice, write up meeting minutes or check the mailing list."
         actions={
           canCreate && (
             <>
@@ -134,8 +131,8 @@ export default function AdminAnnouncements() {
         onChange={setTab}
         tabs={[
           { id: 'announcements', label: `Announcements (${(dbState.announcements || []).length})` },
-          { id: 'minutes', label: `Meeting Minutes (${(dbState.meetings || []).length})` },
-          { id: 'newsletter', label: `Newsletter Subscribers (${(dbState.newsletter || []).length})` },
+          { id: 'minutes', label: `Meeting minutes (${(dbState.meetings || []).length})` },
+          { id: 'newsletter', label: `Mailing list (${(dbState.newsletter || []).length})` },
         ]}
       />
 
@@ -196,7 +193,7 @@ export default function AdminAnnouncements() {
         <div className="space-y-3">
           <div className="flex justify-end">
             <button onClick={() => exportToCSV('adom-newsletter-subscribers.csv', dbState.newsletter || [])} className="btn-secondary btn-sm">
-              <Download size={14} /> Export Subscribers CSV
+              <Download size={14} /> Download mailing list
             </button>
           </div>
           <DataTable
@@ -205,12 +202,12 @@ export default function AdminAnnouncements() {
               { key: 'date', label: 'Subscribed Date', sortable: true, render: (s) => formatDate(s.date) },
             ]}
             data={dbState.newsletter || []}
-            emptyMessage="No newsletter subscribers recorded yet."
+            emptyMessage="No one has joined the mailing list yet."
           />
         </div>
       )}
 
-      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing?.id ? 'Edit Announcement' : 'Create Announcement'}>
+      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing?.id ? 'Edit notice' : 'Write a notice'}>
         {editing && (
           <form onSubmit={saveAnnouncement} className="space-y-4">
             <div>
@@ -243,20 +240,19 @@ export default function AdminAnnouncements() {
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={Boolean(editing.pinned)} onChange={(e) => setEditing({ ...editing, pinned: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-              Pin this announcement to the top
+              Keep this notice at the top
             </label>
             {willBroadcast && (
               <p className="rounded-lg bg-accent-50 p-3 text-sm text-ink-800">
-                Publishing sends this notice in the portal and queues email and SMS for active members
-                in {editing.audience}. Long texts may use multiple SMS credits.
+                Active members in this group will see the notice when they sign in. They’ll also receive it by email and text. Longer texts may cost more to send.
               </p>
             )}
-            <button type="submit" disabled={saving} className="btn-primary w-full"><Megaphone size={15} /> {saving ? 'Saving...' : willBroadcast ? 'Publish and Send' : 'Save Announcement'}</button>
+            <button type="submit" disabled={saving} className="btn-primary w-full"><Megaphone size={15} /> {saving ? 'Saving...' : willBroadcast ? 'Publish and Send' : 'Save notice'}</button>
           </form>
         )}
       </Modal>
 
-      <Modal open={Boolean(editingMtg)} onClose={() => setEditingMtg(null)} title={editingMtg?.id ? 'Edit Meeting Minutes' : 'Record Meeting Minutes'} size="lg">
+      <Modal open={Boolean(editingMtg)} onClose={() => setEditingMtg(null)} title={editingMtg?.id ? 'Edit minutes' : 'Record minutes'} size="lg">
         {editingMtg && (
           <form onSubmit={saveMeeting} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -293,7 +289,7 @@ export default function AdminAnnouncements() {
               </div>
             </div>
             <div>
-              <label className="label">Meeting Minutes &amp; Resolutions</label>
+              <label className="label">Minutes and decisions</label>
               <textarea rows={5} value={editingMtg.minutes} onChange={(e) => setEditingMtg({ ...editingMtg, minutes: e.target.value })} className="input" required />
             </div>
             <button type="submit" className="btn-primary w-full">Save Minutes</button>

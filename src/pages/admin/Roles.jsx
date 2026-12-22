@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Shield, Plus, Trash2, Save, Edit } from 'lucide-react'
-import { getDB, setDB, getUsers, uid, logAudit } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, useDatabaseStore } from '../../lib/db'
 import { ALL_MODULES, useAuthStore, useNotificationStore } from '../../lib/authStore'
 import { PageHeader, Tabs, DataTable } from '../../components/ui/Table'
 import { Modal } from '../../components/ui/Feedback'
@@ -11,7 +11,7 @@ const ACTIONS = ['view', 'create', 'edit', 'delete', 'approve', 'export']
 export default function AdminRoles() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const roles = dbState.roles || []
   const [tab, setTab] = useState('matrix')
   const [selectedId, setSelectedId] = useState(roles[0]?.id || '')
@@ -20,12 +20,12 @@ export default function AdminRoles() {
   const [newRole, setNewRole] = useState({ name: '', key: '', description: '' })
 
   const activeRole = roles.find((r) => r.id === selectedId) || roles[0]
-  const usersList = getUsers()
+  const usersList = useDatabaseStore(s => s.users)
   const assignedCount = (roleKey) => usersList.filter((u) => u.role === roleKey).length
 
   const togglePerm = (module, action) => {
     if (!activeRole || activeRole.key === 'admin') {
-      pushToast('System Administrator permissions cannot be restricted.', 'info')
+      pushToast('The administrator role always has full access.', 'info')
       return
     }
     const latestDB = getDB()
@@ -36,13 +36,11 @@ export default function AdminRoles() {
       return { ...r, permissions: { ...r.permissions, [module]: next } }
     })
     setDB(latestDB)
-    setDbState(latestDB)
   }
 
   const savePermissions = () => {
     if (!activeRole) return
     logAudit(user, 'ROLE_PERMISSIONS_UPDATED', activeRole.name, `Updated module permissions for ${activeRole.key}`, 'Security')
-    setDbState(getDB())
     pushToast(`Permissions saved for ${activeRole.name}.`, 'success')
   }
 
@@ -51,7 +49,7 @@ export default function AdminRoles() {
     const key = (newRole.key || newRole.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     const latestDB = getDB()
     if (!key || (latestDB.roles || []).some((r) => r.key === key)) {
-      pushToast('A valid unique role key is required.', 'error')
+      pushToast('Enter a short name that no other role uses.', 'error')
       return
     }
     const record = {
@@ -65,7 +63,6 @@ export default function AdminRoles() {
     latestDB.roles = [...(latestDB.roles || []), record]
     setDB(latestDB)
     logAudit(user, 'ROLE_CREATED', record.name, `Key: ${record.key}`, 'Security')
-    setDbState(getDB())
     setSelectedId(record.id)
     setCreating(false)
     setNewRole({ name: '', key: '', description: '' })
@@ -81,7 +78,6 @@ export default function AdminRoles() {
     )
     setDB(latestDB)
     logAudit(user, 'ROLE_UPDATED', editingRole.name, editingRole.description, 'Security')
-    setDbState(getDB())
     setEditingRole(null)
     pushToast('Role details updated.', 'success')
   }
@@ -98,12 +94,11 @@ export default function AdminRoles() {
     }
     const latestDB = getDB()
     latestDB.roles = (latestDB.roles || []).filter((r) => r.id !== role.id)
-    setDB(latestDB)
+    setDB(latestDB, { roles: [role.id] })
     logAudit(user, 'ROLE_DELETED', role.name, `Deleted unused role (${role.key})`, 'Security')
     const refreshed = getDB()
-    setDbState(refreshed)
     setSelectedId(refreshed.roles[0]?.id || '')
-    pushToast('Unused custom role deleted.', 'success')
+    pushToast('Role deleted.', 'success')
   }
 
   const roleHistory = (dbState.auditLogs || []).filter((l) => l.action.startsWith('ROLE_'))
@@ -111,8 +106,8 @@ export default function AdminRoles() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Roles &amp; Permission Matrix"
-        subtitle="Create and edit roles, configure module permissions, delete unused roles and review role changes"
+        title="Roles and permissions"
+        subtitle="Choose what each officer can see and change."
         actions={
           <button onClick={() => setCreating(true)} className="btn-primary btn-sm">
             <Plus size={15} /> Create Role
@@ -125,7 +120,7 @@ export default function AdminRoles() {
         onChange={setTab}
         tabs={[
           { id: 'matrix', label: `Roles & Permissions (${roles.length})` },
-          { id: 'changes', label: `Role Change History (${roleHistory.length})` },
+          { id: 'changes', label: `Role changes (${roleHistory.length})` },
         ]}
       />
 
@@ -168,7 +163,7 @@ export default function AdminRoles() {
                     </button>
                     {!activeRole.system && (
                       <button onClick={() => deleteRole(activeRole)} className="btn-danger btn-sm">
-                        <Trash2 size={14} /> Delete Unused Role
+                        <Trash2 size={14} /> Delete role
                       </button>
                     )}
                     <button onClick={savePermissions} className="btn-primary btn-sm">
@@ -228,7 +223,7 @@ export default function AdminRoles() {
         />
       )}
 
-      <Modal open={creating} onClose={() => setCreating(false)} title="Create Custom Role" size="sm">
+      <Modal open={creating} onClose={() => setCreating(false)} title="Add role" size="sm">
         <form onSubmit={createRole} className="space-y-4">
           <div>
             <label className="label">Role Display Name</label>
@@ -246,7 +241,7 @@ export default function AdminRoles() {
         </form>
       </Modal>
 
-      <Modal open={Boolean(editingRole)} onClose={() => setEditingRole(null)} title="Edit Role Details" size="sm">
+      <Modal open={Boolean(editingRole)} onClose={() => setEditingRole(null)} title="Edit role" size="sm">
         {editingRole && (
           <form onSubmit={saveRoleMeta} className="space-y-4">
             <div>

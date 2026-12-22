@@ -3,7 +3,7 @@
  * bootstrap is still streaming in. Rendered inside the shell so the sidebar
  * and header appear immediately after sign-in instead of blocking the form.
  */
-export default function WorkspaceSkeleton({ title = 'Loading your workspace' }) {
+export default function WorkspaceSkeleton({ title = 'Loading your pages…' }) {
   return (
     <div className="space-y-6" aria-busy="true" aria-live="polite">
       <div className="card overflow-hidden p-5 sm:p-6">

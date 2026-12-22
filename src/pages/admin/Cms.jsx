@@ -18,7 +18,7 @@ export default function AdminCms() {
     latestDB.cms = updated
     setDB(latestDB)
     setCms(updated)
-    logAudit(user, 'CMS_UPDATED', `Website Content (${updated.cmsStatus})`, 'Updated public website CMS sections.', 'CMS')
+    logAudit(user, 'CMS_UPDATED', `Website Content (${updated.cmsStatus})`, 'Updated the choir website.', 'CMS')
     pushToast(`Website content saved (${updated.cmsStatus}).`, 'success')
   }
 
@@ -35,8 +35,8 @@ export default function AdminCms() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Website Content Management (CMS)"
-        subtitle="Manage homepage, About Adom Choir sections, voice sections, contact details and policies without code changes"
+        title="Website content"
+        subtitle="Edit the choir’s story, contact details and the pages visitors see."
         actions={
           <div className="flex items-center gap-2">
             <Badge status={cms.cmsStatus || 'Published'} />
@@ -50,11 +50,11 @@ export default function AdminCms() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: 'homepage', label: 'Homepage & Hero' },
-          { id: 'about', label: 'About & History' },
-          { id: 'values', label: 'Values, Objectives & Journey' },
+          { id: 'homepage', label: 'Homepage' },
+          { id: 'about', label: 'Our story' },
+          { id: 'values', label: 'Values and milestones' },
           { id: 'sections', label: 'Voice Sections' },
-          { id: 'contact', label: 'Contact & Social Links' },
+          { id: 'contact', label: 'Contact and social media' },
           { id: 'legal', label: 'Terms & Privacy' },
         ]}
       />
@@ -62,26 +62,26 @@ export default function AdminCms() {
       {tab === 'homepage' && (
         <div className="card max-w-3xl space-y-4 p-6">
           <div>
-            <label className="label">Hero Headline</label>
+            <label className="label">Main heading</label>
             <input value={cms.heroHeadline || ''} onChange={(e) => setCms({ ...cms, heroHeadline: e.target.value })} className="input" />
           </div>
           <div>
-            <label className="label">Hero Subtitle</label>
+            <label className="label">Welcome message</label>
             <textarea rows={3} value={cms.heroSubtitle || ''} onChange={(e) => setCms({ ...cms, heroSubtitle: e.target.value })} className="input" />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="label">About Section Heading</label>
+              <label className="label">Heading for the choir’s story</label>
               <input value={cms.aboutHeading || ''} onChange={(e) => setCms({ ...cms, aboutHeading: e.target.value })} className="input" />
             </div>
             <div>
-              <label className="label">About Section Intro</label>
+              <label className="label">Short introduction</label>
               <input value={cms.aboutIntro || ''} onChange={(e) => setCms({ ...cms, aboutIntro: e.target.value })} className="input" />
             </div>
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={cms.donationEnabled !== false} onChange={(e) => setCms({ ...cms, donationEnabled: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-            Display Donation &amp; Support section on public homepage
+            Show the donation link on the homepage
           </label>
         </div>
       )}
@@ -93,21 +93,21 @@ export default function AdminCms() {
             <textarea rows={4} value={cms.history || ''} onChange={(e) => setCms({ ...cms, history: e.target.value })} className="input" />
           </div>
           <div>
-            <label className="label">Background &amp; Establishment</label>
+            <label className="label">How the choir started</label>
             <textarea rows={3} value={cms.background || ''} onChange={(e) => setCms({ ...cms, background: e.target.value })} className="input" />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="label">Mission Statement</label>
+              <label className="label">Our mission</label>
               <textarea rows={3} value={cms.mission || ''} onChange={(e) => setCms({ ...cms, mission: e.target.value })} className="input" />
             </div>
             <div>
-              <label className="label">Vision Statement</label>
+              <label className="label">Our vision</label>
               <textarea rows={3} value={cms.vision || ''} onChange={(e) => setCms({ ...cms, vision: e.target.value })} className="input" />
             </div>
           </div>
           <div>
-            <label className="label">Musical Journey</label>
+            <label className="label">Our music</label>
             <textarea rows={3} value={cms.musicalJourney || ''} onChange={(e) => setCms({ ...cms, musicalJourney: e.target.value })} className="input" />
           </div>
         </div>
@@ -167,7 +167,7 @@ export default function AdminCms() {
           {/* Achievements */}
           <div className="card space-y-3 p-6">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-ink-900">Achievements &amp; Milestones</h3>
+              <h3 className="font-bold text-ink-900">Milestones</h3>
               <button
                 type="button"
                 onClick={() => setCms({ ...cms, achievements: [...(cms.achievements || []), { year: '', title: '', text: '' }] })}
@@ -193,7 +193,7 @@ export default function AdminCms() {
           {/* Other Relevant Info */}
           <div className="card space-y-3 p-6">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-ink-900">Other Relevant Information</h3>
+              <h3 className="font-bold text-ink-900">More about the choir</h3>
               <button
                 type="button"
                 onClick={() => setCms({ ...cms, otherInfo: [...(cms.otherInfo || []), { title: '', content: '' }] })}
@@ -203,7 +203,7 @@ export default function AdminCms() {
               </button>
             </div>
             {(cms.otherInfo || []).length === 0 ? (
-              <p className="text-xs text-ink-400">Add additional custom sections for the About page if needed.</p>
+              <p className="text-xs text-ink-400">Add a heading and a short passage to the About page.</p>
             ) : (
               (cms.otherInfo || []).map((sec, idx) => (
                 <div key={idx} className="space-y-2 rounded-xl border border-ink-200 p-3">
@@ -222,7 +222,7 @@ export default function AdminCms() {
       {tab === 'sections' && (
         <div className="card max-w-3xl space-y-4 p-6">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-ink-900">Configurable Choir Voice Sections</h3>
+            <h3 className="font-bold text-ink-900">Voice sections</h3>
             <button
               type="button"
               onClick={() => setCms({ ...cms, voiceSections: [...(cms.voiceSections || []), { name: 'New Section', description: '' }] })}
@@ -256,15 +256,15 @@ export default function AdminCms() {
         <div className="card max-w-3xl space-y-4 p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="label">Official Email</label>
+              <label className="label">Choir email</label>
               <input value={cms.contactEmail || ''} onChange={(e) => setCms({ ...cms, contactEmail: e.target.value })} className="input" />
             </div>
             <div>
-              <label className="label">Primary Phone</label>
+              <label className="label">Main phone number</label>
               <input value={cms.contactPhone || ''} onChange={(e) => setCms({ ...cms, contactPhone: e.target.value })} className="input" />
             </div>
             <div>
-              <label className="label">Secondary Phone</label>
+              <label className="label">Other phone number</label>
               <input value={cms.contactPhoneAlt || ''} onChange={(e) => setCms({ ...cms, contactPhoneAlt: e.target.value })} className="input" />
             </div>
             <div>
@@ -273,7 +273,7 @@ export default function AdminCms() {
             </div>
           </div>
           <div>
-            <label className="label">Physical Location / Address</label>
+            <label className="label">Where to find us</label>
             <input value={cms.address || ''} onChange={(e) => setCms({ ...cms, address: e.target.value })} className="input" />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -304,7 +304,7 @@ export default function AdminCms() {
 
       <div className="flex gap-2">
         <button onClick={() => saveCms('Draft')} className="btn-secondary"><Globe size={14} /> Save as Draft</button>
-        <button onClick={() => saveCms('Published')} className="btn-primary"><Save size={14} /> Save &amp; Publish</button>
+        <button onClick={() => saveCms('Published')} className="btn-primary"><Save size={14} /> Publish changes</button>
       </div>
     </div>
   )

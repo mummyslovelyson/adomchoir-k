@@ -36,10 +36,10 @@ export default function Contact() {
       ]
       setDB(latestDB)
       setSent(true)
-      pushToast('Enquiry sent! The choir secretariat will respond shortly.', 'success')
+      pushToast('Thank you. We’ve received your message.', 'success')
       reset()
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to send enquiry. Ensure the backend server is connected.'), 'error')
+      pushToast(getApiError(err, 'Your message did not go through. Please try again.'), 'error')
     }
   }
 
@@ -54,7 +54,7 @@ export default function Contact() {
             Contact Adom Choir
           </motion.h1>
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="mt-3 max-w-2xl text-ink-500">
-            Questions about auditions, bookings, partnerships, or tickets? Write to our secretariat directly.
+            Ask us about joining the choir, booking a performance or buying tickets.
           </motion.p>
         </div>
       </section>
@@ -89,7 +89,7 @@ export default function Contact() {
                 <Clock size={18} className="mt-0.5 text-brand-600" />
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">Rehearsal Times</p>
-                  <p className="text-sm text-ink-700">{cms.rehearsalDays || 'Set rehearsal schedule in Admin → Rehearsals'}</p>
+                  <p className="text-sm text-ink-700">{cms.rehearsalDays || 'Please contact us before visiting a rehearsal.'}</p>
                 </div>
               </div>
             </div>
@@ -114,7 +114,7 @@ export default function Contact() {
                 <div className="py-10 text-center">
                   <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
                   <h2 className="mt-4 text-2xl font-bold">Message Sent!</h2>
-                  <p className="mt-2 text-sm text-ink-500">Thank you for contacting Adom Choir. We will reply shortly.</p>
+                  <p className="mt-2 text-sm text-ink-500">We’ll reply to the email address you provided.</p>
                   <button onClick={() => setSent(false)} className="btn-primary mt-6">Send Another Message</button>
                 </div>
               ) : (

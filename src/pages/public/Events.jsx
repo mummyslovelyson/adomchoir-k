@@ -46,7 +46,7 @@ export default function Events() {
           </p>
           <h1 className="mt-2 text-4xl font-bold sm:text-5xl">Upcoming Events</h1>
           <p className="mt-3 max-w-2xl text-ink-500">
-            Browse Adom Choir Kumasi events, view programmes and purchase electronic QR tickets.
+            Find out where we’re singing next, see the programme and book tickets.
           </p>
         </div>
       </section>
@@ -69,7 +69,7 @@ export default function Events() {
           </div>
 
           {filtered.length === 0 ? (
-            <EmptyState icon={CalendarDays} title="No events found" message="No published events match your filter." />
+            <EmptyState icon={CalendarDays} title="No events found" message="No events match your selection." />
           ) : (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {filtered.map((evt, i) => {
