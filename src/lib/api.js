@@ -85,7 +85,7 @@ const unwrap = (res) => {
 }
 
 const isGatewayError = (err) =>
-  err?.response?.data?.code !== 'MAINTENANCE_MODE' && [502, 503, 504].includes(err?.response?.status)
+  !['MAINTENANCE_MODE', 'SIGN_IN_DELIVERY_FAILED'].includes(err?.response?.data?.code) && [502, 503, 504].includes(err?.response?.status)
 let lastReady = 0
 
 // Retry only read-only requests. Never replay login or payment submissions.

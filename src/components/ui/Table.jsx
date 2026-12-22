@@ -99,7 +99,7 @@ export function Pagination({ page, totalPages, onPage }) {
   if (totalPages <= 1) return null
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1)
   return (
-    <div className="mt-4 flex items-center justify-center gap-1">
+    <div className="mt-4 flex flex-wrap items-center justify-center gap-1">
       <button className="btn-ghost btn-sm" disabled={page === 1} onClick={() => onPage(page - 1)}>
         <ChevronLeft size={15} /> Prev
       </button>
@@ -123,7 +123,7 @@ export function Pagination({ page, totalPages, onPage }) {
 
 export function StatCard({ icon: Icon, label, value, sub }) {
   return (
-    <div className="card flex items-center gap-4 p-5 transition-shadow hover:shadow-card-hover">
+    <div className="card dashboard-stat flex items-center gap-4 p-5 transition-shadow hover:shadow-card-hover">
       {Icon && (
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-ink-100 text-ink-700">
           <Icon size={21} />
@@ -140,7 +140,7 @@ export function StatCard({ icon: Icon, label, value, sub }) {
 
 export function PageHeader({ title, subtitle, actions }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <div>
         <h1 className="text-2xl font-bold text-ink-900">{title}</h1>
         {subtitle && <p className="mt-0.5 text-sm text-ink-500">{subtitle}</p>}

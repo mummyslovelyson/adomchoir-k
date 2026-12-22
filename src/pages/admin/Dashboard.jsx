@@ -174,7 +174,7 @@ export default function AdminDashboard() {
       )}
 
       {cards.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="admin-metrics grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {cards.map((spec) => (
             <StatCard key={spec.label} icon={spec.icon} label={spec.label} value={spec.value} sub={spec.sub} tone={spec.tone} />
           ))}
@@ -188,15 +188,15 @@ export default function AdminDashboard() {
       {(showMembersChart || showFinanceChart) && (
         <div className={`grid gap-6 ${showMembersChart && showFinanceChart ? 'lg:grid-cols-2' : ''}`}>
           {showMembersChart && (
-            <div className={`card min-w-0 p-5 ${!showFinanceChart ? 'mx-auto w-full max-w-3xl' : ''}`}>
-              <div className="mb-4 flex items-center justify-between">
+            <div className={`card min-w-0 p-3 sm:p-5 ${!showFinanceChart ? 'mx-auto w-full max-w-3xl' : ''}`}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-bold text-ink-900">Singers by section</h2>
                 <Link to={`${base}/members`} className="text-xs font-semibold text-brand-700 hover:underline">View members &rarr;</Link>
               </div>
-              <div className="h-64">
+              <div className="min-w-0 overflow-clip h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={voiceCounts} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius={85} label>
+                    <Pie data={voiceCounts} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius="65%" label>
                       {voiceCounts.map((_, idx) => (
                         <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
                       ))}
@@ -209,12 +209,12 @@ export default function AdminDashboard() {
           )}
 
           {showFinanceChart && (
-            <div className={`card min-w-0 p-5 ${!showMembersChart ? 'mx-auto w-full max-w-3xl' : ''}`}>
-              <div className="mb-4 flex items-center justify-between">
+            <div className={`card min-w-0 p-3 sm:p-5 ${!showMembersChart ? 'mx-auto w-full max-w-3xl' : ''}`}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-bold text-ink-900">Income and expenses (GH&#8373;)</h2>
                 <Link to={`${base}/finance`} className="text-xs font-semibold text-brand-700 hover:underline">View payments &rarr;</Link>
               </div>
-              <div className="h-64">
+              <div className="min-w-0 overflow-clip h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={financeMix}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#ededed" />
@@ -231,7 +231,7 @@ export default function AdminDashboard() {
       )}
 
       {sectionCount > 0 && (
-        <div className={`grid gap-6 ${sectionCount >= 3 ? 'lg:grid-cols-3' : sectionCount === 2 ? 'lg:grid-cols-2' : ''}`}>
+        <div className={`grid gap-6 ${sectionCount >= 3 ? 'md:grid-cols-2 xl:grid-cols-3' : sectionCount === 2 ? 'lg:grid-cols-2' : ''}`}>
           {operationItems.length > 0 && (
             <div className="card p-5">
               <div className="mb-3 flex items-center justify-between">

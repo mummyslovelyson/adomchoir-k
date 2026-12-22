@@ -162,9 +162,9 @@ export default function AdminLayout() {
     : []
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-ink-50">
+    <div className="dashboard-shell flex h-screen w-full overflow-hidden bg-ink-50">
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 shrink-0 flex-col border-r border-ink-800 bg-ink-950 transition-transform lg:static lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 max-w-full shrink-0 flex-col border-r border-ink-800 bg-ink-950 transition-transform lg:visible lg:static lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : 'invisible -translate-x-full'
           }`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-ink-800 px-4">
@@ -200,13 +200,13 @@ export default function AdminLayout() {
       </aside>
 
       {sidebarOpen && (
-        <div className="fixed inset-0 z-30 bg-ink-950/40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 z-[35] bg-ink-950/40 lg:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         <header className="z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-ink-200 bg-white px-4 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <button className="rounded-lg p-2 hover:bg-ink-100 lg:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
+            <button className="rounded-lg p-2 hover:bg-ink-100 lg:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open menu" aria-expanded={sidebarOpen}>
               <Menu size={20} />
             </button>
             <nav className="hidden min-w-0 items-center gap-1.5 truncate text-sm text-ink-400 md:flex" aria-label="Breadcrumb">
@@ -233,7 +233,7 @@ export default function AdminLayout() {
                 placeholder="Find a page…"
               />
               {searchMatches.length > 0 && (
-                <div className="absolute right-0 z-50 mt-1.5 w-60 rounded-xl border border-ink-200 bg-white p-1.5 shadow-card-hover">
+                <div className="absolute right-0 z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain mt-1.5 w-60 rounded-xl border border-ink-200 bg-white p-1.5 shadow-card-hover">
                   {searchMatches.slice(0, 7).map((item) => (
                     <button
                       key={item.to}
@@ -262,7 +262,7 @@ export default function AdminLayout() {
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-96 max-w-[92vw] rounded-xl border border-ink-200 bg-white shadow-card-hover">
+                <div className="fixed inset-x-3 top-16 z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain [overflow-wrap:anywhere] md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2 md:w-96 rounded-xl border border-ink-200 bg-white shadow-card-hover">
                   <div className="flex items-center justify-between border-b border-ink-100 px-3.5 py-2.5">
                     <p className="text-xs font-semibold uppercase tracking-wide text-ink-600">
                       Notifications ({totalBadgeCount})
@@ -326,7 +326,7 @@ export default function AdminLayout() {
             </div>
 
             <div className="relative" ref={menuRef}>
-              <button className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-ink-100" onClick={() => setMenuOpen(!menuOpen)}>
+              <button aria-label="Account menu" aria-expanded={menuOpen} className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-ink-100" onClick={() => setMenuOpen(!menuOpen)}>
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">
                   {user?.name?.charAt(0) || 'A'}
                 </div>
@@ -337,7 +337,7 @@ export default function AdminLayout() {
                 <ChevronDown size={15} className="shrink-0 text-ink-400" />
               </button>
               {menuOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-ink-200 bg-white py-1.5 shadow-card-hover">
+                <div className="absolute right-0 z-50 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain w-52 rounded-xl border border-ink-200 bg-white py-1.5 shadow-card-hover">
                   {hasPermission(user?.role, 'settings') && (
                     <button className="flex w-full items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-ink-50" onClick={() => { setMenuOpen(false); navigate(`${base}/settings`) }}>
                       <Settings size={15} /> Choir settings
@@ -356,7 +356,7 @@ export default function AdminLayout() {
           </div>
         </header>
 
-        <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-8" style={{ scrollbarGutter: 'stable' }}>
+        <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3 sm:p-5 lg:p-8">
           {userSaveError && <div role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-red-900">User changes were not saved. {userSaveError}</div>}
           {syncError && (
             <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">

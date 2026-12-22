@@ -100,3 +100,69 @@
     background-size: 400px 100%;
   }
 }
+
+/* Keep the header and navigation anchored while the dashboard scrolls. */
+body:has(.dashboard-shell) {
+  min-height: 100dvh;
+}
+.dashboard-shell {
+  height: 100dvh;
+  overscroll-behavior: none;
+}
+.dashboard-shell main {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+.dashboard-shell main > :not(.fixed) {
+  max-width: 96rem;
+  margin-inline: auto;
+}
+.dashboard-shell main :where(.grid, .card, .flex, .input) {
+  min-width: 0;
+}
+.dashboard-shell table {
+  overflow-wrap: normal;
+}
+.dashboard-shell .dashboard-stat {
+  container-type: inline-size;
+}
+.dashboard-shell .dashboard-stat .truncate {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dashboard-shell .dashboard-stat .tabular-nums {
+  font-size: clamp(1rem, 9cqi, 1.25rem);
+}
+@media (max-width: 1535px) {
+  .dashboard-shell .dashboard-stat {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .5rem;
+    padding: 1rem;
+  }
+}
+@media (max-width: 767px) {
+  .dashboard-shell header {
+    padding-inline: .75rem;
+  }
+  .dashboard-shell header button, .dashboard-shell aside button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .dashboard-shell .dashboard-stat {
+    padding: .75rem;
+  }
+  .dashboard-shell .input {
+    font-size: 16px;
+    max-width: 100%;
+  }
+  .dashboard-shell main .btn-sm {
+    min-height: 40px;
+  }
+}
+@media (max-width: 359px) {
+  .dashboard-shell .member-metrics,
+  .dashboard-shell .admin-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

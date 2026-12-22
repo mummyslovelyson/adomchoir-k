@@ -133,7 +133,7 @@ export default function MemberLayout() {
     : []
 
   return (
-    <div className="flex h-screen supports-[height:100dvh]:h-dvh w-full overflow-hidden overscroll-none bg-ink-50">
+    <div className="dashboard-shell flex h-screen w-full overflow-hidden bg-ink-50">
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 max-w-full shrink-0 flex-col border-r border-ink-200 bg-white lg:visible lg:static lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : 'invisible -translate-x-full'
@@ -171,7 +171,7 @@ export default function MemberLayout() {
                 placeholder="Find a page…"
               />
               {quickMatches.length > 0 && (
-                <div className="absolute left-0 z-50 mt-1.5 w-64 rounded-xl border border-ink-200 bg-white p-1.5 shadow-card-hover">
+                <div className="absolute left-0 z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain mt-1.5 w-64 rounded-xl border border-ink-200 bg-white p-1.5 shadow-card-hover">
                   {quickMatches.map((m) => (
                     <button
                       key={m.to}
@@ -284,7 +284,7 @@ export default function MemberLayout() {
           </div>
         </header>
 
-        <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3 sm:p-5 lg:p-8" style={{ scrollbarGutter: 'stable' }}>
+        <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3 sm:p-5 lg:p-8">
           {!hydrated ? <WorkspaceSkeleton title="Loading your account…" /> : <Outlet />}
         </main>
       </div>

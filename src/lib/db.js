@@ -393,7 +393,7 @@ export const hydrateAppFromApi = async (onUser, options = {}) => {
 
     // Availability: attempt to restore the session from the refresh cookie when
     // the in-memory access token is gone (page reload / token expiry).
-    if (payload && !payload.user) {
+    if (payload && !payload.user && payload.hasRefreshCookie !== false) {
       try {
         const refreshedUser = await refreshSession()
         if (refreshedUser) payload = await dataApi.bootstrap()

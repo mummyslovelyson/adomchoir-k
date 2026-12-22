@@ -116,7 +116,7 @@ export default function AdminReports() {
         ]}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="admin-metrics grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={BarChart3} label="Income for this period" value={formatMoney(totalIncome)} tone="green" />
         <StatCard icon={BarChart3} label="Expenses for this period" value={formatMoney(expensesTotal)} tone="red" />
         <StatCard icon={BarChart3} label="Active Members" value={(db.members || []).filter((m) => m.status === 'Active').length} tone="brand" />
@@ -126,7 +126,7 @@ export default function AdminReports() {
       {tab === 'financial' && (
         <div className="card min-w-0 p-6">
           <h3 className="mb-4 font-bold text-ink-900">Income and expenses (GH&#8373;)</h3>
-          <div className="h-72">
+          <div className="min-w-0 overflow-clip h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#ededed" />
