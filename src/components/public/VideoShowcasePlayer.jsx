@@ -16,7 +16,7 @@ export default function VideoShowcasePlayer({ videos }) {
 
   return (
     <div>
-      {/* Inline Embedded Player — Plays Directly Within Website */}
+      {/* Inline Embedded Player. Plays Directly Within Website */}
       <div className="overflow-hidden rounded-2xl border border-ink-200 bg-ink-950 shadow-card">
         <div className="aspect-video w-full">
           {isDirectVideoUrl(selectedVideo.url) ? (

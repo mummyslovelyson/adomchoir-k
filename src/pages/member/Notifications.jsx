@@ -1,3 +1,4 @@
+import { activityText } from '../../lib/activityText'
 import { useState } from 'react'
 import { Bell, Megaphone, MessageSquare, Check, Send } from 'lucide-react'
 import { getDB, useDatabaseStore } from '../../lib/db'
@@ -115,8 +116,8 @@ export default function MemberNotifications() {
               <div className="flex items-start gap-3">
                 <Bell size={18} className="mt-0.5 text-brand-600" />
                 <div>
-                  <p className="text-sm font-semibold text-ink-900">{n.title}</p>
-                  <p className="text-xs text-ink-600">{n.message}</p>
+                  <p className="text-sm font-semibold text-ink-900">{activityText(n.title)}</p>
+                  <p className="text-xs text-ink-600">{activityText(n.message)}</p>
                   <p className="mt-1 text-[11px] text-ink-400">{formatDate(n.date)}</p>
                 </div>
               </div>

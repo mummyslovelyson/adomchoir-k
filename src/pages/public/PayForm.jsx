@@ -75,7 +75,7 @@ export default function PayForm() {
       setDbState(latestDB)
       pushToast(`Payment ${tx.ref} submitted (${tx.status}).`, 'success')
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to process payment — backend gateway server not connected.'), 'error')
+      pushToast(getApiError(err, 'Unable to process payment. Please try again later.'), 'error')
     }
   }
 

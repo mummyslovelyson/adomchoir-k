@@ -65,7 +65,7 @@ export default function AdminBookings() {
           { key: 'org', label: 'Client / Organization', sortable: true, render: (b) => <div><p className="font-semibold text-ink-900">{b.org}</p><p className="text-xs text-ink-400">{b.requester} &middot; {b.phone}</p></div> },
           { key: 'type', label: 'Type' },
           { key: 'date', label: 'Date', sortable: true, render: (b) => formatDate(b.date) },
-          { key: 'quotationAmount', label: 'Quotation', render: (b) => (b.quotationAmount ? formatMoney(b.quotationAmount) : '\u2014') },
+          { key: 'quotationAmount', label: 'Quotation', render: (b) => (b.quotationAmount ? formatMoney(b.quotationAmount) : 'Not quoted') },
           { key: 'status', label: 'Status', render: (b) => <Badge status={b.status} /> },
         ]}
         data={bookings}
@@ -94,7 +94,7 @@ export default function AdminBookings() {
               <p><strong>Date &amp; Time:</strong> {formatDate(selected.date)} {selected.time || ''}</p>
               <p><strong>Expected Audience:</strong> {selected.audience}</p>
               <p className="sm:col-span-2"><strong>Venue:</strong> {selected.venue}</p>
-              <p className="sm:col-span-2"><strong>Engagement Scope:</strong> {selected.engagementNature || '\u2014'}</p>
+              <p className="sm:col-span-2"><strong>Engagement Scope:</strong> {selected.engagementNature || 'Not recorded'}</p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">

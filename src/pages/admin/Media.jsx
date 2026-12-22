@@ -521,7 +521,7 @@ export default function AdminMedia() {
               },
               { key: 'category', label: 'Category' },
               { key: 'public', label: 'Visibility', render: (v) => <Badge status={v.public !== false ? 'Published' : 'Draft'}>{v.public !== false ? 'Public' : 'Members Only'}</Badge> },
-              { key: 'featured', label: 'Featured', render: (v) => (v.featured ? <Star size={15} className="fill-amber-400 text-amber-500" /> : '\u2014') },
+              { key: 'featured', label: 'Featured', render: (v) => (v.featured ? <Star size={15} className="fill-amber-400 text-amber-500" /> : '') },
             ]}
             data={dbState.videos || []}
             actions={(v) => (

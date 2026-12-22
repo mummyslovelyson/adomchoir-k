@@ -1,3 +1,4 @@
+import { activityText } from '../../lib/activityText'
 import { useState, useMemo } from 'react'
 import {
   UserPlus, Download, Edit, Ban, CheckCircle, Eye, Archive, KeyRound, Trash2, Copy, Check,
@@ -128,16 +129,16 @@ export default function AdminMembers() {
     if (!viewing || !profileData) return
     const acc = profileData.account
     openPrintableReport(
-      `Member Dossier — ${viewing.name} (${viewing.memberNo || viewing.id})`,
+      `Member profile for ${viewing.name} (${viewing.memberNo || viewing.id})`,
       `<h3>Personal &amp; Choir Identity</h3>
        <table>
-         <tr><th>Full Name</th><td>${viewing.name}</td><th>Member No.</th><td>${viewing.memberNo || '—'}</td></tr>
+         <tr><th>Full Name</th><td>${viewing.name}</td><th>Member No.</th><td>${viewing.memberNo || 'Not assigned'}</td></tr>
          <tr><th>Voice Section</th><td>${viewing.voice}</td><th>Status</th><td>${viewing.status}</td></tr>
-         <tr><th>Email</th><td>${viewing.email}</td><th>Phone</th><td>${viewing.phone || '—'}</td></tr>
-         <tr><th>Gender</th><td>${viewing.gender || '—'}</td><th>Date of Birth</th><td>${viewing.dob ? formatDate(viewing.dob) : '—'}</td></tr>
+         <tr><th>Email</th><td>${viewing.email}</td><th>Phone</th><td>${viewing.phone || 'Not recorded'}</td></tr>
+         <tr><th>Gender</th><td>${viewing.gender || 'Not recorded'}</td><th>Date of Birth</th><td>${viewing.dob ? formatDate(viewing.dob) : 'Not recorded'}</td></tr>
          <tr><th>Joined Date</th><td>${formatDate(viewing.joined)}</td><th>Instruments</th><td>${viewing.instruments || 'None'}</td></tr>
-         <tr><th>Address</th><td colspan="3">${viewing.address || '—'}</td></tr>
-         <tr><th>Emergency Contact</th><td colspan="3">${viewing.emergencyContact || '—'}</td></tr>
+         <tr><th>Address</th><td colspan="3">${viewing.address || 'Not recorded'}</td></tr>
+         <tr><th>Emergency Contact</th><td colspan="3">${viewing.emergencyContact || 'Not recorded'}</td></tr>
        </table>
        <h3>Portal Access &amp; Financial Summary</h3>
        <table>
@@ -404,7 +405,7 @@ export default function AdminMembers() {
         )}
       </Modal>
 
-      <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} title="Complete Member Dossier" size="xl">
+      <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} title="Member profile" size="xl">
         {viewing && profileData && (
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-ink-200 bg-ink-50 p-4">
@@ -431,7 +432,7 @@ export default function AdminMembers() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button onClick={printFullMemberProfile} className="btn-secondary btn-sm"><Printer size={14} /> Print Dossier</button>
+                <button onClick={printFullMemberProfile} className="btn-secondary btn-sm"><Printer size={14} /> Print profile</button>
                 {canEdit && (
                   <>
                     <button onClick={() => { const m = viewing; setViewing(null); setEditing({ ...m }) }} className="btn-secondary btn-sm"><Edit size={14} /> Edit</button>
@@ -458,13 +459,13 @@ export default function AdminMembers() {
                   <h4 className="flex items-center gap-1.5 text-sm font-bold text-ink-900"><User size={15} className="text-brand-600" /> Personal &amp; Choir Identity</h4>
                   <div className="grid grid-cols-2 gap-y-2 gap-x-3">
                     <p className="flex items-center gap-1.5 col-span-2"><Mail size={13} className="text-ink-400" /> <strong>Email:</strong> {viewing.email}</p>
-                    <p className="flex items-center gap-1.5"><Phone size={13} className="text-ink-400" /> <strong>Phone:</strong> {viewing.phone || '\u2014'}</p>
-                    <p><strong>Gender:</strong> {viewing.gender || '\u2014'}</p>
-                    <p className="flex items-center gap-1.5"><Calendar size={13} className="text-ink-400" /> <strong>DOB:</strong> {viewing.dob ? formatDate(viewing.dob) : '\u2014'}</p>
+                    <p className="flex items-center gap-1.5"><Phone size={13} className="text-ink-400" /> <strong>Phone:</strong> {viewing.phone || 'Not recorded'}</p>
+                    <p><strong>Gender:</strong> {viewing.gender || 'Not recorded'}</p>
+                    <p className="flex items-center gap-1.5"><Calendar size={13} className="text-ink-400" /> <strong>DOB:</strong> {viewing.dob ? formatDate(viewing.dob) : 'Not recorded'}</p>
                     <p><strong>Joined:</strong> {formatDate(viewing.joined)}</p>
                     <p className="flex items-center gap-1.5 col-span-2"><Music size={13} className="text-ink-400" /> <strong>Instruments:</strong> {viewing.instruments || 'None'}</p>
-                    <p className="flex items-center gap-1.5 col-span-2"><MapPin size={13} className="text-ink-400" /> <strong>Address:</strong> {viewing.address || '\u2014'}</p>
-                    <p className="col-span-2"><strong>Emergency Contact:</strong> {viewing.emergencyContact || '\u2014'}</p>
+                    <p className="flex items-center gap-1.5 col-span-2"><MapPin size={13} className="text-ink-400" /> <strong>Address:</strong> {viewing.address || 'Not recorded'}</p>
+                    <p className="col-span-2"><strong>Emergency Contact:</strong> {viewing.emergencyContact || 'Not recorded'}</p>
                   </div>
                 </div>
 
@@ -489,8 +490,8 @@ export default function AdminMembers() {
                       <div className="space-y-1.5">
                         <p><strong>Status:</strong> {profileData.application.status} · <strong>Submitted:</strong> {formatDate(profileData.application.submitted)}</p>
                         <p><strong>Preferred Voice:</strong> {profileData.application.voice} · <strong>Assigned:</strong> {profileData.application.assignedVoice || viewing.voice}</p>
-                        <p><strong>Audition Date:</strong> {profileData.application.auditionDate ? formatDate(profileData.application.auditionDate) : '\u2014'}</p>
-                        <p><strong>Musical Experience:</strong> {profileData.application.experience || '\u2014'}</p>
+                        <p><strong>Audition Date:</strong> {profileData.application.auditionDate ? formatDate(profileData.application.auditionDate) : 'Not scheduled'}</p>
+                        <p><strong>Musical Experience:</strong> {profileData.application.experience || 'Not provided'}</p>
                         {profileData.application.interests && <p><strong>Choir Interests:</strong> {profileData.application.interests}</p>}
                         {profileData.application.notes && <p><strong>Audition Notes:</strong> {profileData.application.notes}</p>}
                       </div>
@@ -524,7 +525,7 @@ export default function AdminMembers() {
                     <p className="font-bold text-amber-900">Unpaid Active Payment Forms:</p>
                     <ul className="mt-1.5 list-disc space-y-1 pl-4 text-amber-800">
                       {profileData.outstandingForms.map((f) => (
-                        <li key={f.id}>{f.title} — <strong>{formatMoney(f.amount, f.currency)}</strong> {f.deadline ? `(Due ${formatDate(f.deadline)})` : ''}</li>
+                        <li key={f.id}>{f.title} <strong>{formatMoney(f.amount, f.currency)}</strong> {f.deadline ? `(Due ${formatDate(f.deadline)})` : ''}</li>
                       ))}
                     </ul>
                   </div>
@@ -604,14 +605,18 @@ export default function AdminMembers() {
                   )}
                 </div>
                 <div>
-                  <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-ink-900"><Wallet size={15} className="text-brand-600" /> Related Audit Events</h4>
+                  <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-ink-900"><Wallet size={15} className="text-brand-600" /> Related activity</h4>
                   {profileData.audits.length === 0 ? (
                     <p className="text-ink-500">No related audit entries recorded yet.</p>
                   ) : (
                     <div className="space-y-1.5">
                       {profileData.audits.slice(0, 10).map((a) => (
                         <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink-100 bg-ink-50 px-3 py-2">
-                          <span><strong>{a.action}</strong> — {a.target} {a.details ? `(${a.details})` : ''}</span>
+                          <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                            <strong className="block">{a.action.replaceAll('_', ' ')}</strong>
+                            <span>{activityText(a.target)}</span>
+                            {a.details && <p className="text-ink-600">{activityText(a.details)}</p>}
+                          </div>
                           <span className="font-mono text-ink-500">{a.timestamp}</span>
                         </div>
                       ))}

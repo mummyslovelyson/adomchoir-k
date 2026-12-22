@@ -71,7 +71,7 @@ export default function Bookings() {
       pushToast(`Booking request ${ref} submitted!`, 'success')
       reset()
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to submit booking — backend server unavailable.'), 'error')
+      pushToast(getApiError(err, 'Unable to submit booking. Please try again later.'), 'error')
     }
   }
 

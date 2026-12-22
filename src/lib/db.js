@@ -187,7 +187,7 @@ export const seedUsers = () => getUsers()
 
 // Full-state sync (PUT /state) is expensive (hundreds of sequential queries over a
 // remote DB). We debounce it, coalesce rapid edits into one request, and never let
-// a background hydration poll overwrite local state while a sync is pending — that
+// a background hydration poll overwrite local state while a sync is pending. That
 // race made freshly-added records appear to "disappear" from dashboards.
 let dbSyncTimer = null
 let dbSyncInFlight = false
@@ -340,7 +340,7 @@ export const hydrateAppFromApi = async (onUser, options = {}) => {
         const refreshedUser = await refreshSession()
         if (refreshedUser) payload = await dataApi.bootstrap()
       } catch {
-        /* no valid refresh session — continue as anonymous */
+        /* no valid refresh session. Continue as anonymous */
       }
     }
 

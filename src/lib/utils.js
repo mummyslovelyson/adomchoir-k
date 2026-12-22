@@ -76,7 +76,7 @@ export const openPrintableReport = (title, htmlBody) => {
     <!doctype html>
     <html>
       <head>
-        <title>${title} — Adom Choir</title>
+        <title>${title} | Adom Choir</title>
         <style>
           body { font-family: system-ui, -apple-system, sans-serif; color: #171717; padding: 32px; line-height: 1.5; }
           .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #c8161d; box-shadow: 0 2px 0 #737373; padding-bottom: 16px; margin-bottom: 24px; }

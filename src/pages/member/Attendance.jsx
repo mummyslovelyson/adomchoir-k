@@ -92,7 +92,7 @@ export default function MemberAttendance() {
           { key: 'date', label: 'Date', sortable: true, render: (r) => formatDate(r.date) },
           { key: 'status', label: 'Status', render: (r) => <Badge status={r.status} /> },
           { key: 'markedBy', label: 'Recorded By', render: (r) => r.markedBy || 'Choir Officer' },
-          { key: 'reason', label: 'Notes', render: (r) => r.reason || '\u2014' },
+          { key: 'reason', label: 'Notes', render: (r) => r.reason || 'No reason given' },
         ]}
         data={records}
         emptyMessage="No attendance records recorded yet."

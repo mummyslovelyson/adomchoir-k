@@ -131,7 +131,7 @@ export default function EventDetail() {
       setIssuedOrder({ order, tickets: createdTickets })
       pushToast(`Order confirmed! E-tickets issued to ${order.email}.`, 'success')
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to complete ticket checkout — backend server not connected.'), 'error')
+      pushToast(getApiError(err, 'Unable to complete ticket checkout. Please try again later.'), 'error')
     }
   }
 
@@ -147,7 +147,7 @@ export default function EventDetail() {
         </div>`,
       )
       .join('')
-    openPrintableReport(`Digital E-Tickets — ${issuedOrder.order.ref}`, rows)
+    openPrintableReport(`Digital E-Tickets | ${issuedOrder.order.ref}`, rows)
   }
 
   const heroImg = event.coverImage || event.posterImage || posterImages[event.poster] || posterImages.concert
@@ -169,7 +169,7 @@ export default function EventDetail() {
           <h1 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">{event.title}</h1>
           <div className="mt-3 flex flex-wrap gap-5 text-sm text-ink-200">
             <span className="inline-flex items-center gap-1.5"><CalendarDays size={15} /> {formatDate(event.date)}</span>
-            <span className="inline-flex items-center gap-1.5"><Clock size={15} /> {formatTime(event.time)}{event.endTime ? ` — ${formatTime(event.endTime)}` : ''}</span>
+            <span className="inline-flex items-center gap-1.5"><Clock size={15} /> {formatTime(event.time)}{event.endTime ? ` to ${formatTime(event.endTime)}` : ''}</span>
             <span className="inline-flex items-center gap-1.5"><MapPin size={15} /> {event.venue}{event.location ? `, ${event.location}` : ''}</span>
           </div>
         </div>
@@ -312,8 +312,8 @@ export default function EventDetail() {
                         <div>
                           <label className="label">Payment Method</label>
                           <select {...register('method')} className="input">
-                            <option value="Paystack Mobile Money">Paystack — Mobile Money (MTN / Telecel / AT)</option>
-                            <option value="Paystack Card">Paystack — Visa / Mastercard</option>
+                            <option value="Paystack Mobile Money">Paystack Mobile Money (MTN / Telecel / AT)</option>
+                            <option value="Paystack Card">Paystack Visa / Mastercard</option>
                           </select>
                         </div>
                       )}

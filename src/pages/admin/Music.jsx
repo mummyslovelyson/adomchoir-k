@@ -104,7 +104,7 @@ export default function AdminMusic() {
             { key: 'title', label: 'Title', sortable: true, render: (s) => <div><p className="font-semibold text-ink-900">{s.title}</p><p className="text-xs text-ink-400">{s.composer} &middot; Arr. {s.arranger}</p></div> },
             { key: 'category', label: 'Category', sortable: true },
             { key: 'voice', label: 'Voicing' },
-            { key: 'assignedEvent', label: 'Assigned Event', render: (s) => <span className="text-xs">{s.assignedEvent || '\u2014'}</span> },
+            { key: 'assignedEvent', label: 'Assigned Event', render: (s) => <span className="text-xs">{s.assignedEvent || 'Unassigned'}</span> },
             {
               key: 'public',
               label: 'Visibility',

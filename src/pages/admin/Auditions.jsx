@@ -374,9 +374,9 @@ export default function AdminAuditions() {
       )
       .join('')
     openPrintableReport(
-      `Audition Assessment Sheet — ${resRow.candidate_name} (${resRow.reference_no})`,
+      `Audition Assessment Sheet | ${resRow.candidate_name} (${resRow.reference_no})`,
       `<p><strong>Programme:</strong> ${resRow.programme_title} · <strong>Average Score:</strong> ${resRow.average_score} · <strong>Decision:</strong> ${resRow.decision} · <strong>Recommended Voice:</strong> ${resRow.recommended_voice || resRow.preferred_voice}</p>
-       <p><strong>Panel Summary:</strong> ${resRow.panel_summary || '—'}</p>
+       <p><strong>Panel Summary:</strong> ${resRow.panel_summary || 'No summary'}</p>
        <table>
          <tr><th>Assessor</th><th>Score</th><th>Voice</th><th>Recommendation</th><th>Comments</th></tr>
          ${rowsHtml || '<tr><td colspan="5">No panel assessments recorded.</td></tr>'}
@@ -589,7 +589,7 @@ export default function AdminAuditions() {
                   <div key={s.id} className="flex items-center justify-between rounded-lg bg-ink-50 px-3 py-2 text-xs">
                     <div>
                       <p className="font-semibold text-ink-900">{s.candidate_name} ({s.preferred_voice})</p>
-                      <p className="text-ink-500">{formatDate(s.audition_date)} · {String(s.start_time).slice(0, 5)}–{String(s.end_time).slice(0, 5)} · {s.venue || s.meeting_link}</p>
+                      <p className="text-ink-500">{formatDate(s.audition_date)} · {String(s.start_time).slice(0, 5)} to {String(s.end_time).slice(0, 5)} · {s.venue || s.meeting_link}</p>
                     </div>
                     <Badge status={s.status} />
                   </div>
@@ -638,7 +638,7 @@ export default function AdminAuditions() {
                 overview.recentResults.map((r) => (
                   <div key={r.id} className="flex items-center justify-between rounded-lg bg-ink-50 px-3 py-2 text-xs">
                     <div>
-                      <p className="font-semibold text-ink-900">{r.candidate_name} ({r.recommended_voice || '—'})</p>
+                      <p className="font-semibold text-ink-900">{r.candidate_name} ({r.recommended_voice || 'Undecided'})</p>
                       <p className="text-ink-500">{r.reference_no} · Avg Score: <strong>{r.average_score}</strong></p>
                     </div>
                     <Badge status={r.decision} />
@@ -665,7 +665,7 @@ export default function AdminAuditions() {
                 <div className="space-y-1 rounded-lg bg-ink-50 p-3 text-xs text-ink-700">
                   <p><strong>Venue:</strong> {p.venue}</p>
                   <p><strong>Audition:</strong> {formatDate(p.audition_date)} at {String(p.audition_time).slice(0, 5)}</p>
-                  <p><strong>Registration:</strong> {formatDate(p.registration_open_date)} &ndash; {formatDate(p.registration_close_date)}</p>
+                  <p><strong>Registration:</strong> {formatDate(p.registration_open_date)} to {formatDate(p.registration_close_date)}</p>
                   <p><strong>Applicants:</strong> {p.applications_count || 0} / {p.available_slots} slots</p>
                 </div>
               </div>
@@ -770,7 +770,7 @@ export default function AdminAuditions() {
               { key: 'programme_title', label: 'Programme', render: (a) => <span className="text-xs">{a.programme_title}</span> },
               { key: 'preferred_voice', label: 'Voice', render: (a) => <Badge variant="brand">{a.preferred_voice}</Badge> },
               { key: 'status', label: 'Status', render: (a) => <Badge status={a.status} /> },
-              { key: 'average_score', label: 'Score', render: (a) => (a.average_score ? <strong>{a.average_score}</strong> : '—') },
+              { key: 'average_score', label: 'Score', render: (a) => (a.average_score ? <strong>{a.average_score}</strong> : 'Not scored') },
             ]}
             data={filteredApplications}
             actions={(a) => (
@@ -857,7 +857,7 @@ export default function AdminAuditions() {
                 {slots.map((s) => (
                   <div key={s.id} className="flex items-center justify-between rounded-xl border border-ink-200 p-3 text-xs">
                     <div>
-                      <p className="font-bold text-ink-900">{formatDate(s.slot_date)} · {String(s.start_time).slice(0, 5)}–{String(s.end_time).slice(0, 5)}</p>
+                      <p className="font-bold text-ink-900">{formatDate(s.slot_date)} · {String(s.start_time).slice(0, 5)} to {String(s.end_time).slice(0, 5)}</p>
                       <p className="text-ink-500">{s.programme_title} · {s.booked_count}/{s.capacity} booked</p>
                     </div>
                     <button
@@ -874,9 +874,9 @@ export default function AdminAuditions() {
 
           <DataTable
             columns={[
-              { key: 'audition_date', label: 'Date & Time', render: (s) => <span>{formatDate(s.audition_date)} · {String(s.start_time).slice(0, 5)}–{String(s.end_time).slice(0, 5)}</span> },
+              { key: 'audition_date', label: 'Date & Time', render: (s) => <span>{formatDate(s.audition_date)} · {String(s.start_time).slice(0, 5)} to {String(s.end_time).slice(0, 5)}</span> },
               { key: 'candidate_name', label: 'Candidate', render: (s) => <div><p className="font-semibold">{s.candidate_name}</p><p className="text-xs text-ink-400">{s.reference_no} · {s.preferred_voice}</p></div> },
-              { key: 'venue', label: 'Venue / Link', render: (s) => <span className="text-xs">{s.venue || s.meeting_link || '—'}</span> },
+              { key: 'venue', label: 'Venue / Link', render: (s) => <span className="text-xs">{s.venue || s.meeting_link || 'Not set'}</span> },
               {
                 key: 'panel',
                 label: 'Assigned Panel',
@@ -1242,7 +1242,7 @@ export default function AdminAuditions() {
                 <p className="font-bold text-ink-900">Status History</p>
                 {viewApp.history.map((h) => (
                   <p key={h.id} className="text-ink-600">
-                    <strong>{h.new_status}</strong> {h.notes ? `— ${h.notes}` : ''} ({h.changed_by_name || 'System'} · {formatDate(h.created_at)})
+                    <strong>{h.new_status}</strong> {h.notes ? `(${h.notes})` : ''} ({h.changed_by_name || 'System'} · {formatDate(h.created_at)})
                   </p>
                 ))}
               </div>
@@ -1252,7 +1252,7 @@ export default function AdminAuditions() {
       </Modal>
 
       {/* REQUEST INFO MODAL */}
-      <Modal open={Boolean(infoModal)} onClose={() => setInfoModal(null)} title={`Request Info — ${infoModal?.full_name}`} size="sm">
+      <Modal open={Boolean(infoModal)} onClose={() => setInfoModal(null)} title={`Request Info | ${infoModal?.full_name}`} size="sm">
         <form onSubmit={sendInfoRequest} className="space-y-4">
           <textarea rows={3} value={infoMsg} onChange={(e) => setInfoMsg(e.target.value)} className="input" placeholder="Specify missing voice recording, training details, etc." required />
           <button type="submit" className="btn-primary w-full">Send Info Request</button>
@@ -1383,7 +1383,7 @@ export default function AdminAuditions() {
                     <p className="text-xs text-ink-500">{c.description}</p>
                   </div>
                   <div className="sm:col-span-3">
-                    <label className="label text-[11px]">Score (0–{Number(c.max_score)})</label>
+                    <label className="label text-[11px]">Score (0 to {Number(c.max_score)})</label>
                     <input
                       type="number"
                       min={0}
@@ -1470,7 +1470,7 @@ export default function AdminAuditions() {
       </Modal>
 
       {/* RESULT DETAIL MODAL */}
-      <Modal open={Boolean(viewResultDetail)} onClose={() => setViewResultDetail(null)} title={`Panel Breakdown — ${viewResultDetail?.candidate_name}`} size="lg">
+      <Modal open={Boolean(viewResultDetail)} onClose={() => setViewResultDetail(null)} title={`Panel Breakdown | ${viewResultDetail?.candidate_name}`} size="lg">
         {viewResultDetail && (
           <div className="space-y-3 text-xs">
             <div className="rounded-xl bg-ink-50 p-4 flex flex-wrap justify-between gap-2">

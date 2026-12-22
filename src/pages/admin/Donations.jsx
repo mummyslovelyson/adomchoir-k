@@ -40,7 +40,7 @@ export default function AdminDonations() {
 
   const printReceipt = (d) => {
     openPrintableReport(
-      `Donation Receipt — ${d.ref || d.id}`,
+      `Donation Receipt | ${d.ref || d.id}`,
       `<p><strong>Donor:</strong> ${d.donor}</p>
        <p><strong>Campaign:</strong> ${d.campaign}</p>
        <p><strong>Amount:</strong> ${formatMoney(d.amount)}</p>

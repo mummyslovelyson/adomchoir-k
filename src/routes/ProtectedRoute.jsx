@@ -9,7 +9,7 @@ export default function ProtectedRoute({ children, roles, admin, workspace }) {
   const location = useLocation()
 
   // Only gate the initial anonymous page load while the refresh-cookie session
-  // is being restored. Once a user is known (fresh sign-in), render immediately —
+  // is being restored. Once a user is known (fresh sign-in), render immediately.
   // the workspace shows its own loading state while data streams in.
   if (!hydrated && !user) {
     return (

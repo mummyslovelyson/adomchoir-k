@@ -126,7 +126,7 @@ export default function Merchandise() {
       setCheckoutDone(order)
       pushToast(`Order ${order.ref} placed successfully!`, 'success')
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to place order — backend server unavailable.'), 'error')
+      pushToast(getApiError(err, 'Unable to place order. Please try again later.'), 'error')
     }
   }
 

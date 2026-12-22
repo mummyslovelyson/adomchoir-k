@@ -153,7 +153,7 @@ export default function MemberPayments() {
   const printReceipt = (p) => {
     const rct = (dbState.receipts || []).find((r) => r.paymentId === p.id || r.ref === p.ref)
     openPrintableReport(
-      `Official Payment Receipt — ${rct?.receiptNo || p.ref}`,
+      `Official Payment Receipt | ${rct?.receiptNo || p.ref}`,
       `<p><strong>Receipt No:</strong> ${rct?.receiptNo || p.ref}</p>
        <p><strong>Transaction Ref:</strong> ${p.ref}</p>
        <p><strong>Member:</strong> ${p.member}</p>

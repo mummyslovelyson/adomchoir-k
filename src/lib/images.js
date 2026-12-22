@@ -122,7 +122,7 @@ export const aboutImages = [
 export const choirVideos = [
   {
     id: 'choir-vid-1',
-    title: 'Adom Choir Kumasi — Song Video 1',
+    title: 'Adom Choir Kumasi Song Video 1',
     category: 'Music Videos',
     description: 'Choral music video presentation by Adom Choir Kumasi.',
     url: 'https://youtu.be/JRs1LYkeuiw?si=dYClkfGMhjorVIE4',
@@ -132,7 +132,7 @@ export const choirVideos = [
   },
   {
     id: 'choir-vid-2',
-    title: 'Adom Choir Kumasi — Song Video 2',
+    title: 'Adom Choir Kumasi Song Video 2',
     category: 'Music Videos',
     description: 'Choral ministration and harmony presentation.',
     url: 'https://youtu.be/91dnAM3GNQA?si=Etv3L2hctCSVn4YN',
@@ -142,7 +142,7 @@ export const choirVideos = [
   },
   {
     id: 'choir-vid-3',
-    title: 'Adom Choir Kumasi — Song Video 3',
+    title: 'Adom Choir Kumasi Song Video 3',
     category: 'Music Videos',
     description: 'Official choir song video ministration.',
     url: 'https://youtu.be/YErOT51cs4w?si=ui5hoR6Ikpm54qj-',

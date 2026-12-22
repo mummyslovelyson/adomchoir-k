@@ -36,7 +36,7 @@ export default function Videos() {
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Watch</motion.p>
           <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="mt-2 text-4xl font-bold sm:text-5xl">Video Gallery</motion.h1>
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="mt-3 max-w-2xl text-ink-500">
-            Performances, music videos and stories from the choir — straight from the stage.
+            Performances, music videos and stories from the choir.
           </motion.p>
         </div>
       </section>
@@ -131,7 +131,7 @@ export default function Videos() {
                 <div className="p-6 text-center">
                   <Play size={48} className="mx-auto text-brand-400" />
                   <p className="mt-3 text-sm text-ink-300">{active.title}</p>
-                  <p className="mt-1 text-xs text-ink-500">External video stream ready — configure Cloudinary or YouTube embed URL in Media Manager.</p>
+                  <p className="mt-1 text-xs text-ink-500">Video not available yet.</p>
                 </div>
               )}
             </div>

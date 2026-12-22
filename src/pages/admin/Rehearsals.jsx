@@ -134,7 +134,7 @@ export default function AdminRehearsals() {
                     )}
                   </div>
                 </div>
-                <p className="mt-2 flex items-center gap-2 text-sm text-ink-600"><CalendarClock size={14} className="text-brand-600" /> {formatDate(r.date)} &middot; {formatTime(r.start)} — {formatTime(r.end)}</p>
+                <p className="mt-2 flex items-center gap-2 text-sm text-ink-600"><CalendarClock size={14} className="text-brand-600" /> {formatDate(r.date)} &middot; {formatTime(r.start)} to {formatTime(r.end)}</p>
                 <p className="mt-1 flex items-center gap-2 text-sm text-ink-600"><MapPin size={14} className="text-brand-600" /> {r.venue}</p>
                 <p className="mt-2 text-xs text-ink-500"><strong>Sections:</strong> {(r.sections || ['All']).join(', ')}</p>
                 {r.songs?.length > 0 && <p className="mt-1 text-xs text-brand-700"><strong>Songs:</strong> {r.songs.join(', ')}</p>}
