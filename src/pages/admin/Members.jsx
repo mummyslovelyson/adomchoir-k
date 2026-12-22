@@ -3,7 +3,8 @@ import {
   UserPlus, Download, Edit, Ban, CheckCircle, Eye, Archive, KeyRound, Trash2, Copy, Check,
   User, Wallet, ClipboardCheck, Shield, Printer, Mail, Phone, MapPin, Calendar, Music,
 } from 'lucide-react'
-import { getDB, setDB, getUsers, saveUsers, uid, logAudit } from '../../lib/db'
+import { memberDirectory } from '../../lib/memberDirectory'
+import { useDatabaseStore, getDB, setDB, getUsers, saveUsers, uid, logAudit } from '../../lib/db'
 import { formatDate, formatMoney, exportToCSV, openPrintableReport } from '../../lib/utils'
 import { useAuthStore, useNotificationStore, hasPermission, getRoleLabel } from '../../lib/authStore'
 import { PageHeader, SearchInput, SelectFilter, DataTable, Pagination, Tabs } from '../../components/ui/Table'
@@ -18,8 +19,9 @@ const generatePassword = () => `Adom#${Math.random().toString(36).slice(2, 6).to
 export default function AdminMembers() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
-  const [usersList, setUsersList] = useState(() => getUsers())
+  const dbState = useDatabaseStore(s => s.db)
+  const usersList = useDatabaseStore(s => s.users)
+  const [portalAccount, setPortalAccount] = useState(null)
   const [search, setSearch] = useState('')
   const [voiceFilter, setVoiceFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -48,6 +50,7 @@ export default function AdminMembers() {
 
   const openProfile = (member) => {
     setProfileTab('overview')
+    if (member.portalOnly) return setPortalAccount(member)
     setViewing(member)
   }
 
@@ -146,7 +149,7 @@ export default function AdminMembers() {
   }
 
   const filtered = useMemo(() => {
-    return (dbState.members || []).filter((m) => {
+    return memberDirectory(dbState.members, usersList).filter((m) => {
       if (voiceFilter && m.voice !== voiceFilter) return false
       if (statusFilter && m.status !== statusFilter) return false
       if (search) {
@@ -157,14 +160,14 @@ export default function AdminMembers() {
       }
       return true
     })
-  }, [dbState.members, search, voiceFilter, statusFilter])
+  }, [dbState.members, usersList, search, voiceFilter, statusFilter])
 
   const pageSize = 8
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const paged = filtered.slice((page - 1) * pageSize, page * pageSize)
 
   const upsertMemberLogin = (member, password, role = 'member') => {
-    const list = getUsers()
+    const list = [...getUsers()]
     const idx = list.findIndex((u) => u.memberId === member.id || u.email?.toLowerCase() === member.email?.toLowerCase())
     const userStatus = member.status === 'Active' ? 'active' : 'suspended'
     if (idx >= 0) {
@@ -195,12 +198,11 @@ export default function AdminMembers() {
       })
     }
     saveUsers(list)
-    setUsersList(list)
   }
 
   const saveMember = (e) => {
     e.preventDefault()
-    const latestDB = getDB()
+    const latestDB = { ...getDB() }
     const isNew = !editing.id
     const record = {
       ...editing,
@@ -219,7 +221,6 @@ export default function AdminMembers() {
       latestDB.members = (latestDB.members || []).map((m) => (m.id === record.id ? record : m))
     }
     setDB(latestDB)
-    setDbState(latestDB)
     if (viewing?.id === record.id) setViewing(record)
 
     if (createLoginNow || (!isNew && findAccount(record))) {
@@ -235,10 +236,9 @@ export default function AdminMembers() {
   }
 
   const updateStatus = (member, nextStatus) => {
-    const latestDB = getDB()
+    const latestDB = { ...getDB() }
     latestDB.members = (latestDB.members || []).map((m) => (m.id === member.id ? { ...m, status: nextStatus } : m))
     setDB(latestDB)
-    setDbState(latestDB)
     if (viewing?.id === member.id) setViewing({ ...member, status: nextStatus })
     if (findAccount(member)) {
       upsertMemberLogin({ ...member, status: nextStatus }, null)
@@ -249,10 +249,9 @@ export default function AdminMembers() {
 
   const removeMember = () => {
     if (!deleting) return
-    const latestDB = getDB()
+    const latestDB = { ...getDB() }
     latestDB.members = (latestDB.members || []).filter((m) => m.id !== deleting.id)
     setDB(latestDB)
-    setDbState(latestDB)
     if (viewing?.id === deleting.id) setViewing(null)
     logAudit(user, 'MEMBER_DELETED', `${deleting.name} (${deleting.memberNo || deleting.id})`, '', 'Membership')
     setDeleting(null)
@@ -327,7 +326,7 @@ export default function AdminMembers() {
 
       <DataTable
         columns={[
-          { key: 'memberNo', label: 'ID No.', sortable: true, render: (m) => <span className="font-mono text-xs">{m.memberNo || m.id}</span> },
+          { key: 'memberNo', label: 'ID No.', sortable: true, render: (m) => <span className="font-mono text-xs">{m.portalOnly ? 'Portal only' : m.memberNo || m.id}</span> },
           {
             key: 'name',
             label: 'Name',
@@ -348,7 +347,7 @@ export default function AdminMembers() {
               </button>
             ),
           },
-          { key: 'voice', label: 'Voice', sortable: true, render: (m) => <Badge variant="brand">{m.voice}</Badge> },
+          { key: 'voice', label: 'Voice', sortable: true, render: (m) => <Badge variant="brand">{m.voice || 'Unassigned'}</Badge> },
           {
             key: 'login',
             label: 'Portal Login',
@@ -357,14 +356,14 @@ export default function AdminMembers() {
               return acc ? <Badge status={acc.status === 'active' ? 'Active' : 'Suspended'}>{acc.status === 'active' ? 'Login Active' : 'Suspended'}</Badge> : <Badge variant="neutral">No Login</Badge>
             },
           },
-          { key: 'joined', label: 'Joined', sortable: true, render: (m) => formatDate(m.joined) },
+          { key: 'joined', label: 'Joined', sortable: true, render: (m) => formatDate(m.joined) || '?' },
           { key: 'status', label: 'Status', render: (m) => <Badge status={m.status} /> },
         ]}
         data={paged}
         actions={(m) => (
           <div className="inline-flex items-center gap-1">
             <button onClick={() => openProfile(m)} className="rounded-lg p-1.5 text-brand-700 hover:bg-brand-50" title="View Full Member Profile"><Eye size={15} /></button>
-            {canEdit && (
+            {canEdit && !m.portalOnly && (
               <>
                 <button
                   onClick={() => setCredModal({ member: m, password: generatePassword() })}
@@ -384,7 +383,7 @@ export default function AdminMembers() {
                 )}
               </>
             )}
-            {canDelete && (
+            {canDelete && !m.portalOnly && (
               <button onClick={() => setDeleting(m)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Delete Member"><Trash2 size={15} /></button>
             )}
           </div>
@@ -392,6 +391,18 @@ export default function AdminMembers() {
       />
 
       <Pagination page={page} totalPages={totalPages} onPage={setPage} />
+
+      <Modal open={Boolean(portalAccount)} onClose={() => setPortalAccount(null)} title="Member portal account">
+        {portalAccount && (
+          <div className="space-y-3 text-sm text-ink-700">
+            <h3 className="text-xl font-bold">{portalAccount.name}</h3>
+            <p>This member has an active login and no current roster profile.</p>
+            <p><strong>Email</strong> {portalAccount.email}</p>
+            <p><strong>Phone</strong> {portalAccount.phone || 'Not provided'}</p>
+            <p><strong>Last login</strong> {portalAccount.lastLogin || 'Not recorded'}</p>
+          </div>
+        )}
+      </Modal>
 
       <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} title="Complete Member Dossier" size="xl">
         {viewing && profileData && (
