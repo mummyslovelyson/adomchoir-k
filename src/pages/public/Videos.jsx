@@ -1,23 +1,19 @@
 import { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Play, X, Video, Star } from 'lucide-react'
-import { getDB } from '../../lib/db'
+import { usePublicMedia } from '../../lib/usePublicMedia'
 import { getEmbedUrl, getYouTubeThumb, isDirectVideoUrl } from '../../lib/utils'
 import { SearchInput, SelectFilter } from '../../components/ui/Table'
 import { EmptyState } from '../../components/ui/Feedback'
-import { galleryImages, choirVideos } from '../../lib/images'
-import { useAuthStore } from '../../lib/authStore'
 
 export default function Videos() {
-  const db = getDB()
-  const user = useAuthStore((s) => s.user)
+  const db = usePublicMedia()
   const [active, setActive] = useState(null)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
 
-  const hasManagedVideos = (db.videos || []).length > 0
-  const dbVideos = (db.videos || []).filter((v) => user || v.public !== false)
-  const allVideos = hasManagedVideos ? dbVideos : choirVideos
+  const dbVideos = (db.videos || []).filter((v) => v.public !== false)
+  const allVideos = dbVideos
   const categories = [...new Set(allVideos.map((v) => v.category))]
   const filtered = useMemo(
     () =>
@@ -57,7 +53,7 @@ export default function Videos() {
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((video, i) => {
-                const fallbackThumb = galleryImages[(video.thumb ?? i) % galleryImages.length]
+                const fallbackThumb = '/logo.svg'
                 const thumbSrc = video.thumbnailUrl || getYouTubeThumb(video.url) || fallbackThumb
                 return (
                 <motion.button

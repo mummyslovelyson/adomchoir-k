@@ -31,6 +31,7 @@ const Contact = lazy(() => import('./pages/public/Contact'))
 const Legal = lazy(() => import('./pages/public/Legal'))
 const NotFound = lazy(() => import('./pages/public/NotFound'))
 
+const PaymentReturn = lazy(() => import('./pages/public/PaymentReturn'))
 const Login = lazy(() => import('./pages/auth/Login'))
 const AdminLogin = lazy(() => import('./pages/auth/AdminLogin'))
 const Register = lazy(() => import('./pages/auth/Register'))
@@ -126,6 +127,7 @@ export default function App() {
         <Suspense fallback={<div role="status" className="p-8 text-center">Loading…</div>}>
         <Routes key={hydrated ? 'hydrated' : 'init'}>
           <Route element={<PublicLayout />}>
+            <Route path="payment/return" element={<PaymentReturn />} />
             <Route index element={<PublicRoute><Home /></PublicRoute>} />
             <Route path="about" element={<PublicRoute><About /></PublicRoute>} />
             <Route path="leadership" element={<PublicRoute><Leadership /></PublicRoute>} />

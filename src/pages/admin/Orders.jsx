@@ -15,7 +15,7 @@ export default function AdminOrders() {
   const [statusFilter, setStatusFilter] = useState('')
 
   const orders = (dbState.orders || []).filter((o) => !statusFilter || o.status === statusFilter)
-  const totalSales = (dbState.orders || []).filter((o) => !['Cancelled', 'Refunded'].includes(o.status)).reduce((s, o) => s + Number(o.total || 0), 0)
+  const totalSales = (dbState.orders || []).filter((o) => o.paymentStatus === 'Paid' && !['Cancelled', 'Refunded'].includes(o.status)).reduce((s, o) => s + Number(o.total || 0), 0)
 
   const updateOrderStatus = (order, nextStatus) => {
     const latestDB = getDB()
@@ -46,7 +46,8 @@ export default function AdminOrders() {
           { key: 'items', label: 'Items', render: (o) => <span className="text-xs">{o.items}</span> },
           { key: 'total', label: 'Total', sortable: true, render: (o) => formatMoney(o.total) },
           { key: 'date', label: 'Date', sortable: true, render: (o) => formatDate(o.date) },
-          { key: 'status', label: 'Status', render: (o) => <Badge status={o.status} /> },
+          { key: 'paymentStatus', label: 'Payment', render: (o) => <Badge status={o.paymentStatus || 'Pending'} /> },
+          { key: 'status', label: 'Delivery', render: (o) => <Badge status={o.status} /> },
         ]}
         data={orders}
         actions={(o) => (

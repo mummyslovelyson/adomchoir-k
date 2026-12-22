@@ -1,3 +1,4 @@
+import CheckoutButton from '../../components/ui/CheckoutButton'
 import { useState } from 'react'
 import { Wallet, CheckCircle2, Printer, ShieldCheck, Paperclip, ArrowRight } from 'lucide-react'
 import { getDB, setDB } from '../../lib/db'
@@ -102,6 +103,7 @@ export default function MemberPayments() {
 
     try {
       const result = await paymentsApi.initiatePayment({
+        callbackUrl: window.location.origin + '/payment/return',
         idempotencyKey,
         member: user?.name || 'Choir Member',
         memberEmail: user?.email || '',
@@ -119,7 +121,9 @@ export default function MemberPayments() {
         return
       }
 
-      const tx = result?.transaction
+      const saved = result?.transaction
+      const tx = saved && { ...saved, ref: saved.ref || saved.reference, member: saved.member || saved.payer_name,
+        form: saved.form || saved.form_title, method: saved.method || saved.payment_method, idempotencyKey: saved.idempotency_key }
       const receipt = result?.receipt || null
       if (!tx) {
         pushToast('We could not confirm this payment. Check your payment history before trying again.', 'error')
@@ -351,9 +355,9 @@ export default function MemberPayments() {
             </div>
             <div className="flex gap-2">
               <button onClick={() => setStep('select')} className="btn-secondary flex-1">Back</button>
-              <button onClick={processTransaction} className="btn-primary flex-1">
+              <CheckoutButton online={method !== 'Bank Transfer'} onClick={processTransaction} className="btn-primary flex-1">
                 <ShieldCheck size={15} /> Pay Now
-              </button>
+              </CheckoutButton>
             </div>
           </div>
         )}

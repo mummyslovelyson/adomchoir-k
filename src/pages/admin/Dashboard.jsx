@@ -117,7 +117,7 @@ export default function AdminDashboard() {
   const canMembers = hasPermission(role, 'members')
   const canFinance = hasPermission(role, 'finance')
   const canAudit = hasPermission(role, 'auditLogs')
-  const focusItems = (workspace.focus || []).filter(
+  const focusItems = role === 'admin' ? [] : (workspace.focus || []).filter(
     (item) => !ROUTE_MODULE[item.to] || hasPermission(role, ROUTE_MODULE[item.to]),
   )
   const showMembersChart = canMembers && workspace.panels?.includes('members')

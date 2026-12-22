@@ -1,42 +1,29 @@
 import { useState, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { X, ChevronLeft, ChevronRight, Images, Download, Video } from 'lucide-react'
-import { galleryAssetCatalog, choirVideos, resolveGalleryPhotoSrc } from '../../lib/images'
-import { getDB } from '../../lib/db'
-import { useAuthStore, useNotificationStore } from '../../lib/authStore'
+import { resolveGalleryPhotoSrc } from '../../lib/images'
+import { usePublicMedia } from '../../lib/usePublicMedia'
+import { useNotificationStore } from '../../lib/authStore'
 import { EmptyState } from '../../components/ui/Feedback'
 import VideoShowcasePlayer from '../../components/public/VideoShowcasePlayer'
 
 export default function Gallery() {
-  const db = getDB()
-  const user = useAuthStore((s) => s.user)
+  const db = usePublicMedia()
   const pushToast = useNotificationStore((s) => s.push)
   const [lightbox, setLightbox] = useState(null)
   const [album, setAlbum] = useState('')
   const [mediaView, setMediaView] = useState('all')
 
   const albums = db.galleryAlbums || []
-  const sourcePhotos = (db.galleryPhotos || []).length > 0
-    ? db.galleryPhotos
-    : galleryAssetCatalog.map((item, idx) => ({
-        id: `asset-${idx + 1}`,
-        albumId: '',
-        caption: item.caption,
-        imageIndex: item.index,
-        downloadAllowed: true,
-        visible: true,
-      }))
-
-  const photos = sourcePhotos
+  const photos = (db.galleryPhotos || [])
     .filter((p) => p.visible !== false && (!album || p.albumId === album))
     .map((p, i) => ({
       ...p,
       src: resolveGalleryPhotoSrc(p, i),
     }))
 
-  const hasManagedVideos = (db.videos || []).length > 0
-  const dbVideos = (db.videos || []).filter((v) => user || v.public !== false)
-  const videos = hasManagedVideos ? dbVideos : choirVideos
+  const dbVideos = (db.videos || []).filter((v) => v.public !== false)
+  const videos = dbVideos
 
   const next = useCallback(() => setLightbox((l) => (l === null ? null : (l + 1) % photos.length)), [photos.length])
   const prev = useCallback(() => setLightbox((l) => (l === null ? null : (l - 1 + photos.length) % photos.length)), [photos.length])

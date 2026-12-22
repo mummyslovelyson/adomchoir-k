@@ -1,3 +1,4 @@
+import CheckoutButton from '../../components/ui/CheckoutButton'
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
@@ -350,9 +351,9 @@ export default function EventDetail() {
         footer={
           <>
             <button onClick={() => setReviewOrder(null)} className="btn-secondary">Edit Order</button>
-            <button onClick={confirmAndPay} className="btn-primary">
+            <CheckoutButton online={reviewOrder?.total > 0} onClick={confirmAndPay} className="btn-primary">
               <ShieldCheck size={15} /> {reviewOrder?.total === 0 ? 'Confirm Registration' : `Pay ${formatMoney(reviewOrder?.total)}`}
-            </button>
+            </CheckoutButton>
           </>
         }
       >

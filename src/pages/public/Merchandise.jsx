@@ -1,3 +1,4 @@
+import CheckoutButton from '../../components/ui/CheckoutButton'
 import { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { ShoppingBag, ShoppingCart, Plus, Minus, Trash2, CheckCircle2, Package, Search } from 'lucide-react'
@@ -88,6 +89,7 @@ export default function Merchandise() {
       const saved = await publicApi.placeOrder({
         customerName: customer.trim(),
         customerEmail: email.trim(),
+        paymentMethod,
         customerPhone: phone.trim(),
         deliveryAddress: delivery,
         items: cartItems.map((item) => ({
@@ -97,6 +99,12 @@ export default function Merchandise() {
           colour: item.colour,
         })),
       })
+      if (saved?.authorizationUrl) {
+        try { sessionStorage.setItem('choir-order', saved.paymentReference) } catch { /* Storage is optional. */ }
+        window.location.assign(saved.authorizationUrl)
+        return
+      }
+      if (paymentMethod !== 'Cash on Pickup' && cartTotal > 0) throw new Error('Checkout unavailable')
       const latestDB = getDB()
       cartItems.forEach((item) => {
         const prod = latestDB.products.find((p) => p.id === item.productId)
@@ -300,7 +308,7 @@ export default function Merchandise() {
                   <option value="Cash on Pickup">Cash on Pickup</option>
                 </select>
               </div>
-              <button type="submit" className="btn-primary w-full">Place Order &middot; {formatMoney(cartTotal)}</button>
+              <CheckoutButton online={paymentMethod !== 'Cash on Pickup' && cartTotal > 0} onClick={submitOrder} className="btn-primary w-full">Place Order &middot; {formatMoney(cartTotal)}</CheckoutButton>
             </form>
           </div>
         )}

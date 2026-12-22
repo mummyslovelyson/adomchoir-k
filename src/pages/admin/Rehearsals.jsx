@@ -35,6 +35,7 @@ export default function AdminRehearsals() {
     const record = {
       id: editing.id || uid('reh'),
       title: editing.title,
+      status: editing.status || 'Scheduled',
       date: editing.date,
       start: editing.start,
       end: editing.end,
@@ -217,7 +218,7 @@ export default function AdminRehearsals() {
               <label className="label">Notes for singers</label>
               <textarea rows={2} value={editing.notes || ''} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} className="input" />
             </div>
-            <button type="submit" className="btn-primary w-full">Save Rehearsal</button>
+            <button type="submit" className="btn-primary w-full">{editing.id ? 'Save changes' : 'Publish and notify members'}</button>
           </form>
         )}
       </Modal>

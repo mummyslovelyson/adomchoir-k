@@ -1,3 +1,4 @@
+import CheckoutButton from '../../components/ui/CheckoutButton'
 import { useState } from 'react'
 import { Wallet, CheckCircle2, Printer, ShieldCheck } from 'lucide-react'
 import { getDB, setDB } from '../../lib/db'
@@ -39,6 +40,7 @@ export default function PayForm() {
 
     try {
       const result = await paymentsApi.initiatePayment({
+        callbackUrl: window.location.origin + '/payment/return',
         idempotencyKey: `IDEM-PUB-${selected.id}-${Date.now()}`,
         member: payerName.trim(),
         memberEmail: payerEmail.trim(),
@@ -46,7 +48,7 @@ export default function PayForm() {
         form: selected.title,
         amount: Number(amount),
         currency,
-        method: isManual ? 'Bank Transfer' : 'Mobile Money',
+        method: isManual ? 'Bank Transfer' : method.includes('Card') ? 'Card' : 'Mobile Money',
         channel: method,
         ref,
       })
@@ -56,7 +58,9 @@ export default function PayForm() {
         return
       }
 
-      const tx = result?.transaction
+      const saved = result?.transaction
+      const tx = saved && { ...saved, ref: saved.ref || saved.reference, member: saved.member || saved.payer_name,
+        form: saved.form || saved.form_title, method: saved.method || saved.payment_method, idempotencyKey: saved.idempotency_key }
       const rct = result?.receipt || null
       if (!tx) {
         pushToast('We could not confirm the payment. Please check your payment history.', 'error')
@@ -137,7 +141,7 @@ export default function PayForm() {
                 <option value="Bank Transfer">Manual Bank Transfer</option>
               </select>
             </div>
-            <button type="submit" className="btn-primary w-full"><ShieldCheck size={15} /> Confirm &amp; Pay</button>
+            <CheckoutButton online={method !== 'Bank Transfer'} onClick={submitPublicPayment} className="btn-primary w-full"><ShieldCheck size={15} /> Confirm &amp; Pay</CheckoutButton>
           </form>
         )}
 

@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { CheckCircle2, Award, Music, Images, ArrowRight } from 'lucide-react'
-import { aboutImages, resolveGalleryPhotoSrc } from '../../lib/images'
-import { getDB } from '../../lib/db'
+import { resolveGalleryPhotoSrc } from '../../lib/images'
+import { usePublicMedia } from '../../lib/usePublicMedia'
 
 const fadeUp = {
   initial: { opacity: 0, y: 20 },
@@ -12,14 +12,13 @@ const fadeUp = {
 }
 
 export default function About() {
-  const db = getDB()
+  const db = usePublicMedia()
   const cms = db.cms || {}
   const leadership = (db.leadership || []).filter((l) => l.status !== 'Archived')
   const coreValues = cms.coreValues || []
   const objectives = (cms.objectives || []).filter(Boolean)
   const achievements = cms.achievements || []
   const otherInfo = cms.otherInfo || []
-  const hasManagedPhotos = (db.galleryPhotos || []).length > 0
   const dbAboutPhotos = (db.galleryPhotos || [])
     .filter((p) => p.visible !== false && p.showInAbout)
     .slice(0, 4)
@@ -27,7 +26,7 @@ export default function About() {
       src: resolveGalleryPhotoSrc(p, i),
       caption: p.caption || 'Adom Choir Kumasi',
     }))
-  const managedAboutPhotos = hasManagedPhotos ? dbAboutPhotos : aboutImages
+  const managedAboutPhotos = dbAboutPhotos
 
   return (
     <div>

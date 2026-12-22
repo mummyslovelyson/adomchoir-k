@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarDays, MapPin, Ticket, Music, Users, PlayCircle, HeartHandshake, Newspaper, Images, ChevronRight, Video, X } from 'lucide-react'
-import { getDB } from '../../lib/db'
+import { usePublicMedia } from '../../lib/usePublicMedia'
 import { formatDate, formatTime, formatMoney } from '../../lib/utils'
-import { images, heroImages, aboutImages, galleryAssetCatalog, choirVideos, newsImages, resolveGalleryPhotoSrc } from '../../lib/images'
+import { images, newsImages, resolveGalleryPhotoSrc } from '../../lib/images'
 import { motion } from 'framer-motion'
 import NewsletterForm from '../../components/public/NewsletterForm'
 import VideoShowcasePlayer from '../../components/public/VideoShowcasePlayer'
@@ -16,7 +16,7 @@ const fadeUp = {
 }
 
 export default function Home() {
-  const db = getDB()
+  const db = usePublicMedia()
   const cms = db.cms || {}
   const [heroIdx, setHeroIdx] = useState(0)
   const [lightboxPhoto, setLightboxPhoto] = useState(null)
@@ -28,10 +28,9 @@ export default function Home() {
   const dbVideos = [...allDbVideos]
     .filter((v) => v.public !== false)
     .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
-  const videos = (allDbVideos.length > 0 ? dbVideos : choirVideos).slice(0, 6)
+  const videos = dbVideos.slice(0, 6)
 
   const allDbPhotos = db.galleryPhotos || []
-  const hasManagedPhotos = allDbPhotos.length > 0
   const visiblePhotos = allDbPhotos.filter((p) => p.visible !== false)
   const toPhoto = (p, i) => ({
     id: p.id,
@@ -40,26 +39,13 @@ export default function Home() {
   })
 
   const managedHeroPhotos = visiblePhotos.filter((p) => p.showInHero).slice(0, 6).map(toPhoto)
-  const heroSlides = hasManagedPhotos
-    ? (managedHeroPhotos.length > 0 ? managedHeroPhotos : heroImages.slice(0, 1))
-    : heroImages
-  const safeHeroIdx = heroIdx % heroSlides.length
+  const heroSlides = managedHeroPhotos
+  const safeHeroIdx = heroIdx % (heroSlides.length || 1)
   const activeHero = heroSlides[safeHeroIdx] || heroSlides[0]
 
   const managedAbout = visiblePhotos.filter((p) => p.showInAbout).slice(0, 4).map(toPhoto)
-  const homeAboutPhotos = hasManagedPhotos
-    ? managedAbout
-    : aboutImages.map((img, i) => ({ id: `about-asset-${i}`, src: img.src, label: img.caption }))
-
-  const photos = (
-    hasManagedPhotos
-      ? visiblePhotos
-      : galleryAssetCatalog.map((item, i) => ({
-          id: `asset-photo-${i}`,
-          caption: item.caption,
-          imageIndex: item.index,
-        }))
-  ).slice(0, 8)
+  const homeAboutPhotos = managedAbout
+  const photos = [...visiblePhotos].sort((a, b) => Number(!!b.featured) - Number(!!a.featured)).slice(0, 8)
 
   useEffect(() => {
     if (heroSlides.length <= 1) return undefined
