@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Megaphone, Plus, Edit, Trash2, Pin, FileText, Printer, Download } from 'lucide-react'
-import { getDB, setDB, uid, logAudit, pushSystemNotification } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, useDatabaseStore } from '../../lib/db'
+import { api, getApiError } from '../../lib/api'
 import { formatDate, openPrintableReport, exportToCSV } from '../../lib/utils'
 import { useAuthStore, useNotificationStore, hasPermission } from '../../lib/authStore'
 import { PageHeader, DataTable, Tabs } from '../../components/ui/Table'
@@ -20,21 +21,33 @@ export default function AdminAnnouncements() {
   const canEdit = hasPermission(user?.role, 'announcements', 'edit')
   const canDelete = hasPermission(user?.role, 'announcements', 'delete')
 
-  const saveAnnouncement = (e) => {
+  const [saving, setSaving] = useState(false)
+  const saveAnnouncement = async (e) => {
     e.preventDefault()
-    const latestDB = getDB()
-    const isNew = !editing.id
-    const record = { ...editing, id: editing.id || uid('ann'), date: editing.date || new Date().toISOString().slice(0, 10) }
-    if (isNew) latestDB.announcements = [record, ...(latestDB.announcements || [])]
-    else latestDB.announcements = (latestDB.announcements || []).map((a) => (a.id === record.id ? record : a))
-    setDB(latestDB)
-    setDbState(latestDB)
-    if (record.status === 'Published') {
-      pushSystemNotification(record.title, record.body, 'announcement', record.audience)
+    if (saving) return
+    setSaving(true)
+    try {
+      const payload = {
+        title: editing.title.trim(), content: editing.body.trim(), audience: editing.audience,
+        status: editing.status, priority: editing.pinned ? 'High' : 'Normal',
+      }
+      const response = editing.id
+        ? await api.patch('/announcements/' + editing.id, payload)
+        : await api.post('/announcements', payload)
+      const saved = response.data.data
+      const record = { ...editing, id: saved.id, title: saved.title, body: saved.content,
+        date: (saved.published_at || saved.created_at).slice(0, 10) }
+      const latest = getDB()
+      const db = { ...latest, announcements: [record, ...latest.announcements.filter(a => a.id !== record.id)] }
+      useDatabaseStore.setState({ db })
+      setDbState(db)
+      setEditing(null)
+      pushToast(record.status === 'Published' ? 'Published to ' + record.audience + '.' : 'Announcement saved.', 'success')
+    } catch (err) {
+      pushToast(getApiError(err), 'error')
+    } finally {
+      setSaving(false)
     }
-    logAudit(user, isNew ? 'ANNOUNCEMENT_CREATED' : 'ANNOUNCEMENT_UPDATED', record.title, `Audience: ${record.audience}`, 'Communication')
-    setEditing(null)
-    pushToast('Announcement saved.', 'success')
   }
 
   const saveMeeting = (e) => {
@@ -60,12 +73,18 @@ export default function AdminAnnouncements() {
     )
   }
 
-  const removeItem = () => {
+  const removeItem = async () => {
     if (!deleting) return
     const latestDB = getDB()
     if (deleting.kind === 'meeting') {
       latestDB.meetings = (latestDB.meetings || []).filter((m) => m.id !== deleting.item.id)
     } else {
+      try {
+        await api.delete('/announcements/' + deleting.item.id)
+      } catch (err) {
+        pushToast(getApiError(err), 'error')
+        return
+      }
       latestDB.announcements = (latestDB.announcements || []).filter((a) => a.id !== deleting.item.id)
     }
     setDB(latestDB)
@@ -215,7 +234,7 @@ export default function AdminAnnouncements() {
               <input type="checkbox" checked={Boolean(editing.pinned)} onChange={(e) => setEditing({ ...editing, pinned: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
               Pin this announcement to the top
             </label>
-            <button type="submit" className="btn-primary w-full"><Megaphone size={15} /> Save Announcement</button>
+            <button type="submit" disabled={saving} className="btn-primary w-full"><Megaphone size={15} /> {saving ? 'Saving...' : editing.status === 'Published' ? 'Publish Announcement' : 'Save Announcement'}</button>
           </form>
         )}
       </Modal>

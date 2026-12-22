@@ -3,7 +3,8 @@ import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-do
 import { Menu, X, Bell, Search, ChevronDown, LogOut, User, Settings, Home } from 'lucide-react'
 import Logo from '../components/ui/Logo'
 import { useAuthStore, getRoleLabel } from '../lib/authStore'
-import { getDB, useDatabaseStore } from '../lib/db'
+import { api } from '../lib/api'
+import { useDatabaseStore } from '../lib/db'
 import { getWorkspace, getWorkspaceBase } from '../lib/workspaces'
 import WorkspaceSkeleton from '../components/ui/WorkspaceSkeleton'
 
@@ -68,7 +69,48 @@ export default function MemberLayout() {
     return () => document.removeEventListener('mousedown', onClick)
   }, [])
 
-  const db = getDB()
+  const db = useDatabaseStore(s => s.db)
+  useEffect(() => {
+    if (!hydrated || !user?.id || user.role !== 'member') return
+    let stopped = false
+    let loading = false
+    const refresh = async () => {
+      if (loading || document.hidden) return
+      loading = true
+      const before = useDatabaseStore.getState().db
+      try {
+        const results = await Promise.all(['/notifications', '/messages?view=inbox', '/announcements'].map(path => api.get(path)))
+        if (stopped) return
+        const [alerts, messages, notices] = results.map(r => r.data.data)
+        useDatabaseStore.setState(({ db: current }) => ({
+          db: {
+            ...current,
+            notifications: alerts.map(n => ({
+              id: n.id, userId: n.user_id, title: n.title, message: n.message, type: n.notification_type,
+              audience: n.audience, read: n.is_read, date: n.created_at,
+            })),
+            announcements: notices.map(a => ({
+              id: a.id, title: a.title, body: a.content, audience: a.audience, status: a.status,
+              pinned: a.priority === 'High', date: a.published_at || a.created_at,
+            })),
+            messages: current.messages !== before.messages ? current.messages : messages,
+          },
+        }))
+      } catch {
+        // Keep the last inbox during temporary outages and retry on the next refresh.
+      } finally {
+        loading = false
+      }
+    }
+    refresh()
+    const timer = setInterval(refresh, 60000)
+    window.addEventListener('focus', refresh)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [hydrated, user?.id, user?.role])
   const voice = user?.voice || 'All'
   const notifications = (db.notifications || []).filter(
     (n) => (n.userId && n.userId === user?.id) || (!n.userId && (n.audience === 'All Members' || n.audience === voice)),

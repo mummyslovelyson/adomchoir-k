@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Bell, Megaphone, MessageSquare, Check, Send } from 'lucide-react'
-import { getDB, setDB, uid } from '../../lib/db'
+import { getDB, useDatabaseStore } from '../../lib/db'
 import { memberApi, getApiError } from '../../lib/api'
 import { formatDate } from '../../lib/utils'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
@@ -10,7 +10,7 @@ import Badge from '../../components/ui/Badge'
 export default function MemberNotifications() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [tab, setTab] = useState('announcements')
 
   const [subject, setSubject] = useState('')
@@ -27,9 +27,8 @@ export default function MemberNotifications() {
     .filter((a) => a.status === 'Published' && (a.audience === 'All Members' || a.audience === voice))
     .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)))
 
-  const myMessages = (dbState.messages || []).filter(
-    (m) => m.audience === 'All Members' || m.audience === voice || m.participants?.includes(user?.name),
-  )
+  const myMessages = dbState.messages || []
+  const [sending, setSending] = useState(false)
 
   const markRead = async (id) => {
     try {
@@ -39,58 +38,42 @@ export default function MemberNotifications() {
     }
     const latestDB = getDB()
     latestDB.notifications = (latestDB.notifications || []).map((n) => (n.id === id ? { ...n, read: true } : n))
-    setDB(latestDB)
-    setDbState(latestDB)
+    useDatabaseStore.setState({ db: { ...latestDB } })
+  }
+
+  const send = async (title, text) => {
+    if (sending || !text.trim() || !title.trim()) return false
+    setSending(true)
+    try {
+      const row = await memberApi.sendMessage({ subject: title.trim(), body: text.trim() })
+      const item = {
+        id: row.id, subject: row.subject, category: 'Administration',
+        senderId: row.sender_id, audience: 'Administration', updatedAt: formatDate(row.created_at),
+        thread: [{ id: row.id, sender: user.name, body: row.body, timestamp: formatDate(row.created_at) }],
+      }
+      const latest = getDB()
+      useDatabaseStore.setState({ db: { ...latest, messages: [item, ...(latest.messages || [])] } })
+      pushToast('Message sent privately to choir administration.', 'success')
+      return true
+    } catch (err) {
+      pushToast(getApiError(err), 'error')
+      return false
+    } finally {
+      setSending(false)
+    }
   }
 
   const sendMessage = async (e) => {
     e.preventDefault()
-    if (!subject.trim() || !body.trim()) return
-    try {
-      await memberApi.sendMessage({ voiceGroup: category, subject: subject.trim(), body: body.trim() })
-      const latestDB = getDB()
-      const now = new Date().toISOString().replace('T', ' ').slice(0, 16)
-      latestDB.messages = [
-        {
-          id: uid('msg'),
-          subject,
-          category,
-          audience: 'Admin',
-          participants: [user?.name, 'Choir Administration'],
-          updatedAt: now,
-          unreadBy: ['admin'],
-          thread: [{ id: uid('m'), sender: user?.name, senderRole: user?.role, body, timestamp: now }],
-        },
-        ...(latestDB.messages || []),
-      ]
-      setDB(latestDB)
-      setDbState(latestDB)
+    if (await send('[' + category + '] ' + subject, body)) {
       setSubject('')
       setBody('')
-      pushToast('Message sent to choir administration.', 'success')
-    } catch (err) {
-      pushToast(getApiError(err, 'Unable to send message.'), 'error')
     }
   }
 
-  const sendReply = (msgId) => {
-    const text = (replyMap[msgId] || '').trim()
-    if (!text) return
-    const latestDB = getDB()
-    const now = new Date().toISOString().replace('T', ' ').slice(0, 16)
-    latestDB.messages = (latestDB.messages || []).map((m) =>
-      m.id === msgId
-        ? {
-            ...m,
-            updatedAt: now,
-            thread: [...(m.thread || []), { id: uid('m'), sender: user?.name, senderRole: user?.role, body: text, timestamp: now }],
-          }
-        : m,
-    )
-    setDB(latestDB)
-    setDbState(latestDB)
-    setReplyMap((prev) => ({ ...prev, [msgId]: '' }))
-    pushToast('Reply sent.', 'success')
+  const sendReply = async (m) => {
+    const title = ('Re: ' + m.subject.replace(/^Re: /, '')).slice(0, 200)
+    if (await send(title, replyMap[m.id] || '')) setReplyMap(prev => ({ ...prev, [m.id]: '' }))
   }
 
   return (
@@ -165,13 +148,13 @@ export default function MemberNotifications() {
             </div>
             <div>
               <label className="label">Subject</label>
-              <input value={subject} onChange={(e) => setSubject(e.target.value)} className="input" placeholder="Message subject" required />
+              <input maxLength={180} value={subject} onChange={(e) => setSubject(e.target.value)} className="input" placeholder="Message subject" required />
             </div>
             <div>
               <label className="label">Message</label>
               <textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} className="input" placeholder="Write to choir leadership..." required />
             </div>
-            <button type="submit" className="btn-primary w-full"><Send size={14} /> Send Message</button>
+            <button type="submit" disabled={sending} className="btn-primary w-full"><Send size={14} /> Send Message</button>
           </form>
 
           <div className="space-y-4 lg:col-span-2">
@@ -179,7 +162,7 @@ export default function MemberNotifications() {
               <div key={m.id} className="card space-y-3 p-5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <span className="badge bg-ink-100 text-ink-600">{m.category}</span>
+                    <span className="badge bg-ink-100 text-ink-600">{m.recipientId ? 'Direct message' : m.audience || m.category}</span>
                     <h4 className="mt-1 font-bold text-ink-900">{m.subject}</h4>
                   </div>
                   <span className="text-xs text-ink-400">{m.updatedAt}</span>
@@ -199,10 +182,10 @@ export default function MemberNotifications() {
                   <input
                     value={replyMap[m.id] || ''}
                     onChange={(e) => setReplyMap((prev) => ({ ...prev, [m.id]: e.target.value }))}
-                    placeholder="Write a reply..."
+                    placeholder="Reply privately to administration..."
                     className="input flex-1 py-2 text-xs"
                   />
-                  <button onClick={() => sendReply(m.id)} className="btn-secondary btn-sm">Reply</button>
+                  <button disabled={sending} onClick={() => sendReply(m)} className="btn-secondary btn-sm">Reply</button>
                 </div>
               </div>
             ))}
