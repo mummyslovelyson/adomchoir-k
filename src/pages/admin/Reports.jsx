@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback } from 'react'
 import { BarChart3, Download, Printer } from 'lucide-react'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
-import { getDB, logAudit } from '../../lib/db'
+import { logAudit, useDatabaseStore } from '../../lib/db'
 import { formatMoney, formatDate, exportToCSV, openPrintableReport } from '../../lib/utils'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
 import { PageHeader, StatCard, Tabs, DataTable } from '../../components/ui/Table'
@@ -10,7 +10,7 @@ import Badge from '../../components/ui/Badge'
 export default function AdminReports() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const db = getDB()
+  const db = useDatabaseStore(s => s.db)
   const [tab, setTab] = useState('financial')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
@@ -64,7 +64,7 @@ export default function AdminReports() {
 
   const printExecutiveSummary = () => {
     openPrintableReport(
-      'Executive Choir Analytics Summary',
+      'Choir report',
       `<p><strong>Date Filter:</strong> ${fromDate || 'Start'} to ${toDate || 'Present'}</p>
        <p><strong>Active Members:</strong> ${(db.members || []).filter((m) => m.status === 'Active').length} / ${(db.members || []).length}</p>
        <p><strong>Pending Applications:</strong> ${(db.applications || []).filter((a) => a.status === 'Pending Review').length}</p>
@@ -73,18 +73,18 @@ export default function AdminReports() {
        <p><strong>Net Balance:</strong> ${formatMoney(totalIncome - expensesTotal)}</p>
        <p><strong>Confirmed Bookings:</strong> ${bookings.filter((b) => b.status === 'Confirmed').length}</p>`,
     )
-    logAudit(user, 'EXECUTIVE_REPORT_PRINTED', 'All Choir Modules', '', 'Data Export')
+    logAudit(user, 'EXECUTIVE_REPORT_PRINTED', 'All sections', '', 'Data Export')
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Reports &amp; Analytics"
-        subtitle="Filterable choir-wide operational, membership, attendance and financial reports"
+        title="Reports"
+        subtitle="Choose a date range to review membership, attendance and choir finances."
         actions={
           <>
             <button onClick={exportCurrentCSV} className="btn-secondary btn-sm"><Download size={15} /> Export CSV</button>
-            <button onClick={printExecutiveSummary} className="btn-primary btn-sm"><Printer size={15} /> Print / PDF Summary</button>
+            <button onClick={printExecutiveSummary} className="btn-primary btn-sm"><Printer size={15} /> Print or save as PDF</button>
           </>
         }
       />
@@ -116,17 +116,17 @@ export default function AdminReports() {
         ]}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={BarChart3} label="Filtered Income" value={formatMoney(totalIncome)} tone="green" />
-        <StatCard icon={BarChart3} label="Filtered Expenses" value={formatMoney(expensesTotal)} tone="red" />
+      <div className="admin-metrics grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard icon={BarChart3} label="Income for this period" value={formatMoney(totalIncome)} tone="green" />
+        <StatCard icon={BarChart3} label="Expenses for this period" value={formatMoney(expensesTotal)} tone="red" />
         <StatCard icon={BarChart3} label="Active Members" value={(db.members || []).filter((m) => m.status === 'Active').length} tone="brand" />
         <StatCard icon={BarChart3} label="Ticket Orders" value={ticketOrders.length} tone="sky" />
       </div>
 
       {tab === 'financial' && (
         <div className="card min-w-0 p-6">
-          <h3 className="mb-4 font-bold text-ink-900">Revenue &amp; Expenditure Comparison (GH&#8373;)</h3>
-          <div className="h-72">
+          <h3 className="mb-4 font-bold text-ink-900">Income and expenses (GH&#8373;)</h3>
+          <div className="min-w-0 overflow-clip h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#ededed" />

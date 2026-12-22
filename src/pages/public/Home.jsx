@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarDays, MapPin, Ticket, Music, Users, PlayCircle, HeartHandshake, Newspaper, Images, ChevronRight, Video, X } from 'lucide-react'
-import { getDB } from '../../lib/db'
+import { usePublicMedia } from '../../lib/usePublicMedia'
 import { formatDate, formatTime, formatMoney } from '../../lib/utils'
-import { images, heroImages, aboutImages, galleryAssetCatalog, choirVideos, newsImages, resolveGalleryPhotoSrc } from '../../lib/images'
+import { images, newsImages, resolveGalleryPhotoSrc } from '../../lib/images'
 import { motion } from 'framer-motion'
 import NewsletterForm from '../../components/public/NewsletterForm'
 import VideoShowcasePlayer from '../../components/public/VideoShowcasePlayer'
@@ -16,7 +16,7 @@ const fadeUp = {
 }
 
 export default function Home() {
-  const db = getDB()
+  const db = usePublicMedia()
   const cms = db.cms || {}
   const [heroIdx, setHeroIdx] = useState(0)
   const [lightboxPhoto, setLightboxPhoto] = useState(null)
@@ -28,10 +28,9 @@ export default function Home() {
   const dbVideos = [...allDbVideos]
     .filter((v) => v.public !== false)
     .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
-  const videos = (allDbVideos.length > 0 ? dbVideos : choirVideos).slice(0, 6)
+  const videos = dbVideos.slice(0, 6)
 
   const allDbPhotos = db.galleryPhotos || []
-  const hasManagedPhotos = allDbPhotos.length > 0
   const visiblePhotos = allDbPhotos.filter((p) => p.visible !== false)
   const toPhoto = (p, i) => ({
     id: p.id,
@@ -40,26 +39,13 @@ export default function Home() {
   })
 
   const managedHeroPhotos = visiblePhotos.filter((p) => p.showInHero).slice(0, 6).map(toPhoto)
-  const heroSlides = hasManagedPhotos
-    ? (managedHeroPhotos.length > 0 ? managedHeroPhotos : heroImages.slice(0, 1))
-    : heroImages
-  const safeHeroIdx = heroIdx % heroSlides.length
+  const heroSlides = managedHeroPhotos
+  const safeHeroIdx = heroIdx % (heroSlides.length || 1)
   const activeHero = heroSlides[safeHeroIdx] || heroSlides[0]
 
   const managedAbout = visiblePhotos.filter((p) => p.showInAbout).slice(0, 4).map(toPhoto)
-  const homeAboutPhotos = hasManagedPhotos
-    ? managedAbout
-    : aboutImages.map((img, i) => ({ id: `about-asset-${i}`, src: img.src, label: img.caption }))
-
-  const photos = (
-    hasManagedPhotos
-      ? visiblePhotos
-      : galleryAssetCatalog.map((item, i) => ({
-          id: `asset-photo-${i}`,
-          caption: item.caption,
-          imageIndex: item.index,
-        }))
-  ).slice(0, 8)
+  const homeAboutPhotos = managedAbout
+  const photos = [...visiblePhotos].sort((a, b) => Number(!!b.featured) - Number(!!a.featured)).slice(0, 8)
 
   useEffect(() => {
     if (heroSlides.length <= 1) return undefined
@@ -96,15 +82,15 @@ export default function Home() {
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.16 }}
               className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-ink-200 sm:text-lg"
             >
-              {cms.heroSubtitle || 'Official website and choir management platform for Adom Choir Kumasi.'}
+              {cms.heroSubtitle || 'We’re an interdenominational choir in Kumasi, Ghana. We sing for the joy of it and to glorify God.'}
             </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.24 }}
               className="mt-8 flex flex-wrap justify-center gap-3"
             >
-              <Link to="/events" className="btn-primary">Events <ArrowRight size={16} /></Link>
+              <Link to="/events" className="btn-primary">See upcoming events <ArrowRight size={16} /></Link>
               <Link to="/register" className="btn bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur hover:bg-white/20">
-                Membership Registration
+                Join the choir
               </Link>
               <Link to="/music" className="btn bg-transparent px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10">
                 <PlayCircle size={17} /> Music Library
@@ -201,7 +187,7 @@ export default function Home() {
           </div>
           {events.length === 0 ? (
             <div className="rounded-xl border border-ink-800 bg-ink-950/50 p-8 text-center text-sm text-ink-400">
-              No upcoming events published yet. Add events in Admin &rarr; Events.
+              We have no dates to announce just yet. Join our mailing list to hear about the next concert.
             </div>
           ) : (
             <div className="grid gap-6 md:grid-cols-3">
@@ -244,11 +230,11 @@ export default function Home() {
               <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Repertoire</p>
               <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Music Library</h2>
             </div>
-            <Link to="/music" className="btn-ghost">Open Music Library <ArrowRight size={16} /></Link>
+            <Link to="/music" className="btn-ghost">Browse our music <ArrowRight size={16} /></Link>
           </div>
           {songs.length === 0 ? (
             <div className="card p-8 text-center text-sm text-ink-500">
-              No public songs uploaded yet. Add music in Admin &rarr; Music Library.
+              Looking for a particular song? Get in touch and tell us which one.
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -277,7 +263,7 @@ export default function Home() {
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Media</p>
                 <h2 className="mt-2 text-3xl font-bold">Choir Song Videos</h2>
-                <p className="mt-1 text-sm text-ink-500">Watch Adom Choir Kumasi performances directly on the website.</p>
+                <p className="mt-1 text-sm text-ink-500">Watch the choir in concert.</p>
               </div>
               <Link to="/videos" className="btn-ghost"><Video size={16} /> Video Gallery</Link>
             </div>
@@ -301,7 +287,7 @@ export default function Home() {
               {news.map((article, i) => (
                 <Link key={article.id} to={`/news/${article.id}`} className="group block overflow-hidden rounded-xl border border-ink-200 bg-white shadow-card transition-shadow hover:shadow-card-hover">
                   <div className="h-44 overflow-hidden">
-                    <img src={newsImages[i % newsImages.length]} alt={article.title} className="h-full w-full object-cover" />
+                    <img loading="lazy" decoding="async" src={newsImages[i % newsImages.length]} alt={article.title} className="h-full w-full object-cover" />
                   </div>
                   <div className="p-5">
                     <div className="flex items-center gap-2 text-xs text-ink-400">
@@ -380,7 +366,7 @@ export default function Home() {
             <Users size={36} className="mx-auto mb-3 text-accent-400" />
             <h2 className="text-3xl font-bold text-white">Join Adom Choir Kumasi</h2>
             <p className="mt-2 text-sm text-ink-200">
-              Apply for membership and select your preferred voice section.
+              Tell us about your singing experience and the part you enjoy singing.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link to="/register" className="btn bg-white px-6 text-brand-700 hover:bg-ink-100">Apply for Membership</Link>
@@ -399,7 +385,7 @@ export default function Home() {
                 <HeartHandshake size={30} className="mb-3 text-brand-600" />
                 <h3 className="text-2xl font-bold">Support Adom Choir Kumasi</h3>
                 <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-500">
-                  Contribute toward choir programmes, music resources and operations.
+                  Your gift helps us buy sheet music, provide robes and put on concerts.
                 </p>
               </div>
               <Link to="/donate" className="btn-primary mt-6 self-start">Donate</Link>

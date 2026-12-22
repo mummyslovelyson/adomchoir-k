@@ -1,3 +1,4 @@
+import CheckoutButton from '../../components/ui/CheckoutButton'
 import { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { ShoppingBag, ShoppingCart, Plus, Minus, Trash2, CheckCircle2, Package, Search } from 'lucide-react'
@@ -88,6 +89,7 @@ export default function Merchandise() {
       const saved = await publicApi.placeOrder({
         customerName: customer.trim(),
         customerEmail: email.trim(),
+        paymentMethod,
         customerPhone: phone.trim(),
         deliveryAddress: delivery,
         items: cartItems.map((item) => ({
@@ -97,6 +99,12 @@ export default function Merchandise() {
           colour: item.colour,
         })),
       })
+      if (saved?.authorizationUrl) {
+        try { sessionStorage.setItem('choir-order', saved.paymentReference) } catch { /* Storage is optional. */ }
+        window.location.assign(saved.authorizationUrl)
+        return
+      }
+      if (paymentMethod !== 'Cash on Pickup' && cartTotal > 0) throw new Error('Checkout unavailable')
       const latestDB = getDB()
       cartItems.forEach((item) => {
         const prod = latestDB.products.find((p) => p.id === item.productId)
@@ -124,9 +132,9 @@ export default function Merchandise() {
       clear()
       setCartOpen(false)
       setCheckoutDone(order)
-      pushToast(`Order ${order.ref} placed successfully!`, 'success')
+      pushToast(`We’ve received order ${order.ref}.`, 'success')
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to place order. Please try again later.'), 'error')
+      pushToast(getApiError(err, 'We could not confirm your order. Please try again later.'), 'error')
     }
   }
 
@@ -142,7 +150,7 @@ export default function Merchandise() {
               Official Merchandise
             </motion.h1>
             <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="mt-3 max-w-2xl text-ink-500">
-              Choir uniforms, apparel, albums and keepsakes. Every purchase supports the Adom Choir ministry.
+              Shop for choir uniforms, albums and keepsakes. Each purchase supports our ministry.
             </motion.p>
           </div>
           <div className="flex flex-wrap gap-2 self-start sm:self-auto">
@@ -258,7 +266,7 @@ export default function Merchandise() {
                     <button onClick={() => updateQty(idx, Math.min(item.maxStock || 99, item.qty + 1))} className="rounded-lg border border-ink-200 p-1.5 hover:bg-ink-100" aria-label="Increase">
                       <Plus size={13} />
                     </button>
-                    <button onClick={() => removeItem(idx)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" aria-label="Remove">
+                    <button onClick={() => removeItem(idx)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" aria-label="Remove">
                       <Trash2 size={15} />
                     </button>
                   </div>
@@ -285,7 +293,7 @@ export default function Merchandise() {
                   <input value={phone} onChange={(e) => setPhone(e.target.value)} className="input" required />
                 </div>
                 <div>
-                  <label className="label">Fulfillment</label>
+                  <label className="label">Delivery or collection</label>
                   <select value={delivery} onChange={(e) => setDelivery(e.target.value)} className="input">
                     <option value="Rehearsal Pickup">Rehearsal Pickup (Kumasi)</option>
                     <option value="Kumasi Delivery">Kumasi / Nationwide Delivery</option>
@@ -300,7 +308,7 @@ export default function Merchandise() {
                   <option value="Cash on Pickup">Cash on Pickup</option>
                 </select>
               </div>
-              <button type="submit" className="btn-primary w-full">Place Order &middot; {formatMoney(cartTotal)}</button>
+              <CheckoutButton online={paymentMethod !== 'Cash on Pickup' && cartTotal > 0} onClick={submitOrder} className="btn-primary w-full">Place Order &middot; {formatMoney(cartTotal)}</CheckoutButton>
             </form>
           </div>
         )}
@@ -340,14 +348,14 @@ export default function Merchandise() {
       <Modal open={Boolean(checkoutDone)} onClose={() => setCheckoutDone(null)} title="Order Confirmed" size="sm">
         {checkoutDone && (
           <div className="space-y-3 text-center">
-            <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
+            <CheckCircle2 size={44} className="mx-auto text-accent-700" />
             <h3 className="text-lg font-bold">Thank you, {checkoutDone.customer}!</h3>
             <p className="text-sm text-ink-600">
               Your order reference is <strong className="text-brand-700">{checkoutDone.ref}</strong>.
             </p>
             <div className="rounded-xl bg-ink-50 p-3 text-left text-xs text-ink-600">
               <p><Package size={13} className="mr-1 inline" /> <strong>Items:</strong> {checkoutDone.items}</p>
-              <p className="mt-1"><strong>Total:</strong> {formatMoney(checkoutDone.total)} &middot; <strong>Fulfillment:</strong> {checkoutDone.delivery}</p>
+              <p className="mt-1"><strong>Total:</strong> {formatMoney(checkoutDone.total)} &middot; <strong>Delivery or collection:</strong> {checkoutDone.delivery}</p>
             </div>
             <button onClick={() => setCheckoutDone(null)} className="btn-primary w-full">Continue Shopping</button>
           </div>

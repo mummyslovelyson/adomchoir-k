@@ -114,17 +114,21 @@ export const createEmptyDB = () => ({
   roles: SYSTEM_ROLES.map((r) => ({ ...r })),
   cms: {
     heroHeadline: 'Adom Choir Kumasi',
-    heroSubtitle: '',
-    aboutHeading: 'About Adom Choir Kumasi',
-    aboutIntro: "Adom Choir is an interdenominational choral group based in Kumasi, Ghana.",
-    background: "At our fifth anniversary, we had 30 members, comprising 14 men and 16 women. Most came from Adventist churches in and around Kumasi. Our members included teachers, nurses, bankers and other professionals.",
-    mission: "At Adom Choir, our mission is to bring people together through the power of music.\n\nWe welcome people from all walks of life, celebrate our differences and encourage each singer to express themselves as they develop their vocal skills and grow as artists.\n\nOur choir is a sanctuary where we lift our voices together in harmony to glorify God and God alone.",
-    vision: "As we celebrated our fifth anniversary, our vision for Adom Choir became clearer than ever. We envision a future where music brings people closer and gives joy to individuals and families across Ghana and beyond.\n\nWe aspire to reach more people through performance and education, and to proclaim the grace of God to those seeking solace in His Word.",
-    history: "In 2017, five choral music enthusiasts came together with a dream of starting a choir. After months of discussion and planning, Adom Choir became a reality in October 2017. Our founding members are Mr. Appau Aheng, Ernest Lucien-Marc, Adwoa Nyantakyiwaa Opoku Ellen White, Oswald Ahenkan and Enoch Nsiah.\n\nEarly challenges delayed our official inauguration until 6 April 2019. At our inaugural concert at Bantama SDA Church, we performed a mix of choral and contemporary pieces that captured the hearts of our audience.\n\nWe are grateful to Macmillan E. K. Fosu, Bro. Prince William and Eddie Gaisie for helping us establish the choir and supporting its growth.",
-    musicalJourney: '',
+    heroSubtitle: "We’re an interdenominational choir in Kumasi, Ghana. We sing for the joy of it and to glorify God.",
+    aboutHeading: "How Adom Choir began",
+    aboutIntro: "Adom Choir began in Kumasi in October 2017 with five people who loved choral music.",
+    background: "By our fifth anniversary, 30 of us were singing together, 14 men and 16 women. Most of us came from Adventist churches in and around Kumasi. Among us were teachers, nurses and bankers.",
+    mission: "We sing to glorify God and God alone. We welcome singers from different churches and backgrounds, and we help one another learn our parts, listen closely and grow in confidence.",
+    vision: "We want families in Ghana and beyond to know the joy of singing together. Through concerts and teaching, we hope to share the grace of God with those who seek comfort in His Word.",
+    history: "The idea took shape over several months of conversation and planning. Our five founding members were Mr. Appau Aheng, Ernest Lucien-Marc, Adwoa Nyantakyiwaa Opoku Ellen White, Oswald Ahenkan and Enoch Nsiah.\n\nAfter a few early setbacks, we held our inaugural concert at Bantama SDA Church on 6 April 2019. We are grateful to Macmillan E. K. Fosu, Bro. Prince William and Eddie Gaisie for helping us get started and for standing by the choir as it grew.",
+    musicalJourney: "Our first concert programme brought choral and contemporary pieces together. In a four-part song, try following the altos or tenors for a verse. You may hear a second tune tucked inside a hymn you know well.",
     coreValues: [],
     objectives: [],
-    achievements: [],
+    achievements: [
+      {"year":"October 2017","title":"Adom Choir begins","text":"Five founding members formed the choir in Kumasi."},
+      {"year":"6 April 2019","title":"Inaugural concert","text":"We sang at Bantama SDA Church."},
+      {"year":"Fifth anniversary","title":"Thirty voices","text":"Our choir had grown to 14 men and 16 women."},
+    ],
     otherInfo: [],
     donationEnabled: true,
     contactEmail: '',
@@ -136,10 +140,10 @@ export const createEmptyDB = () => ({
     terms: '',
     privacy: '',
     voiceSections: [
-      { name: 'Soprano', description: '' },
-      { name: 'Alto', description: '' },
-      { name: 'Tenor', description: '' },
-      { name: 'Bass', description: '' },
+      {"name":"Soprano","description":"Sopranos sing the highest part. In many hymns, theirs is the tune you find yourself singing along to."},
+      {"name":"Alto","description":"Altos sing just below the sopranos. Listen for the moments when the tune stays on one note and the alto line moves underneath it, changing the chord."},
+      {"name":"Tenor","description":"Tenors sing above the basses. Sometimes they carry the tune, and sometimes you can hear them answering a phrase the sopranos have just sung."},
+      {"name":"Bass","description":"Basses sing the lowest part. Follow their notes at the end of a hymn and listen for the moment the music comes to rest."},
     ],
     cmsStatus: 'Published',
   },
@@ -177,10 +181,38 @@ export const useDatabaseStore = create(() => ({
 
 export const getUsers = () => useDatabaseStore.getState().users
 
-export const saveUsers = (users) => {
-  const nextUsers = Array.isArray(users) ? users : []
-  useDatabaseStore.setState({ users: nextUsers })
-  dataApi.syncUsers(nextUsers).catch(() => {})
+let userWrites = 0
+let userRevision = 0
+export const saveUsers = async (users) => {
+  const version = workspaceVersion
+  const next = [...users]
+  const previous = new Map(getUsers().map(u => [u.id, u]))
+  const changes = next.filter(u => previous.get(u.id) !== u)
+  if (!changes.length) return { ok: true }
+  userWrites += 1
+  userRevision += 1
+  try {
+    await dataApi.syncUsers(changes)
+    if (version !== workspaceVersion) return { ok: false, error: 'Session changed.' }
+    const updated = new Map(changes.map(account => {
+      const clean = { ...account }
+      delete clean.password
+      return [clean.id, clean]
+    }))
+    const current = getUsers()
+    const ids = new Set(current.map(u => u.id))
+    useDatabaseStore.setState({
+      users: [...updated.values()].filter(u => !ids.has(u.id)).concat(current.map(u => updated.get(u.id) || u)),
+      userSaveError: null,
+    })
+    return { ok: true }
+  } catch (err) {
+    const error = getApiError(err, 'Could not save user changes.')
+    if (version === workspaceVersion) useDatabaseStore.setState({ userSaveError: error })
+    return { ok: false, error }
+  } finally {
+    userWrites -= 1
+  }
 }
 
 export const seedUsers = () => getUsers()
@@ -191,38 +223,46 @@ export const seedUsers = () => getUsers()
 // race made freshly-added records appear to "disappear" from dashboards.
 let dbSyncTimer = null
 let dbSyncInFlight = false
-let dbSyncQueued = false
+let dbSyncFailed = false
 let dbSyncRevision = 0
+let workspaceVersion = 0
+let pendingRemovals = []
 
-export const isDbSyncPending = () => dbSyncInFlight || dbSyncQueued || dbSyncTimer !== null
+export const isDbSyncPending = () => userWrites > 0 || dbSyncInFlight || dbSyncFailed || dbSyncTimer !== null
 
 const flushDBSync = async () => {
   dbSyncTimer = null
-  if (dbSyncInFlight) {
-    dbSyncQueued = true
-    return
-  }
+  if (dbSyncInFlight) return
   dbSyncInFlight = true
-  dbSyncQueued = false
   const rev = dbSyncRevision
+  const version = workspaceVersion
+  const batch = pendingRemovals.slice()
+  const removals = {}
+  for (const [key, id] of batch) (removals[key] ??= []).push(id)
   try {
-    await dataApi.syncDatabase(useDatabaseStore.getState().db)
-    // Only clear the error if no newer edit happened while this request was in flight.
+    await dataApi.syncDatabase(useDatabaseStore.getState().db, removals)
+    if (version !== workspaceVersion) return
+    pendingRemovals.splice(0, batch.length)
+    dbSyncFailed = false
     if (dbSyncRevision === rev) useDatabaseStore.setState({ syncError: null })
   } catch (err) {
+    if (version !== workspaceVersion) return
+    // Keep unsaved edits in memory and block background hydration until a manual retry.
+    dbSyncFailed = true
+    if (dbSyncTimer) clearTimeout(dbSyncTimer)
+    dbSyncTimer = null
     useDatabaseStore.setState({ syncError: getApiError(err, 'Could not save changes to the server.') })
-    // Re-queue once so a transient failure (timeout / network blip) is retried.
-    if (!dbSyncQueued && dbSyncRevision === rev) {
-      dbSyncQueued = true
-    }
   } finally {
     dbSyncInFlight = false
-    if (dbSyncQueued) {
-      dbSyncQueued = false
-      // Small backoff before retrying/coalesced follow-up.
+    if (!dbSyncFailed && rev !== dbSyncRevision && dbSyncTimer === null) {
       dbSyncTimer = setTimeout(flushDBSync, 800)
     }
   }
+}
+
+export const retryDBSync = () => {
+  if (!dbSyncFailed || dbSyncInFlight || dbSyncTimer !== null) return
+  return flushDBSync()
 }
 
 const scheduleDBSync = () => {
@@ -234,8 +274,11 @@ const scheduleDBSync = () => {
 
 export const getDB = () => useDatabaseStore.getState().db
 
-export const setDB = (db) => {
-  useDatabaseStore.setState({ db, syncError: null })
+export const setDB = (db, removals = {}) => {
+  for (const [key, ids] of Object.entries(removals)) {
+    for (const id of ids) if (id) pendingRemovals.push([key, id])
+  }
+  useDatabaseStore.setState({ db: { ...db }, syncError: null })
   scheduleDBSync()
 }
 
@@ -320,8 +363,21 @@ export const uid = () => {
 // authenticated payload that finished first.
 let hydrationSeq = 0
 
+export const resetWorkspace = (user = null) => {
+  hydrationSeq += 1
+  workspaceVersion += 1
+  pendingRemovals = []
+  clearTimeout(dbSyncTimer)
+  dbSyncTimer = null
+  dbSyncFailed = false
+  useDatabaseStore.setState({
+    sessionUser: user, db: createEmptyDB(), users: [], loading: false, hydrated: !user,
+    error: null, syncError: null, userSaveError: null, maintenance: false,
+  })
+}
+
 export const hydrateAppFromApi = async (onUser, options = {}) => {
-  const { force = false } = options
+  const { force = false, expectedUser = useDatabaseStore.getState().sessionUser } = options
   // Never overwrite local state while a local edit is still being synced to the
   // server; the poll would re-apply the (older) server snapshot and make the
   // just-saved record look like it disappeared from the dashboard.
@@ -329,13 +385,15 @@ export const hydrateAppFromApi = async (onUser, options = {}) => {
     return { ok: false, skipped: 'sync-pending' }
   }
   const run = ++hydrationSeq
+  const usersAtStart = userRevision
+  const dbAtStart = dbSyncRevision
   useDatabaseStore.setState({ loading: true })
   try {
     let payload = await dataApi.bootstrap()
 
     // Availability: attempt to restore the session from the refresh cookie when
     // the in-memory access token is gone (page reload / token expiry).
-    if (payload && !payload.user) {
+    if (payload && !payload.user && payload.hasRefreshCookie !== false) {
       try {
         const refreshedUser = await refreshSession()
         if (refreshedUser) payload = await dataApi.bootstrap()
@@ -346,8 +404,20 @@ export const hydrateAppFromApi = async (onUser, options = {}) => {
 
     if (run !== hydrationSeq) return { ok: false, stale: true }
     // Re-check after the network round trip: an edit may have happened while we waited.
-    if (!force && isDbSyncPending()) return { ok: false, skipped: 'sync-pending' }
+    if (isDbSyncPending() || userRevision !== usersAtStart || dbAtStart !== dbSyncRevision) {
+      useDatabaseStore.setState({ loading: false })
+      return { ok: false, skipped: 'sync-pending' }
+    }
 
+    if (expectedUser && payload?.user?.id !== expectedUser.id) {
+      throw new Error('Your session could not be restored. Please sign in again.')
+    }
+    if (payload?.user?.role === 'admin' && (
+      !Array.isArray(payload.users) || !payload.users.some(account => account.id === payload.user.id) ||
+      !Array.isArray(payload.db?.members) || !Array.isArray(payload.db?.payments)
+    )) {
+      throw new Error('The administrator data is incomplete. Retry loading before making changes.')
+    }
     if (payload) {
       const base = createEmptyDB()
       const incoming = payload.db || payload
@@ -375,16 +445,19 @@ export const hydrateAppFromApi = async (onUser, options = {}) => {
           }
         : base.cms
       const mergedDb = { ...base, ...incoming, cms: normalizedCms }
-      const users = Array.isArray(payload.users) ? payload.users : useDatabaseStore.getState().users
+      const users = Array.isArray(payload.users) ? payload.users : []
       onUser?.(payload.user || null)
-      useDatabaseStore.setState({ db: mergedDb, users, hydrated: true, loading: false, error: null })
+      useDatabaseStore.setState({ db: mergedDb, users, sessionUser: payload.user || null, hydrated: true, loading: false, error: null, maintenance: false })
       return { ok: true, user: payload.user || null }
     }
   } catch (err) {
     if (run !== hydrationSeq) return { ok: false, stale: true }
     // Integrity: do not present an empty database as if it were real data.
-    const message = getApiError(err, 'Could not load data from the server. Check that the backend is running.')
-    useDatabaseStore.setState({ hydrated: true, loading: false, error: message })
+    const message = getApiError(err, 'We couldn’t load the choir records. Please try again.')
+    useDatabaseStore.setState({
+      hydrated: true, loading: false, error: message,
+      maintenance: err?.response?.data?.code === 'MAINTENANCE_MODE',
+    })
     return { ok: false, user: null, error: message }
   }
   if (run !== hydrationSeq) return { ok: false, stale: true }

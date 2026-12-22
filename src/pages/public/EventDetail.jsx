@@ -1,3 +1,4 @@
+import CheckoutButton from '../../components/ui/CheckoutButton'
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
@@ -94,7 +95,7 @@ export default function EventDetail() {
     const targetEvent = latestDB.events.find((e) => e.id === event.id)
     const targetTier = targetEvent?.tickets?.find((t) => t.id === reviewOrder.tier.id)
     if (!targetTier || targetTier.qty - (targetTier.sold || 0) < reviewOrder.qty) {
-      pushToast('Sorry, insufficient tickets remaining in this category.', 'error')
+      pushToast('There aren’t enough tickets left in this category. Try a smaller quantity.', 'error')
       setReviewOrder(null)
       return
     }
@@ -118,7 +119,7 @@ export default function EventDetail() {
       const order = result?.order
       const createdTickets = result?.tickets || []
       if (!order) {
-        pushToast('Unexpected ticket checkout response from backend server.', 'error')
+        pushToast('We could not confirm your order. Please check your email before trying again.', 'error')
         return
       }
 
@@ -131,7 +132,7 @@ export default function EventDetail() {
       setIssuedOrder({ order, tickets: createdTickets })
       pushToast(`Order confirmed! E-tickets issued to ${order.email}.`, 'success')
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to complete ticket checkout. Please try again later.'), 'error')
+      pushToast(getApiError(err, 'We could not confirm your tickets. If you paid, contact us with your payment reference.'), 'error')
     }
   }
 
@@ -147,7 +148,7 @@ export default function EventDetail() {
         </div>`,
       )
       .join('')
-    openPrintableReport(`Digital E-Tickets | ${issuedOrder.order.ref}`, rows)
+    openPrintableReport(`Digital E-Tickets ${issuedOrder.order.ref}`, rows)
   }
 
   const heroImg = event.coverImage || event.posterImage || posterImages[event.poster] || posterImages.concert
@@ -164,7 +165,7 @@ export default function EventDetail() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="badge bg-brand-600 text-white">{event.category}</span>
             {event.featured && <span className="badge bg-accent-500 text-white">Featured</span>}
-            {event.status === 'Cancelled' && <span className="badge bg-red-600 text-white">Cancelled</span>}
+            {event.status === 'Cancelled' && <span className="badge bg-brand-600 text-white">Cancelled</span>}
           </div>
           <h1 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">{event.title}</h1>
           <div className="mt-3 flex flex-wrap gap-5 text-sm text-ink-200">
@@ -232,9 +233,9 @@ export default function EventDetail() {
               </div>
 
               {event.status === 'Cancelled' ? (
-                <p className="mt-4 text-sm text-red-600">This event has been cancelled. Ticket sales are closed.</p>
+                <p className="mt-4 text-sm text-brand-600">This event has been cancelled. Ticket sales are closed.</p>
               ) : event.ticketingEnabled === false || availableTiers.length === 0 ? (
-                <p className="mt-4 text-sm text-ink-500">No online ticketing required for this event.</p>
+                <p className="mt-4 text-sm text-ink-500">You don’t need to book a ticket online for this event.</p>
               ) : (
                 <form onSubmit={handleSubmit(onProceedToReview)} className="mt-5 space-y-4">
                   <div>
@@ -293,19 +294,19 @@ export default function EventDetail() {
                       <div>
                         <label className="label">Purchaser Full Name</label>
                         <input {...register('buyer')} className="input" placeholder="Full Name" />
-                        {errors.buyer && <p className="mt-1 text-xs text-red-600">{errors.buyer.message}</p>}
+                        {errors.buyer && <p className="mt-1 text-xs text-brand-600">{errors.buyer.message}</p>}
                       </div>
 
                       <div>
                         <label className="label">Email Address (for E-Ticket delivery)</label>
                         <input {...register('email')} type="email" className="input" placeholder="email@example.com" />
-                        {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>}
+                        {errors.email && <p className="mt-1 text-xs text-brand-600">{errors.email.message}</p>}
                       </div>
 
                       <div>
                         <label className="label">Phone Number</label>
                         <input {...register('phone')} className="input" placeholder="+233 00 000 0000" />
-                        {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>}
+                        {errors.phone && <p className="mt-1 text-xs text-brand-600">{errors.phone.message}</p>}
                       </div>
 
                       {total > 0 && (
@@ -350,9 +351,9 @@ export default function EventDetail() {
         footer={
           <>
             <button onClick={() => setReviewOrder(null)} className="btn-secondary">Edit Order</button>
-            <button onClick={confirmAndPay} className="btn-primary">
+            <CheckoutButton online={reviewOrder?.total > 0} onClick={confirmAndPay} className="btn-primary">
               <ShieldCheck size={15} /> {reviewOrder?.total === 0 ? 'Confirm Registration' : `Pay ${formatMoney(reviewOrder?.total)}`}
-            </button>
+            </CheckoutButton>
           </>
         }
       >
@@ -389,8 +390,8 @@ export default function EventDetail() {
       >
         {issuedOrder && (
           <div className="space-y-4">
-            <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-4 text-emerald-900">
-              <CheckCircle2 size={24} className="shrink-0 text-emerald-600" />
+            <div className="flex items-center gap-3 rounded-xl bg-accent-50 p-4 text-accent-900">
+              <CheckCircle2 size={24} className="shrink-0 text-accent-700" />
               <div>
                 <p className="font-semibold">Payment Confirmed &middot; Purchase Ref: {issuedOrder.order.ref}</p>
                 <p className="text-xs">E-tickets prepared for email delivery to {issuedOrder.order.email}. Present QR codes at check-in.</p>
@@ -405,7 +406,7 @@ export default function EventDetail() {
                     <p className="truncate font-mono text-sm font-bold text-ink-900">{t.number}</p>
                     <p className="truncate text-xs text-ink-600">{t.holder}</p>
                     <p className="truncate text-[11px] text-ink-400">Ref: {t.orderRef}</p>
-                    <p className="mt-1 text-xs font-medium text-emerald-700">Status: {t.status}</p>
+                    <p className="mt-1 text-xs font-medium text-accent-700">Status: {t.status}</p>
                   </div>
                 </div>
               ))}

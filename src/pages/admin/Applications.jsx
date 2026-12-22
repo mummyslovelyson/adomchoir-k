@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { CheckCircle2, XCircle, CalendarClock, Eye } from 'lucide-react'
-import { getDB, setDB, getUsers, saveUsers, uid, logAudit, pushSystemNotification } from '../../lib/db'
+import { getDB, setDB, getUsers, saveUsers, uid, logAudit, pushSystemNotification, useDatabaseStore } from '../../lib/db'
 import { formatDate } from '../../lib/utils'
 import { useAuthStore, useNotificationStore, hasPermission } from '../../lib/authStore'
 import { PageHeader, SearchInput, SelectFilter, DataTable } from '../../components/ui/Table'
@@ -14,7 +14,7 @@ const APP_STATUSES = [
 export default function AdminApplications() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [selected, setSelected] = useState(null)
@@ -71,7 +71,7 @@ export default function AdminApplications() {
         ...(latestDB.members || []),
       ]
 
-      const users = getUsers()
+      const users = [...getUsers()]
       const uIdx = users.findIndex((u) => u.email.toLowerCase() === app.email.toLowerCase())
       if (uIdx >= 0) {
         users[uIdx] = { ...users[uIdx], status: 'active', voice: assignedVoice, memberId, memberNo }
@@ -94,7 +94,6 @@ export default function AdminApplications() {
     }
 
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, `APPLICATION_${nextStatus.toUpperCase().replace(/\s+/g, '_')}`, app.name, `Voice: ${assignedVoice}`, 'Membership')
     setSelected(null)
     pushToast(`Application for ${app.name} marked as ${nextStatus}.`, 'success')
@@ -102,11 +101,11 @@ export default function AdminApplications() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Membership Applications" subtitle="Review registrations, schedule auditions and approve new choir members" />
+      <PageHeader title="Membership applications" subtitle="Read applications, arrange auditions and welcome new members." />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="sm:col-span-2">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search applicant name or email..." />
+          <SearchInput value={search} onChange={setSearch} placeholder="Search by name or email…" />
         </div>
         <SelectFilter value={statusFilter} onChange={setStatusFilter} options={APP_STATUSES} placeholder="All Statuses" />
       </div>
@@ -127,7 +126,7 @@ export default function AdminApplications() {
         )}
       />
 
-      <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title={selected ? `Review Application: ${selected.name}` : ''} size="lg">
+      <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title={selected ? `Application from ${selected.name}` : ''} size="lg">
         {selected && (
           <div className="space-y-4">
             <div className="grid gap-3 rounded-xl bg-ink-50 p-4 text-xs sm:grid-cols-2">
@@ -142,26 +141,26 @@ export default function AdminApplications() {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="label">Assign Voice Section</label>
+                <label className="label">Voice section</label>
                 <select value={assignedVoice} onChange={(e) => setAssignedVoice(e.target.value)} className="input">
                   {voices.map((v) => <option key={v} value={v}>{v}</option>)}
                 </select>
               </div>
               <div>
-                <label className="label">Audition Date (Optional)</label>
+                <label className="label">Audition date (optional)</label>
                 <input type="date" value={auditionDate} onChange={(e) => setAuditionDate(e.target.value)} className="input" />
               </div>
             </div>
 
             <div>
-              <label className="label">Review / Audition Notes</label>
-              <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="input" placeholder="Notes on vocal range, audition feedback, or missing info..." />
+              <label className="label">Notes from the review or audition</label>
+              <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="input" placeholder="What did you hear? Is there anything to follow up on?" />
             </div>
 
             {canApprove && selected.status !== 'Approved' && (
               <div className="flex flex-wrap gap-2 border-t border-ink-100 pt-4">
                 <button onClick={() => updateApplication(selected, 'Awaiting Audition')} className="btn-secondary btn-sm">
-                  <CalendarClock size={14} /> Invite for Audition
+                  <CalendarClock size={14} /> Invite to audition
                 </button>
                 <button onClick={() => updateApplication(selected, 'Awaiting Additional Information')} className="btn-secondary btn-sm">
                   Request Info
@@ -170,7 +169,7 @@ export default function AdminApplications() {
                   <XCircle size={14} /> Reject
                 </button>
                 <button onClick={() => updateApplication(selected, 'Approved')} className="btn-primary btn-sm ml-auto">
-                  <CheckCircle2 size={14} /> Approve &amp; Activate Member
+                  <CheckCircle2 size={14} /> Approve membership
                 </button>
               </div>
             )}

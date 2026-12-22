@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FileText, Plus, Edit, Trash2, Eye, Send, Paperclip } from 'lucide-react'
-import { getDB, setDB, uid, logAudit, pushSystemNotification } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, pushSystemNotification, useDatabaseStore } from '../../lib/db'
 import { formatDate, formatMoney } from '../../lib/utils'
 import { useAuthStore, useNotificationStore, hasPermission } from '../../lib/authStore'
 import { PageHeader, DataTable } from '../../components/ui/Table'
@@ -52,7 +52,7 @@ const emptyForm = () => ({
 export default function AdminPaymentForms() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [viewing, setViewing] = useState(null)
@@ -68,7 +68,7 @@ export default function AdminPaymentForms() {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 2 * 1024 * 1024) {
-      pushToast('Attachment must be under 2MB.', 'error')
+      pushToast('Choose a file smaller than 2 MB.', 'error')
       return
     }
     const reader = new FileReader()
@@ -106,7 +106,6 @@ export default function AdminPaymentForms() {
     if (isNew) latestDB.paymentForms = [record, ...(latestDB.paymentForms || [])]
     else latestDB.paymentForms = (latestDB.paymentForms || []).map((f) => (f.id === record.id ? record : f))
     setDB(latestDB)
-    setDbState(latestDB)
 
     if (record.status === 'Published') {
       pushSystemNotification(
@@ -134,7 +133,6 @@ export default function AdminPaymentForms() {
       f.id === form.id ? { ...f, status: 'Published' } : f,
     )
     setDB(latestDB)
-    setDbState(latestDB)
     pushSystemNotification(
       `New Payment Request: ${form.title}`,
       `${form.currency || 'GHS'} ${Number(form.amount).toFixed(2)} due by ${formatDate(form.deadline)}.`,
@@ -149,8 +147,7 @@ export default function AdminPaymentForms() {
     if (!deleting) return
     const latestDB = getDB()
     latestDB.paymentForms = (latestDB.paymentForms || []).filter((f) => f.id !== deleting.id)
-    setDB(latestDB)
-    setDbState(latestDB)
+    setDB(latestDB, { paymentForms: [deleting.id] })
     logAudit(user, 'PAYMENT_FORM_DELETED', deleting.title, '', 'Finance')
     setDeleting(null)
     pushToast('Payment form removed.', 'success')
@@ -162,8 +159,8 @@ export default function AdminPaymentForms() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Payment Form Builder"
-        subtitle="Create, publish and manage choir dues, uniform fees, retreats, donations and custom payment forms"
+        title="Payment forms"
+        subtitle="Set what members owe, when to pay and who can contribute."
         actions={
           canCreate && (
             <button onClick={() => setEditing(emptyForm())} className="btn-primary btn-sm">
@@ -188,10 +185,10 @@ export default function AdminPaymentForms() {
           },
           { key: 'category', label: 'Category' },
           { key: 'amount', label: 'Amount', sortable: true, render: (f) => formatCurr(f.amount, f.currency) },
-          { key: 'collected', label: 'Collected', sortable: true, render: (f) => <span className="font-semibold text-emerald-700">{formatCurr(f.collected, f.currency)}</span> },
+          { key: 'collected', label: 'Collected', sortable: true, render: (f) => <span className="font-semibold text-accent-700">{formatCurr(f.collected, f.currency)}</span> },
           {
             key: 'modes',
-            label: 'Payment Options',
+            label: 'Ways to pay',
             render: (f) => (
               <div className="flex flex-wrap gap-1 text-[10px]">
                 {f.oneTime !== false && <Badge variant="neutral">One-time</Badge>}
@@ -209,10 +206,10 @@ export default function AdminPaymentForms() {
           <div className="inline-flex items-center gap-1">
             <button onClick={() => setViewing(f)} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="View Payers"><Eye size={15} /></button>
             {canEdit && f.status === 'Draft' && (
-              <button onClick={() => publishForm(f)} className="rounded-lg p-1.5 text-emerald-700 hover:bg-emerald-50" title="Publish & Notify"><Send size={15} /></button>
+              <button onClick={() => publishForm(f)} className="rounded-lg p-1.5 text-accent-700 hover:bg-accent-50" title="Publish and notify members"><Send size={15} /></button>
             )}
             {canEdit && <button onClick={() => setEditing({ ...emptyForm(), ...f })} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Edit"><Edit size={15} /></button>}
-            {canDelete && <button onClick={() => setDeleting(f)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Delete"><Trash2 size={15} /></button>}
+            {canDelete && <button onClick={() => setDeleting(f)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Delete"><Trash2 size={15} /></button>}
           </div>
         )}
       />
@@ -248,23 +245,23 @@ export default function AdminPaymentForms() {
                 <input type="date" value={editing.deadline} onChange={(e) => setEditing({ ...editing, deadline: e.target.value })} className="input" required />
               </div>
               <div>
-                <label className="label">Eligible Members / Audience</label>
+                <label className="label">Who is this payment for?</label>
                 <select value={editing.eligible} onChange={(e) => setEditing({ ...editing, eligible: e.target.value })} className="input">
                   <option value="All Members">All Members</option>
                   <option value="Soprano">Soprano Section</option>
                   <option value="Alto">Alto Section</option>
                   <option value="Tenor">Tenor Section</option>
                   <option value="Bass">Bass Section</option>
-                  <option value="Selected Members">Specific Selected Members</option>
-                  <option value="Public & Members">Public Users &amp; Members</option>
+                  <option value="Selected Members">Choose individual members</option>
+                  <option value="Public & Members">Members and visitors</option>
                 </select>
               </div>
               <div>
-                <label className="label">Form Visibility</label>
+                <label className="label">Who can see this form?</label>
                 <select value={editing.visibility || 'Members Only'} onChange={(e) => setEditing({ ...editing, visibility: e.target.value })} className="input">
-                  <option value="Members Only">Members Only (Portal)</option>
-                  <option value="Public">Public (Website + Portal)</option>
-                  <option value="Targeted Members">Targeted Members Only</option>
+                  <option value="Members Only">Signed-in members</option>
+                  <option value="Public">Everyone</option>
+                  <option value="Targeted Members">Selected members only</option>
                   <option value="Hidden">Hidden</option>
                 </select>
               </div>
@@ -282,9 +279,9 @@ export default function AdminPaymentForms() {
 
             {editing.eligible === 'Selected Members' && (
               <div className="rounded-xl border border-ink-200 p-3">
-                <p className="mb-2 text-xs font-semibold text-ink-700">Select Eligible Members ({(editing.selectedMembers || []).length} selected)</p>
+                <p className="mb-2 text-xs font-semibold text-ink-700">Choose members ({(editing.selectedMembers || []).length} selected)</p>
                 {members.length === 0 ? (
-                  <p className="text-xs text-ink-400">No members in directory yet.</p>
+                  <p className="text-xs text-ink-400">There are no members in the directory yet.</p>
                 ) : (
                   <div className="grid max-h-32 grid-cols-2 gap-1.5 overflow-y-auto text-xs sm:grid-cols-3">
                     {members.map((m) => (
@@ -311,10 +308,10 @@ export default function AdminPaymentForms() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="label">Payment Instructions</label>
-                <input value={editing.instructions || ''} onChange={(e) => setEditing({ ...editing, instructions: e.target.value })} className="input" placeholder="Instructions shown on payment checkout" />
+                <input value={editing.instructions || ''} onChange={(e) => setEditing({ ...editing, instructions: e.target.value })} className="input" placeholder="Tell the person paying what they need to do." />
               </div>
               <div>
-                <label className="label">Attachment Upload (Circular / Invoice / PDF)</label>
+                <label className="label">Attach a circular or invoice</label>
                 <input type="file" onChange={handleAttachment} className="input py-1.5 text-xs" />
                 {editing.attachmentName && (
                   <p className="mt-1 flex items-center gap-1 text-xs text-brand-700"><Paperclip size={12} /> {editing.attachmentName}</p>
@@ -323,46 +320,46 @@ export default function AdminPaymentForms() {
             </div>
 
             <div className="space-y-3 rounded-xl border border-ink-200 bg-ink-50 p-4 text-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Payment Rules &amp; Flexibility</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">How members can pay</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={Boolean(editing.compulsory)} onChange={(e) => setEditing({ ...editing, compulsory: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-                  Compulsory payment (uncheck for Optional)
+                  This payment is required
                 </label>
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={editing.oneTime !== false} onChange={(e) => setEditing({ ...editing, oneTime: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-                  One-time full payment supported
+                  Allow payment in full
                 </label>
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={Boolean(editing.partialAllowed)} onChange={(e) => setEditing({ ...editing, partialAllowed: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-                  Enable partial payments
+                  Allow part payments
                 </label>
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={Boolean(editing.installmentAllowed)} onChange={(e) => setEditing({ ...editing, installmentAllowed: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-                  Enable installment plan
+                  Allow payment by instalments
                 </label>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
                 {editing.partialAllowed && (
                   <div>
-                    <label className="label text-xs">Minimum Partial Amount</label>
+                    <label className="label text-xs">Smallest part payment</label>
                     <input type="number" min={1} value={editing.minPartial || 1} onChange={(e) => setEditing({ ...editing, minPartial: e.target.value })} className="input py-1.5 text-xs" />
                   </div>
                 )}
                 {editing.installmentAllowed && (
                   <div>
-                    <label className="label text-xs">Number of Installments</label>
+                    <label className="label text-xs">Number of instalments</label>
                     <input type="number" min={2} max={12} value={editing.installmentsCount || 2} onChange={(e) => setEditing({ ...editing, installmentsCount: e.target.value })} className="input py-1.5 text-xs" />
                   </div>
                 )}
                 <div>
-                  <label className="label text-xs">Recurring Schedule</label>
+                  <label className="label text-xs">How often is payment due?</label>
                   <select value={editing.recurring || 'None'} onChange={(e) => setEditing({ ...editing, recurring: e.target.value })} className="input py-1.5 text-xs">
-                    <option value="None">One-off (Not Recurring)</option>
-                    <option value="Monthly">Monthly Recurring</option>
-                    <option value="Quarterly">Quarterly Recurring</option>
-                    <option value="Annual">Annual Recurring</option>
+                    <option value="None">Once</option>
+                    <option value="Monthly">Every month</option>
+                    <option value="Quarterly">Every three months</option>
+                    <option value="Annual">Every year</option>
                   </select>
                 </div>
               </div>
@@ -385,9 +382,9 @@ export default function AdminPaymentForms() {
               <p><strong>Collected:</strong> {formatCurr(viewing.collected, viewing.currency)}</p>
             </div>
             <div>
-              <h4 className="mb-2 text-sm font-bold">Submitted Transactions</h4>
+              <h4 className="mb-2 text-sm font-bold">Payments received</h4>
               {payments.filter((p) => p.formId === viewing.id || p.form === viewing.title).length === 0 ? (
-                <p className="text-xs text-ink-400">No payments recorded for this form yet.</p>
+                <p className="text-xs text-ink-400">No payments recorded yet.</p>
               ) : (
                 <div className="space-y-2">
                   {payments

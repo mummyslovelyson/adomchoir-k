@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ShoppingBag, Plus, Edit, Trash2 } from 'lucide-react'
-import { getDB, setDB, uid, logAudit } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, useDatabaseStore } from '../../lib/db'
 import { formatMoney } from '../../lib/utils'
 import { useAuthStore, useNotificationStore, hasPermission } from '../../lib/authStore'
 import { PageHeader, DataTable, StatCard } from '../../components/ui/Table'
@@ -10,7 +10,7 @@ import Badge from '../../components/ui/Badge'
 export default function AdminMerchandise() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
 
@@ -37,7 +37,6 @@ export default function AdminMerchandise() {
     if (isNew) latestDB.products = [record, ...(latestDB.products || [])]
     else latestDB.products = (latestDB.products || []).map((p) => (p.id === record.id ? record : p))
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, isNew ? 'PRODUCT_CREATED' : 'PRODUCT_UPDATED', record.name, `Stock: ${record.stock}, Price: ${formatMoney(record.price)}`, 'Merchandise')
     setEditing(null)
     pushToast('Product saved.', 'success')
@@ -47,8 +46,7 @@ export default function AdminMerchandise() {
     if (!deleting) return
     const latestDB = getDB()
     latestDB.products = (latestDB.products || []).filter((p) => p.id !== deleting.id)
-    setDB(latestDB)
-    setDbState(latestDB)
+    setDB(latestDB, { products: [deleting.id] })
     setDeleting(null)
     pushToast('Product removed.', 'success')
   }
@@ -56,8 +54,8 @@ export default function AdminMerchandise() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Merchandise &amp; Inventory"
-        subtitle="Manage choir uniforms, apparel, pricing, variants and stock levels"
+        title="Shop stock"
+        subtitle="Check stock and update prices, sizes and colours."
         actions={
           canCreate && (
             <button
@@ -72,7 +70,7 @@ export default function AdminMerchandise() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard icon={ShoppingBag} label="Total Products" value={products.length} tone="brand" />
-        <StatCard icon={ShoppingBag} label="Total Units in Stock" value={products.reduce((s, p) => s + Number(p.stock || 0), 0)} tone="green" />
+        <StatCard icon={ShoppingBag} label="Items in stock" value={products.reduce((s, p) => s + Number(p.stock || 0), 0)} tone="green" />
         <StatCard icon={ShoppingBag} label="Out of Stock" value={products.filter((p) => Number(p.stock) === 0).length} tone="amber" />
       </div>
 
@@ -80,7 +78,7 @@ export default function AdminMerchandise() {
         columns={[
           { key: 'name', label: 'Product', sortable: true, render: (p) => <div><p className="font-semibold text-ink-900">{p.name}</p><p className="text-xs text-ink-400">{p.category}</p></div> },
           { key: 'price', label: 'Price', sortable: true, render: (p) => formatMoney(p.price) },
-          { key: 'stock', label: 'Inventory', sortable: true, render: (p) => <span className={p.stock <= 5 ? 'font-semibold text-red-600' : ''}>{p.stock} units</span> },
+          { key: 'stock', label: 'Inventory', sortable: true, render: (p) => <span className={p.stock <= 5 ? 'font-semibold text-brand-600' : ''}>{p.stock} units</span> },
           { key: 'sizes', label: 'Variants', render: (p) => <span className="text-xs">{[...(p.sizes || []), ...(p.colours || [])].join(', ') || 'Standard'}</span> },
           { key: 'status', label: 'Status', render: (p) => <Badge status={p.status} /> },
         ]}
@@ -96,13 +94,13 @@ export default function AdminMerchandise() {
               </button>
             )}
             {canDelete && (
-              <button onClick={() => setDeleting(p)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"><Trash2 size={15} /></button>
+              <button onClick={() => setDeleting(p)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50"><Trash2 size={15} /></button>
             )}
           </div>
         )}
       />
 
-      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing?.id ? 'Edit Product' : 'Add Merchandise Product'}>
+      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing?.id ? 'Edit Product' : 'Add a product'}>
         {editing && (
           <form onSubmit={saveProduct} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -135,11 +133,11 @@ export default function AdminMerchandise() {
                 <input type="number" min={0} value={editing.stock} onChange={(e) => setEditing({ ...editing, stock: e.target.value })} className="input" required />
               </div>
               <div>
-                <label className="label">Sizes (comma separated)</label>
+                <label className="label">Sizes, separated by commas</label>
                 <input value={editing.sizesText} onChange={(e) => setEditing({ ...editing, sizesText: e.target.value })} className="input" placeholder="S, M, L, XL" />
               </div>
               <div>
-                <label className="label">Colours (comma separated)</label>
+                <label className="label">Colours, separated by commas</label>
                 <input value={editing.coloursText} onChange={(e) => setEditing({ ...editing, coloursText: e.target.value })} className="input" placeholder="Navy, Burgundy" />
               </div>
             </div>

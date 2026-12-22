@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CalendarDays, Plus, Edit, Trash2, Star, Ticket, Users, Bell, Eye, EyeOff, CalendarClock, XCircle, Tag } from 'lucide-react'
-import { getDB, setDB, uid, logAudit, pushSystemNotification } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, pushSystemNotification, useDatabaseStore } from '../../lib/db'
 import { formatDate, formatTime, formatMoney } from '../../lib/utils'
 import { useAuthStore, useNotificationStore, hasPermission } from '../../lib/authStore'
 import { PageHeader, DataTable } from '../../components/ui/Table'
@@ -12,7 +12,7 @@ const TICKET_PRESETS = ['Regular', 'VIP', 'VVIP', 'Early Bird', 'Student', 'Grou
 export default function AdminEvents() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [attendeesEvent, setAttendeesEvent] = useState(null)
@@ -37,7 +37,7 @@ export default function AdminEvents() {
       'All Members',
     )
     logAudit(user, 'EVENT_REMINDER_SENT', evt.title, evt.date, 'Events')
-    pushToast(`Reminder dispatched for ${evt.title}.`, 'success')
+    pushToast(`Reminder sent for ${evt.title}.`, 'success')
   }
 
   const saveEvent = (e) => {
@@ -45,10 +45,13 @@ export default function AdminEvents() {
     const latestDB = getDB()
     const isNew = !editing.id
     const record = { ...editing, id: editing.id || uid('evt') }
+    const previous = latestDB.events?.find(event => event.id === record.id)
+    const removedTiers = Array.isArray(record.tickets)
+      ? (previous?.tickets || []).filter(t => !record.tickets.some(next => next.id === t.id)).map(t => t.id)
+      : []
     if (isNew) latestDB.events = [record, ...(latestDB.events || [])]
     else latestDB.events = (latestDB.events || []).map((ev) => (ev.id === record.id ? record : ev))
-    setDB(latestDB)
-    setDbState(latestDB)
+    setDB(latestDB, { ticketCategories: removedTiers })
     logAudit(user, isNew ? 'EVENT_CREATED' : 'EVENT_UPDATED', record.title, `Status: ${record.status}`, 'Events')
     setEditing(null)
     pushToast('Event saved.', 'success')
@@ -58,7 +61,6 @@ export default function AdminEvents() {
     const latestDB = getDB()
     latestDB.events = (latestDB.events || []).map((ev) => (ev.id === evt.id ? { ...ev, status } : ev))
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, `EVENT_${status.toUpperCase()}`, evt.title, '', 'Events')
     pushToast(`Event "${evt.title}" marked as ${status}.`, 'success')
   }
@@ -67,7 +69,6 @@ export default function AdminEvents() {
     const latestDB = getDB()
     latestDB.events = (latestDB.events || []).map((ev) => (ev.id === evt.id ? { ...ev, featured: !ev.featured } : ev))
     setDB(latestDB)
-    setDbState(latestDB)
     pushToast(evt.featured ? 'Removed from featured events.' : 'Event featured.', 'success')
   }
 
@@ -81,7 +82,6 @@ export default function AdminEvents() {
         : ev,
     )
     setDB(latestDB)
-    setDbState(latestDB)
     pushSystemNotification(
       `Event Rescheduled: ${rescheduling.title}`,
       `New schedule: ${formatDate(rescheduling.date)} at ${formatTime(rescheduling.time)} (${rescheduling.venue}).`,
@@ -90,7 +90,7 @@ export default function AdminEvents() {
     )
     logAudit(user, 'EVENT_RESCHEDULED', rescheduling.title, `New date: ${rescheduling.date} ${rescheduling.time}`, 'Events')
     setRescheduling(null)
-    pushToast('Event rescheduled and notification sent.', 'success')
+    pushToast('New date saved and members notified.', 'success')
   }
 
   const handleImageUpload = (field, e) => {
@@ -145,7 +145,6 @@ export default function AdminEvents() {
     if (!current.includes(clean)) {
       latestDB.eventCategories = [...current, clean]
       setDB(latestDB)
-      setDbState(latestDB)
     }
     setNewCategory('')
     pushToast(`Category "${clean}" added.`, 'success')
@@ -154,16 +153,14 @@ export default function AdminEvents() {
   const removeCategory = (cat) => {
     const latestDB = getDB()
     latestDB.eventCategories = (latestDB.eventCategories || categories).filter((c) => c !== cat)
-    setDB(latestDB)
-    setDbState(latestDB)
+    setDB(latestDB, { eventCategories: [cat] })
   }
 
   const removeEvent = () => {
     if (!deleting) return
     const latestDB = getDB()
     latestDB.events = (latestDB.events || []).filter((e) => e.id !== deleting.id)
-    setDB(latestDB)
-    setDbState(latestDB)
+    setDB(latestDB, { events: [deleting.id] })
     logAudit(user, 'EVENT_DELETED', deleting.title, '', 'Events')
     setDeleting(null)
     pushToast('Event deleted.', 'success')
@@ -172,8 +169,8 @@ export default function AdminEvents() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Events &amp; Programmes"
-        subtitle="Create, publish, reschedule and manage choir events, posters and ticket categories"
+        title="Events"
+        subtitle="Set dates, share a programme and choose which tickets to offer."
         actions={
           <>
             {canEdit && (
@@ -230,11 +227,11 @@ export default function AdminEvents() {
         data={dbState.events || []}
         actions={(e) => (
           <div className="inline-flex items-center gap-1">
-            <button onClick={() => setAttendeesEvent(e)} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Track Registrations"><Users size={15} /></button>
+            <button onClick={() => setAttendeesEvent(e)} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="See who has registered"><Users size={15} /></button>
             <button onClick={() => sendEventReminder(e)} className="rounded-lg p-1.5 text-brand-700 hover:bg-brand-50" title="Send Event Reminder"><Bell size={15} /></button>
             {canEdit && (
               <>
-                <button onClick={() => toggleFeatured(e)} className="rounded-lg p-1.5 text-accent-700 hover:bg-accent-50" title="Toggle Feature"><Star size={15} /></button>
+                <button onClick={() => toggleFeatured(e)} className="rounded-lg p-1.5 text-accent-700 hover:bg-accent-50" title="Show or hide in featured events"><Star size={15} /></button>
                 <button
                   onClick={() => quickStatus(e, e.status === 'Published' ? 'Draft' : 'Published')}
                   className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100"
@@ -244,17 +241,17 @@ export default function AdminEvents() {
                 </button>
                 <button onClick={() => setRescheduling({ ...e })} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Reschedule"><CalendarClock size={15} /></button>
                 {e.status !== 'Cancelled' && (
-                  <button onClick={() => quickStatus(e, 'Cancelled')} className="rounded-lg p-1.5 text-amber-600 hover:bg-amber-50" title="Cancel Event"><XCircle size={15} /></button>
+                  <button onClick={() => quickStatus(e, 'Cancelled')} className="rounded-lg p-1.5 text-accent-700 hover:bg-accent-50" title="Cancel Event"><XCircle size={15} /></button>
                 )}
                 <button onClick={() => setEditing({ ...e, tickets: [...(e.tickets || [])] })} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Edit"><Edit size={15} /></button>
               </>
             )}
-            {canDelete && <button onClick={() => setDeleting(e)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Delete"><Trash2 size={15} /></button>}
+            {canDelete && <button onClick={() => setDeleting(e)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Delete"><Trash2 size={15} /></button>}
           </div>
         )}
       />
 
-      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing?.id ? 'Edit Event & Ticket Categories' : 'Create Event'} size="xl">
+      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing?.id ? 'Edit event and tickets' : 'Create Event'} size="xl">
         {editing && (
           <form onSubmit={saveEvent} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -295,7 +292,7 @@ export default function AdminEvents() {
                 <input value={editing.venue} onChange={(e) => setEditing({ ...editing, venue: e.target.value })} className="input" placeholder="Hall or church name" required />
               </div>
               <div>
-                <label className="label">Location / City</label>
+                <label className="label">Town or city</label>
                 <input value={editing.location || ''} onChange={(e) => setEditing({ ...editing, location: e.target.value })} className="input" placeholder="e.g. Kumasi, Ashanti Region" />
               </div>
               <div>
@@ -315,11 +312,11 @@ export default function AdminEvents() {
                 <input type="date" value={editing.registrationDeadline || ''} onChange={(e) => setEditing({ ...editing, registrationDeadline: e.target.value })} className="input" />
               </div>
               <div>
-                <label className="label">Event Poster Upload</label>
+                <label className="label">Event poster</label>
                 <input type="file" accept="image/*" onChange={(e) => handleImageUpload('posterImage', e)} className="input py-1.5 text-xs" />
               </div>
               <div>
-                <label className="label">Cover Photograph Upload</label>
+                <label className="label">Cover photo</label>
                 <input type="file" accept="image/*" onChange={(e) => handleImageUpload('coverImage', e)} className="input py-1.5 text-xs" />
               </div>
             </div>
@@ -331,17 +328,17 @@ export default function AdminEvents() {
 
             <div>
               <label className="label">Event Programme</label>
-              <textarea rows={2} value={editing.programme || ''} onChange={(e) => setEditing({ ...editing, programme: e.target.value })} className="input" placeholder="Schedule line by line..." />
+              <textarea rows={2} value={editing.programme || ''} onChange={(e) => setEditing({ ...editing, programme: e.target.value })} className="input" placeholder="Enter each part of the programme on a new line." />
             </div>
 
             <div className="flex flex-wrap gap-6 text-sm">
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={editing.ticketingEnabled !== false} onChange={(e) => setEditing({ ...editing, ticketingEnabled: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-                Enable Online Ticketing / Registration
+                Let people register or buy tickets online
               </label>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={Boolean(editing.featured)} onChange={(e) => setEditing({ ...editing, featured: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-                Feature Event
+                Feature this event
               </label>
             </div>
 
@@ -363,7 +360,7 @@ export default function AdminEvents() {
                       <div className="grid gap-2 sm:grid-cols-5">
                         <input value={t.name} onChange={(e) => updateTier(idx, 'name', e.target.value)} className="input py-1.5 text-xs sm:col-span-2" placeholder="Ticket name" required />
                         <input type="number" min={0} value={t.price} onChange={(e) => updateTier(idx, 'price', e.target.value)} className="input py-1.5 text-xs" placeholder="Price (GHS)" required />
-                        <input type="number" min={1} value={t.qty} onChange={(e) => updateTier(idx, 'qty', e.target.value)} className="input py-1.5 text-xs" placeholder="Qty available" required />
+                        <input type="number" min={1} value={t.qty} onChange={(e) => updateTier(idx, 'qty', e.target.value)} className="input py-1.5 text-xs" placeholder="Tickets available" required />
                         <input type="number" min={1} value={t.limit || 5} onChange={(e) => updateTier(idx, 'limit', e.target.value)} className="input py-1.5 text-xs" placeholder="Purchase limit" />
                       </div>
                       <div className="grid gap-2 sm:grid-cols-4">
@@ -374,10 +371,10 @@ export default function AdminEvents() {
                           <option value="Members Only">Members Only</option>
                           <option value="Hidden">Hidden</option>
                         </select>
-                        <button type="button" onClick={() => removeTier(idx)} className="btn-ghost btn-sm text-red-600">Remove Tier</button>
+                        <button type="button" onClick={() => removeTier(idx)} className="btn-ghost btn-sm text-brand-600">Remove ticket type</button>
                       </div>
                       <div className="grid gap-2 sm:grid-cols-2">
-                        <input value={t.description || ''} onChange={(e) => updateTier(idx, 'description', e.target.value)} className="input py-1.5 text-xs" placeholder="Category description / perks" />
+                        <input value={t.description || ''} onChange={(e) => updateTier(idx, 'description', e.target.value)} className="input py-1.5 text-xs" placeholder="What’s included with this ticket?" />
                         <input value={t.refundPolicy || ''} onChange={(e) => updateTier(idx, 'refundPolicy', e.target.value)} className="input py-1.5 text-xs" placeholder="Refund policy" />
                       </div>
                     </div>
@@ -416,12 +413,12 @@ export default function AdminEvents() {
               <label className="label">Location</label>
               <input value={rescheduling.location || ''} onChange={(e) => setRescheduling({ ...rescheduling, location: e.target.value })} className="input" />
             </div>
-            <button type="submit" className="btn-primary w-full">Confirm Reschedule &amp; Notify</button>
+            <button type="submit" className="btn-primary w-full">Save new date and notify members</button>
           </form>
         )}
       </Modal>
 
-      <Modal open={catOpen} onClose={() => setCatOpen(false)} title="Configure Event Categories" size="sm">
+      <Modal open={catOpen} onClose={() => setCatOpen(false)} title="Event categories" size="sm">
         <div className="space-y-4">
           <form onSubmit={addCategory} className="flex gap-2">
             <input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} className="input flex-1 text-sm" placeholder="New category name" required />
@@ -431,7 +428,7 @@ export default function AdminEvents() {
             {categories.map((cat) => (
               <div key={cat} className="flex items-center justify-between rounded-lg bg-ink-50 px-3 py-2 text-sm">
                 <span>{cat}</span>
-                <button onClick={() => removeCategory(cat)} className="text-xs text-red-600 hover:underline">Remove</button>
+                <button onClick={() => removeCategory(cat)} className="text-xs text-brand-600 hover:underline">Remove</button>
               </div>
             ))}
           </div>
@@ -442,7 +439,7 @@ export default function AdminEvents() {
         {attendeesEvent && (
           <div className="space-y-3">
             {(dbState.tickets || []).filter((t) => t.event === attendeesEvent.title || t.eventId === attendeesEvent.id).length === 0 ? (
-              <p className="py-6 text-center text-sm text-ink-500">No ticket registrations for this event yet.</p>
+              <p className="py-6 text-center text-sm text-ink-500">No one has registered yet.</p>
             ) : (
               (dbState.tickets || [])
                 .filter((t) => t.event === attendeesEvent.title || t.eventId === attendeesEvent.id)

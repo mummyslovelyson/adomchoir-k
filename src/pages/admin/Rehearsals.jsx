@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CalendarClock, Plus, Edit, Trash2, Bell, MapPin } from 'lucide-react'
-import { getDB, setDB, uid, logAudit, pushSystemNotification } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, pushSystemNotification, useDatabaseStore } from '../../lib/db'
 import { formatDate, formatTime } from '../../lib/utils'
 import { useAuthStore, useNotificationStore, hasPermission } from '../../lib/authStore'
 import { PageHeader, Tabs } from '../../components/ui/Table'
@@ -12,7 +12,7 @@ const CATEGORIES = ['Regular', 'Sectional', 'Concert Prep', 'Dress Rehearsal', '
 export default function AdminRehearsals() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [view, setView] = useState('list')
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
@@ -35,6 +35,7 @@ export default function AdminRehearsals() {
     const record = {
       id: editing.id || uid('reh'),
       title: editing.title,
+      status: editing.status || 'Scheduled',
       date: editing.date,
       start: editing.start,
       end: editing.end,
@@ -52,7 +53,6 @@ export default function AdminRehearsals() {
       latestDB.rehearsals = (latestDB.rehearsals || []).map((r) => (r.id === record.id ? record : r))
     }
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, isNew ? 'REHEARSAL_CREATED' : 'REHEARSAL_UPDATED', record.title, `${record.date} at ${record.venue}`, 'Programme')
     setEditing(null)
     pushToast('Rehearsal saved.', 'success')
@@ -73,8 +73,7 @@ export default function AdminRehearsals() {
     if (!deleting) return
     const latestDB = getDB()
     latestDB.rehearsals = (latestDB.rehearsals || []).filter((r) => r.id !== deleting.id)
-    setDB(latestDB)
-    setDbState(latestDB)
+    setDB(latestDB, { rehearsals: [deleting.id] })
     logAudit(user, 'REHEARSAL_CANCELLED', deleting.title, deleting.date, 'Programme')
     setDeleting(null)
     pushToast('Rehearsal cancelled.', 'success')
@@ -85,8 +84,8 @@ export default function AdminRehearsals() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Rehearsal Management"
-        subtitle="Schedule rehearsals, assign voice sections & repertoire, and dispatch reminders"
+        title="Rehearsals"
+        subtitle="Choose the music, invite the sections you need and send a reminder."
         actions={
           canCreate && (
             <button
@@ -103,8 +102,8 @@ export default function AdminRehearsals() {
         active={view}
         onChange={setView}
         tabs={[
-          { id: 'list', label: 'Schedule List' },
-          { id: 'calendar', label: 'Choir Calendar View' },
+          { id: 'list', label: 'List' },
+          { id: 'calendar', label: 'Calendar' },
         ]}
       />
 
@@ -130,7 +129,7 @@ export default function AdminRehearsals() {
                       </button>
                     )}
                     {canDelete && (
-                      <button onClick={() => setDeleting(r)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Cancel"><Trash2 size={15} /></button>
+                      <button onClick={() => setDeleting(r)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Cancel"><Trash2 size={15} /></button>
                     )}
                   </div>
                 </div>
@@ -148,7 +147,7 @@ export default function AdminRehearsals() {
 
       {view === 'calendar' && (
         <div className="card p-5">
-          <h3 className="mb-4 font-bold text-ink-900">Unified Choir Programme Calendar (Rehearsals, Events &amp; Bookings)</h3>
+          <h3 className="mb-4 font-bold text-ink-900">Choir calendar</h3>
           <div className="space-y-2.5">
             {[
               ...rehearsals.map((r) => ({ id: r.id, date: r.date, title: r.title, type: 'Rehearsal', sub: `${formatTime(r.start)} · ${r.venue}` })),
@@ -203,23 +202,23 @@ export default function AdminRehearsals() {
                 <input value={editing.venue} onChange={(e) => setEditing({ ...editing, venue: e.target.value })} className="input" required />
               </div>
               <div>
-                <label className="label">Assigned Voice Sections (comma separated)</label>
+                <label className="label">Voice sections, separated by commas</label>
                 <input value={editing.sectionsText} onChange={(e) => setEditing({ ...editing, sectionsText: e.target.value })} className="input" placeholder="All, or Tenor, Bass" />
               </div>
               <div>
-                <label className="label">Assigned Songs (comma separated)</label>
+                <label className="label">Songs to practise, separated by commas</label>
                 <input value={editing.songsText} onChange={(e) => setEditing({ ...editing, songsText: e.target.value })} className="input" placeholder="Hallelujah Chorus, Agyenkwa Hene" />
               </div>
             </div>
             <div>
-              <label className="label">Required Materials</label>
+              <label className="label">What to bring</label>
               <input value={editing.materials || ''} onChange={(e) => setEditing({ ...editing, materials: e.target.value })} className="input" placeholder="Scores, folder, water..." />
             </div>
             <div>
-              <label className="label">Additional Instructions</label>
+              <label className="label">Notes for singers</label>
               <textarea rows={2} value={editing.notes || ''} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} className="input" />
             </div>
-            <button type="submit" className="btn-primary w-full">Save Rehearsal</button>
+            <button type="submit" className="btn-primary w-full">{editing.id ? 'Save changes' : 'Publish and notify members'}</button>
           </form>
         )}
       </Modal>
@@ -229,7 +228,7 @@ export default function AdminRehearsals() {
         onClose={() => setDeleting(null)}
         onConfirm={removeRehearsal}
         title="Cancel Rehearsal"
-        message={`Are you sure you want to cancel "${deleting?.title}"?`}
+        message={`Cancel the rehearsal "${deleting?.title}"?`}
         confirmLabel="Cancel Rehearsal"
       />
     </div>

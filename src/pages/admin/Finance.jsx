@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Wallet, Plus, CheckCircle2, RotateCcw, Printer, Download, Bell, ShieldCheck } from 'lucide-react'
-import { getDB, setDB, uid, logAudit, pushSystemNotification } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, pushSystemNotification, useDatabaseStore } from '../../lib/db'
 import { formatDate, formatMoney, exportToCSV, openPrintableReport } from '../../lib/utils'
 import { useAuthStore, useNotificationStore, hasPermission } from '../../lib/authStore'
 import { PageHeader, StatCard, DataTable, SearchInput, Tabs } from '../../components/ui/Table'
@@ -13,7 +13,7 @@ const formatCurr = (amount, currency = 'GHS') =>
 export default function AdminFinance() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [tab, setTab] = useState('ledger')
   const [search, setSearch] = useState('')
   const [manualOpen, setManualOpen] = useState(false)
@@ -45,7 +45,7 @@ export default function AdminFinance() {
     const latestDB = getDB()
     const ref = manual.ref.trim() || `ACH-MAN-${Math.floor(100000 + Math.random() * 900000)}`
     if ((latestDB.payments || []).some((p) => p.ref === ref)) {
-      pushToast('Duplicate payment reference detected.', 'error')
+      pushToast('This payment reference is already in use.', 'error')
       return
     }
     const formObj = (latestDB.paymentForms || []).find((f) => f.title === manual.form)
@@ -83,7 +83,6 @@ export default function AdminFinance() {
     }
     latestDB.receipts = [rct, ...(latestDB.receipts || [])]
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, 'MANUAL_PAYMENT_RECORDED', `${ref} (${manual.member})`, `${formatCurr(entry.amount, entry.currency)} via ${manual.method}`, 'Finance')
     setManualOpen(false)
     pushToast(`Recorded manual payment ${ref} & issued receipt ${rct.receiptNo}.`, 'success')
@@ -116,7 +115,6 @@ export default function AdminFinance() {
     }
     latestDB.receipts = [rct, ...(latestDB.receipts || [])]
     setDB(latestDB)
-    setDbState(latestDB)
     pushSystemNotification(`Payment Verified: ${p.form}`, `Receipt ${rct.receiptNo} issued for ${formatCurr(p.amount, p.currency)}.`, 'payment', 'All Members')
     logAudit(user, 'PAYMENT_VERIFIED', p.ref, `Confirmed ${formatCurr(p.amount, p.currency)} from ${p.member}`, 'Finance')
     pushToast(`Payment ${p.ref} verified and receipt ${rct.receiptNo} issued.`, 'success')
@@ -146,14 +144,13 @@ export default function AdminFinance() {
       targetForm.collected = Math.max(0, Number(targetForm.collected || 0) - Number(p.amount || 0))
     }
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, 'PAYMENT_REVERSED', p.ref, `Created auditable reversal entry ${revRef}`, 'Finance')
-    pushToast(`Auditable reversal entry ${revRef} created.`, 'info')
+    pushToast(`Reversal recorded. Reference ${revRef}.`, 'info')
   }
 
   const printStatement = () => {
     openPrintableReport(
-      'Income & Balance Statement',
+      'Income and balance',
       `<table>
         <tr><th>Revenue Stream</th><th>Amount</th></tr>
         <tr><td>Member Dues &amp; Payment Forms</td><td>${formatMoney(duesIncome)}</td></tr>
@@ -171,14 +168,14 @@ export default function AdminFinance() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Financial Management &amp; Online Payments"
-        subtitle="Verify Paystack &amp; manual transactions, prevent duplicates, issue receipts and reconcile choir accounts"
+        title="Accounts and payments"
+        subtitle="Match payments to receipts and check the choir’s account balances."
         actions={
           <>
             <button onClick={() => exportToCSV('adom-payments.csv', filtered)} className="btn-secondary btn-sm"><Download size={15} /> CSV</button>
             <button onClick={printStatement} className="btn-secondary btn-sm"><Printer size={15} /> Statement</button>
             {canEdit && (
-              <button onClick={() => setManualOpen(true)} className="btn-primary btn-sm"><Plus size={15} /> Record Cash / Bank</button>
+              <button onClick={() => setManualOpen(true)} className="btn-primary btn-sm"><Plus size={15} /> Record a payment</button>
             )}
           </>
         }
@@ -188,17 +185,17 @@ export default function AdminFinance() {
         <StatCard icon={Wallet} label="Total Income" value={formatMoney(totalIncome)} sub={`Dues/Forms: ${formatMoney(duesIncome)}`} tone="green" />
         <StatCard icon={Wallet} label="Approved Expenses" value={formatMoney(totalExpenses)} tone="red" />
         <StatCard icon={Wallet} label="Net Balance" value={formatMoney(netBalance)} tone="brand" />
-        <StatCard icon={ShieldCheck} label="Pending Verifications" value={pending.length} sub={`${webhooks.length} verified webhooks`} tone="amber" />
+        <StatCard icon={ShieldCheck} label="Payments to check" value={pending.length} sub={`${webhooks.length} payment notifications`} tone="amber" />
       </div>
 
       <Tabs
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: 'ledger', label: `Transactions Ledger (${payments.length})` },
-          { id: 'pending', label: `Pending Verification (${pending.length})` },
+          { id: 'ledger', label: `Payments (${payments.length})` },
+          { id: 'pending', label: `To check (${pending.length})` },
           { id: 'receipts', label: `Receipts (${receipts.length})` },
-          { id: 'webhooks', label: `Gateway Webhooks (${webhooks.length})` },
+          { id: 'webhooks', label: `Payment notifications (${webhooks.length})` },
           { id: 'outstanding', label: 'Outstanding Dues' },
           { id: 'accounts', label: `Accounts (${(dbState.financialAccounts || []).length})` },
         ]}
@@ -207,7 +204,7 @@ export default function AdminFinance() {
       {tab === 'ledger' && (
         <>
           <div className="max-w-sm">
-            <SearchInput value={search} onChange={setSearch} placeholder="Search reference, member or form..." />
+            <SearchInput value={search} onChange={setSearch} placeholder="Search by reference, name or payment form…" />
           </div>
 
           <DataTable
@@ -215,7 +212,7 @@ export default function AdminFinance() {
               { key: 'ref', label: 'Reference', sortable: true, render: (p) => <span className="font-mono text-xs font-semibold">{p.ref}</span> },
               { key: 'member', label: 'Payer', sortable: true },
               { key: 'form', label: 'Payment Form', sortable: true },
-              { key: 'amount', label: 'Amount', sortable: true, render: (p) => <span className={p.amount < 0 ? 'font-semibold text-red-600' : 'font-semibold'}>{formatCurr(p.amount, p.currency)}</span> },
+              { key: 'amount', label: 'Amount', sortable: true, render: (p) => <span className={p.amount < 0 ? 'font-semibold text-brand-600' : 'font-semibold'}>{formatCurr(p.amount, p.currency)}</span> },
               { key: 'channel', label: 'Channel', render: (p) => p.channel || p.method },
               { key: 'date', label: 'Date', sortable: true, render: (p) => formatDate(p.date) },
               { key: 'status', label: 'Status', render: (p) => <Badge status={p.status} /> },
@@ -225,10 +222,10 @@ export default function AdminFinance() {
               canEdit ? (
                 <div className="inline-flex gap-1">
                   {p.status === 'Pending' && (
-                    <button onClick={() => verifyPayment(p)} className="btn-ghost btn-sm text-emerald-700" title="Verify"><CheckCircle2 size={14} /> Verify</button>
+                    <button onClick={() => verifyPayment(p)} className="btn-ghost btn-sm text-accent-700" title="Verify"><CheckCircle2 size={14} /> Verify</button>
                   )}
                   {p.status === 'Verified' && p.amount > 0 && (
-                    <button onClick={() => reversePayment(p)} className="btn-ghost btn-sm text-ink-500" title="Auditable Reversal"><RotateCcw size={14} /></button>
+                    <button onClick={() => reversePayment(p)} className="btn-ghost btn-sm text-ink-500" title="Record a reversal"><RotateCcw size={14} /></button>
                   )}
                 </div>
               ) : null
@@ -251,11 +248,11 @@ export default function AdminFinance() {
           actions={(p) =>
             canEdit ? (
               <button onClick={() => verifyPayment(p)} className="btn-primary btn-sm">
-                <CheckCircle2 size={14} /> Verify &amp; Issue Receipt
+                <CheckCircle2 size={14} /> Confirm payment and issue receipt
               </button>
             ) : null
           }
-          emptyMessage="No pending payments awaiting verification."
+          emptyMessage="All payments have been checked."
         />
       )}
 
@@ -272,7 +269,7 @@ export default function AdminFinance() {
           data={receipts}
           actions={(r) => (
             <button
-              onClick={() => openPrintableReport(`Official Receipt | ${r.receiptNo}`, `<p><strong>Receipt:</strong> ${r.receiptNo}</p><p><strong>Ref:</strong> ${r.ref}</p><p><strong>Payer:</strong> ${r.member}</p><p><strong>For:</strong> ${r.form}</p><p><strong>Amount:</strong> ${formatCurr(r.amount, r.currency)}</p><p><strong>Channel:</strong> ${r.method}</p><p><strong>Date:</strong> ${formatDate(r.date)}</p>`)}
+              onClick={() => openPrintableReport(`Official Receipt ${r.receiptNo}`, `<p><strong>Receipt:</strong> ${r.receiptNo}</p><p><strong>Ref:</strong> ${r.ref}</p><p><strong>Payer:</strong> ${r.member}</p><p><strong>For:</strong> ${r.form}</p><p><strong>Amount:</strong> ${formatCurr(r.amount, r.currency)}</p><p><strong>Channel:</strong> ${r.method}</p><p><strong>Date:</strong> ${formatDate(r.date)}</p>`)}
               className="btn-ghost btn-sm text-brand-700"
             >
               <Printer size={14} /> Print
@@ -290,10 +287,10 @@ export default function AdminFinance() {
             { key: 'event', label: 'Event', render: (w) => <Badge variant="info">{w.event}</Badge> },
             { key: 'ref', label: 'Reference', render: (w) => <span className="font-mono text-xs">{w.ref}</span> },
             { key: 'amount', label: 'Amount', render: (w) => formatCurr(w.amount, w.currency) },
-            { key: 'signatureValid', label: 'Signed Webhook', render: (w) => <Badge status={w.signatureValid ? 'Verified' : 'Failed'}>{w.signatureValid ? 'Signature Valid' : 'Invalid'}</Badge> },
+            { key: 'signatureValid', label: 'Signature check', render: (w) => <Badge status={w.signatureValid ? 'Verified' : 'Failed'}>{w.signatureValid ? 'Valid' : 'Invalid'}</Badge> },
           ]}
           data={webhooks}
-          emptyMessage="No gateway webhook events recorded yet."
+          emptyMessage="No payment notifications received yet."
         />
       )}
 
@@ -311,7 +308,7 @@ export default function AdminFinance() {
                   <div>
                     <h3 className="font-bold text-ink-900">{form.title}</h3>
                     <p className="text-xs text-ink-500">
-                      Amount: {formatCurr(form.amount, form.currency)} &middot; Due: {formatDate(form.deadline)} &middot; {owing.length} active member(s) pending
+                      Amount: {formatCurr(form.amount, form.currency)} &middot; Due: {formatDate(form.deadline)} &middot; {owing.length} {owing.length === 1 ? 'member has' : 'members have'} yet to pay
                     </p>
                   </div>
                   {owing.length > 0 && (
@@ -329,7 +326,7 @@ export default function AdminFinance() {
                 {owing.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {owing.map((m) => (
-                      <span key={m.id} className="badge bg-amber-100 text-amber-800">{m.name} ({m.voice})</span>
+                      <span key={m.id} className="badge bg-accent-100 text-accent-800">{m.name} ({m.voice})</span>
                     ))}
                   </div>
                 )}
@@ -354,10 +351,10 @@ export default function AdminFinance() {
         </div>
       )}
 
-      <Modal open={manualOpen} onClose={() => setManualOpen(false)} title="Record Cash or Bank Transfer Payment" size="sm">
+      <Modal open={manualOpen} onClose={() => setManualOpen(false)} title="Record a payment" size="sm">
         <form onSubmit={recordManual} className="space-y-4">
           <div>
-            <label className="label">Member / Payer Name</label>
+            <label className="label">Who paid?</label>
             <input value={manual.member} onChange={(e) => setManual({ ...manual, member: e.target.value })} className="input" placeholder="Member name" required />
           </div>
           <div>
@@ -392,10 +389,10 @@ export default function AdminFinance() {
             </select>
           </div>
           <div>
-            <label className="label">Bank / Receipt Reference (Optional)</label>
-            <input value={manual.ref} onChange={(e) => setManual({ ...manual, ref: e.target.value })} className="input" placeholder="Auto-generated if blank" />
+            <label className="label">Bank reference or receipt number (optional)</label>
+            <input value={manual.ref} onChange={(e) => setManual({ ...manual, ref: e.target.value })} className="input" placeholder="Leave blank to generate a reference" />
           </div>
-          <button type="submit" className="btn-primary w-full">Record Verified Payment &amp; Issue Receipt</button>
+          <button type="submit" className="btn-primary w-full">Record payment and issue receipt</button>
         </form>
       </Modal>
     </div>

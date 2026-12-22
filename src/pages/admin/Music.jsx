@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Music as MusicIcon, Plus, Edit, Trash2, Lock, Globe } from 'lucide-react'
-import { getDB, setDB, uid, logAudit } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, useDatabaseStore } from '../../lib/db'
 import { useAuthStore, useNotificationStore, hasPermission } from '../../lib/authStore'
 import { PageHeader, DataTable, Tabs } from '../../components/ui/Table'
 import { Modal, ConfirmDialog } from '../../components/ui/Feedback'
@@ -8,7 +8,7 @@ import { Modal, ConfirmDialog } from '../../components/ui/Feedback'
 export default function AdminMusic() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [tab, setTab] = useState('songs')
   const [editingSong, setEditingSong] = useState(null)
   const [editingAlbum, setEditingAlbum] = useState(null)
@@ -44,18 +44,16 @@ export default function AdminMusic() {
       latestDB.songs = (latestDB.songs || []).map((s) => (s.id === record.id ? record : s))
     }
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, isNew ? 'SONG_ADDED' : 'SONG_UPDATED', record.title, `Visibility: ${record.public ? 'Public' : 'Members Only'}`, 'Music')
     setEditingSong(null)
-    pushToast('Song saved to Music Library.', 'success')
+    pushToast('Song saved.', 'success')
   }
 
   const removeSong = () => {
     if (!deletingSong) return
     const latestDB = getDB()
     latestDB.songs = (latestDB.songs || []).filter((s) => s.id !== deletingSong.id)
-    setDB(latestDB)
-    setDbState(latestDB)
+    setDB(latestDB, { songs: [deletingSong.id] })
     logAudit(user, 'SONG_DELETED', deletingSong.title, '', 'Music')
     setDeletingSong(null)
     pushToast('Song removed.', 'success')
@@ -69,7 +67,6 @@ export default function AdminMusic() {
     if (isNew) latestDB.albums = [record, ...(latestDB.albums || [])]
     else latestDB.albums = (latestDB.albums || []).map((a) => (a.id === record.id ? record : a))
     setDB(latestDB)
-    setDbState(latestDB)
     setEditingAlbum(null)
     pushToast('Album saved.', 'success')
   }
@@ -77,8 +74,8 @@ export default function AdminMusic() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Music Library &amp; Repertoire"
-        subtitle="Manage songs, lyrics, sheet music, practice tracks and visibility permissions"
+        title="Music library"
+        subtitle="Add sheet music and recordings, then choose who can see them."
         actions={
           canCreate && (
             <>
@@ -109,7 +106,7 @@ export default function AdminMusic() {
               key: 'public',
               label: 'Visibility',
               render: (s) => (
-                <span className={`badge ${s.public ? 'bg-emerald-100 text-emerald-800' : 'bg-ink-100 text-ink-700'}`}>
+                <span className={`badge ${s.public ? 'bg-accent-100 text-accent-800' : 'bg-ink-100 text-ink-700'}`}>
                   {s.public ? <Globe size={11} /> : <Lock size={11} />}
                   {s.public ? 'Public' : 'Members Only'}
                 </span>
@@ -128,7 +125,7 @@ export default function AdminMusic() {
                 </button>
               )}
               {canDelete && (
-                <button onClick={() => setDeletingSong(s)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50">
+                <button onClick={() => setDeletingSong(s)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50">
                   <Trash2 size={15} />
                 </button>
               )}
@@ -153,7 +150,7 @@ export default function AdminMusic() {
         </div>
       )}
 
-      <Modal open={Boolean(editingSong)} onClose={() => setEditingSong(null)} title={editingSong?.id ? 'Edit Song' : 'Upload / Add Song'} size="lg">
+      <Modal open={Boolean(editingSong)} onClose={() => setEditingSong(null)} title={editingSong?.id ? 'Edit Song' : 'Add a song'} size="lg">
         {editingSong && (
           <form onSubmit={saveSong} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -184,11 +181,11 @@ export default function AdminMusic() {
                 <input value={editingSong.voice} onChange={(e) => setEditingSong({ ...editingSong, voice: e.target.value })} className="input" placeholder="SATB" />
               </div>
               <div>
-                <label className="label">Assigned Voice Sections</label>
+                <label className="label">Who should practise this?</label>
                 <input value={editingSong.assignedToText} onChange={(e) => setEditingSong({ ...editingSong, assignedToText: e.target.value })} className="input" placeholder="All, Soprano, Alto..." />
               </div>
               <div>
-                <label className="label">Assigned Event (Optional)</label>
+                <label className="label">Event (optional)</label>
                 <input value={editingSong.assignedEvent || ''} onChange={(e) => setEditingSong({ ...editingSong, assignedEvent: e.target.value })} className="input" />
               </div>
               <div>
@@ -199,7 +196,7 @@ export default function AdminMusic() {
                 </select>
               </div>
               <div>
-                <label className="label">Sheet Music URL / Reference</label>
+                <label className="label">Sheet music link or file name</label>
                 <input
                   value={editingSong.sheetUrl || editingSong.sheetMusic || ''}
                   onChange={(e) => setEditingSong({ ...editingSong, sheetUrl: e.target.value, sheetMusic: e.target.value })}
@@ -208,7 +205,7 @@ export default function AdminMusic() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="label">Audio / Practice Track URL (Optional)</label>
+                <label className="label">Link to a practice recording (optional)</label>
                 <input
                   value={editingSong.audioUrl || ''}
                   onChange={(e) => setEditingSong({ ...editingSong, audioUrl: e.target.value })}
@@ -222,7 +219,7 @@ export default function AdminMusic() {
               <input value={editingSong.description || ''} onChange={(e) => setEditingSong({ ...editingSong, description: e.target.value })} className="input" />
             </div>
             <div>
-              <label className="label">Available Practice Tracks</label>
+              <label className="label">Practice recordings</label>
               <div className="flex flex-wrap gap-3">
                 {['Full', 'Soprano', 'Alto', 'Tenor', 'Bass'].map((part) => (
                   <label key={part} className="flex items-center gap-1.5 rounded-lg bg-ink-50 px-3 py-1.5 text-xs font-medium">
@@ -251,7 +248,7 @@ export default function AdminMusic() {
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={Boolean(editingSong.public)} onChange={(e) => setEditingSong({ ...editingSong, public: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-              Make available on public website (uncheck for Members-Only practice resources)
+              Share on the public website. Leave unticked for members only.
             </label>
             <button type="submit" className="btn-primary w-full"><MusicIcon size={15} /> Save Song</button>
           </form>

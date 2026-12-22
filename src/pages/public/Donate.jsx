@@ -1,16 +1,16 @@
+import CheckoutButton from '../../components/ui/CheckoutButton'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { HeartHandshake, CheckCircle2, Printer, ShieldCheck } from 'lucide-react'
-import { getDB, setDB } from '../../lib/db'
 import { publicApi, getApiError } from '../../lib/api'
 import { formatMoney, openPrintableReport } from '../../lib/utils'
 import { donateImage } from '../../lib/images'
 import { useNotificationStore } from '../../lib/authStore'
 
 const campaigns = [
-  { id: 'General Support', title: 'General Choir Support', desc: 'Supports weekly choir operations, music sheets and administration.' },
-  { id: 'Equipment & Uniforms', title: 'Equipment & Uniforms', desc: 'Supports choir robes, uniforms and musical instruments.' },
-  { id: 'Programmes & Outreach', title: 'Programmes & Outreach', desc: 'Supports concerts, church ministrations and community outreach.' },
+  { id: 'General Support', title: 'General Choir Support', desc: 'Helps cover sheet music and weekly rehearsal costs.' },
+  { id: 'Equipment & Uniforms', title: 'Equipment & Uniforms', desc: 'Helps us buy robes, uniforms and instruments.' },
+  { id: 'Programmes & Outreach', title: 'Programmes & Outreach', desc: 'Helps us sing at concerts, churches and community gatherings.' },
 ]
 
 const presets = [50, 100, 250, 500, 1000]
@@ -46,6 +46,11 @@ export default function Donate() {
         method,
         message,
       })
+      if (saved?.authorizationUrl) {
+        window.location.assign(saved.authorizationUrl)
+        return
+      }
+      if (method !== 'Bank Transfer') throw new Error('Checkout unavailable')
       const entry = {
         id: saved?.id,
         ref: saved?.reference || saved?.ref,
@@ -58,26 +63,23 @@ export default function Donate() {
         anonymous,
         message,
       }
-      const db = getDB()
-      db.donations = [entry, ...(db.donations || [])]
-      setDB(db)
       setReceipt(entry)
       pushToast('Thank you for your generous support!', 'success')
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to record donation. Please try again later.'), 'error')
+      pushToast(getApiError(err, 'We could not confirm your gift. If you paid, please contact us with your reference.'), 'error')
     }
   }
 
   const printReceipt = () => {
     if (!receipt) return
     openPrintableReport(
-      `Donation Receipt | ${receipt.ref}`,
+      `Bank transfer request ${receipt.ref}`,
       `<p><strong>Donor:</strong> ${receipt.donor}</p>
        <p><strong>Campaign:</strong> ${receipt.campaign}</p>
        <p><strong>Amount:</strong> ${formatMoney(receipt.amount)}</p>
        <p><strong>Channel:</strong> ${receipt.method}</p>
        <p><strong>Date:</strong> ${receipt.date}</p>
-       <p style="margin-top:16px;">Thank you for supporting Adom Choir&apos;s ministry and music education outreach.</p>`,
+       <p style="margin-top:16px;">Please keep this reference. This request is not proof of payment.</p>`,
     )
   }
 
@@ -93,7 +95,7 @@ export default function Donate() {
             Support Adom Choir Kumasi
           </motion.h1>
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="mt-3 max-w-2xl text-ink-200">
-            Select a support fund and complete your contribution below.
+            Choose how you’d like us to use your gift.
           </motion.p>
         </div>
       </section>
@@ -104,13 +106,13 @@ export default function Donate() {
             <div className="card p-6 sm:p-8">
               {receipt ? (
                 <div className="py-6 text-center">
-                  <CheckCircle2 size={48} className="mx-auto text-emerald-600" />
-                  <h2 className="mt-4 text-2xl font-bold">Thank You for Your Gift!</h2>
+                  <CheckCircle2 size={48} className="mx-auto text-accent-700" />
+                  <h2 className="mt-4 text-2xl font-bold">Bank transfer awaiting confirmation</h2>
                   <p className="mt-2 text-sm text-ink-600">
-                    Receipt Reference: <strong>{receipt.ref}</strong> &middot; Amount: <strong className="text-brand-700">{formatMoney(receipt.amount)}</strong>
+                    Transfer reference: <strong>{receipt.ref}</strong> &middot; Amount: <strong className="text-brand-700">{formatMoney(receipt.amount)}</strong>
                   </p>
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
-                    <button onClick={printReceipt} className="btn-secondary"><Printer size={15} /> Print Receipt</button>
+                    <button onClick={printReceipt} className="btn-secondary"><Printer size={15} /> Print details</button>
                     <button onClick={() => setReceipt(null)} className="btn-primary">Give Again</button>
                   </div>
                 </div>
@@ -148,18 +150,18 @@ export default function Donate() {
                     Donate anonymously
                   </label>
 
-                  {!anonymous && (
-                    <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {!anonymous && (
                       <div>
                         <label className="label">Full Name / Family / Organization</label>
                         <input value={donor} onChange={(e) => setDonor(e.target.value)} className="input" placeholder="Full name or organization" />
                       </div>
+                    )}
                       <div>
-                        <label className="label">Email (for receipt)</label>
-                        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" placeholder="you@example.com" />
+                        <label className="label">Email for Paystack and your receipt</label>
+                        <input type="email" required={method !== 'Bank Transfer'} value={email} onChange={(e) => setEmail(e.target.value)} className="input" placeholder="you@example.com" />
                       </div>
                     </div>
-                  )}
 
                   <div>
                     <label className="label">Payment Method</label>
@@ -175,9 +177,9 @@ export default function Donate() {
                     <textarea rows={2} value={message} onChange={(e) => setMessage(e.target.value)} className="input" placeholder="Words of encouragement..." />
                   </div>
 
-                  <button type="submit" className="btn-primary w-full">
+                  <CheckoutButton online={method !== 'Bank Transfer'} onClick={submit} className="btn-primary w-full">
                     <ShieldCheck size={16} /> Donate {formatMoney(amount)}
-                  </button>
+                  </CheckoutButton>
                 </form>
               )}
             </div>

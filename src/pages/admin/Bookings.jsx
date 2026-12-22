@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { BookOpen, AlertTriangle, CheckCircle2, XCircle, Send } from 'lucide-react'
-import { getDB, setDB, logAudit } from '../../lib/db'
+import { getDB, setDB, logAudit, useDatabaseStore } from '../../lib/db'
 import { formatDate, formatMoney } from '../../lib/utils'
 import { useAuthStore, useNotificationStore, hasPermission } from '../../lib/authStore'
 import { PageHeader, DataTable, SelectFilter } from '../../components/ui/Table'
@@ -12,7 +12,7 @@ const BOOKING_STATUSES = ['Pending', 'Under Review', 'Awaiting Information', 'Qu
 export default function AdminBookings() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [statusFilter, setStatusFilter] = useState('')
   const [selected, setSelected] = useState(null)
 
@@ -29,7 +29,7 @@ export default function AdminBookings() {
   const updateBooking = (nextStatus) => {
     if (!selected) return
     if (nextStatus === 'Confirmed' && hasConflict(selected) && !['admin', 'president'].includes(user?.role)) {
-      pushToast('Date conflict detected! Only President or System Admin can override.', 'error')
+      pushToast('We already have an event that day. Only the President or an administrator can approve both bookings.', 'error')
       return
     }
     const latestDB = getDB()
@@ -45,7 +45,6 @@ export default function AdminBookings() {
         : b,
     )
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, `BOOKING_${nextStatus.toUpperCase().replace(/\s+/g, '_')}`, `${selected.ref || selected.id} (${selected.org})`, `Quotation: ${formatMoney(selected.quotationAmount || 0)}`, 'Bookings')
     setSelected(null)
     pushToast(`Booking updated to ${nextStatus}.`, 'success')
@@ -53,7 +52,7 @@ export default function AdminBookings() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Choir Bookings &amp; Engagements" subtitle="Check choir availability, issue quotations and confirm external engagements" />
+      <PageHeader title="Booking requests" subtitle="Check the calendar before you send a quote or confirm a booking." />
 
       <div className="max-w-xs">
         <SelectFilter value={statusFilter} onChange={setStatusFilter} options={BOOKING_STATUSES} placeholder="All Booking Statuses" />
@@ -62,7 +61,7 @@ export default function AdminBookings() {
       <DataTable
         columns={[
           { key: 'ref', label: 'Ref', sortable: true, render: (b) => <span className="font-mono text-xs">{b.ref || b.id}</span> },
-          { key: 'org', label: 'Client / Organization', sortable: true, render: (b) => <div><p className="font-semibold text-ink-900">{b.org}</p><p className="text-xs text-ink-400">{b.requester} &middot; {b.phone}</p></div> },
+          { key: 'org', label: 'Contact or organisation', sortable: true, render: (b) => <div><p className="font-semibold text-ink-900">{b.org}</p><p className="text-xs text-ink-400">{b.requester} &middot; {b.phone}</p></div> },
           { key: 'type', label: 'Type' },
           { key: 'date', label: 'Date', sortable: true, render: (b) => formatDate(b.date) },
           { key: 'quotationAmount', label: 'Quotation', render: (b) => (b.quotationAmount ? formatMoney(b.quotationAmount) : 'Not quoted') },
@@ -80,9 +79,9 @@ export default function AdminBookings() {
         {selected && (
           <div className="space-y-4">
             {hasConflict(selected) && (
-              <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                <AlertTriangle size={16} className="shrink-0 text-amber-600" />
-                Calendar Conflict: Another confirmed booking or published event falls on {formatDate(selected.date)}.
+              <div className="flex items-center gap-2 rounded-xl border border-accent-200 bg-accent-50 p-3 text-xs text-accent-900">
+                <AlertTriangle size={16} className="shrink-0 text-accent-700" />
+                The choir already has a booking or event on {formatDate(selected.date)}.
               </div>
             )}
 
@@ -92,14 +91,14 @@ export default function AdminBookings() {
               <p><strong>Phone:</strong> {selected.phone}</p>
               <p><strong>Event Type:</strong> {selected.type}</p>
               <p><strong>Date &amp; Time:</strong> {formatDate(selected.date)} {selected.time || ''}</p>
-              <p><strong>Expected Audience:</strong> {selected.audience}</p>
+              <p><strong>Guests expected:</strong> {selected.audience}</p>
               <p className="sm:col-span-2"><strong>Venue:</strong> {selected.venue}</p>
-              <p className="sm:col-span-2"><strong>Engagement Scope:</strong> {selected.engagementNature || 'Not recorded'}</p>
+              <p className="sm:col-span-2"><strong>What the choir will sing:</strong> {selected.engagementNature || 'Not recorded'}</p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="label">Quotation Fee (GH&#8373;)</label>
+                <label className="label">Quoted fee (GH&#8373;)</label>
                 <input type="number" min={0} value={selected.quotationAmount || 0} onChange={(e) => setSelected({ ...selected, quotationAmount: e.target.value })} className="input" />
               </div>
               <div>
@@ -113,7 +112,7 @@ export default function AdminBookings() {
             </div>
 
             <div>
-              <label className="label">Internal / Client Notes</label>
+              <label className="label">Booking notes</label>
               <textarea rows={2} value={selected.notes || ''} onChange={(e) => setSelected({ ...selected, notes: e.target.value })} className="input" />
             </div>
 

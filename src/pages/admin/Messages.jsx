@@ -11,7 +11,7 @@ import Badge from '../../components/ui/Badge'
 export default function AdminMessages() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [tab, setTab] = useState('internal')
   const [replyMap, setReplyMap] = useState({})
   const [composeOpen, setComposeOpen] = useState(false)
@@ -32,7 +32,6 @@ export default function AdminMessages() {
         if (stopped || before !== getDB().messages) return
         const db = { ...getDB(), messages: data.data }
         useDatabaseStore.setState({ db })
-        setDbState(db)
       } catch {
         // Keep existing messages until the next refresh.
       }
@@ -58,7 +57,6 @@ export default function AdminMessages() {
       const latest = getDB()
       const db = { ...latest, messages: [item, ...(latest.messages || [])] }
       useDatabaseStore.setState({ db })
-      setDbState(db)
       pushToast('Message sent to ' + item.audience + '.', 'success')
       return true
     } catch (err) {
@@ -96,15 +94,14 @@ export default function AdminMessages() {
     const latestDB = getDB()
     latestDB.enquiries = (latestDB.enquiries || []).map((q) => (q.id === enq.id ? { ...q, status: 'Resolved' } : q))
     setDB(latestDB)
-    setDbState(latestDB)
     pushToast(`Enquiry from ${enq.name} marked resolved.`, 'success')
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Messages &amp; Contact Enquiries"
-        subtitle="Internal member communications and public website enquiries"
+        title="Messages and enquiries"
+        subtitle="Read messages from members and reply to website enquiries."
         actions={
           <button onClick={() => setComposeOpen(true)} className="btn-primary btn-sm">
             <Plus size={15} /> New Message
@@ -116,8 +113,8 @@ export default function AdminMessages() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: 'internal', label: `Internal Messages (${messages.length})` },
-          { id: 'enquiries', label: `Public Enquiries (${enquiries.length})` },
+          { id: 'internal', label: `Choir messages (${messages.length})` },
+          { id: 'enquiries', label: `Website enquiries (${enquiries.length})` },
         ]}
       />
 
@@ -148,7 +145,7 @@ export default function AdminMessages() {
                 <input
                   value={replyMap[m.id] || ''}
                   onChange={(e) => setReplyMap((prev) => ({ ...prev, [m.id]: e.target.value }))}
-                  placeholder={m.recipientId || m.audience === 'Administration' ? 'Write a private reply...' : 'Send to ' + m.audience + '...'}
+                  placeholder={m.recipientId || m.audience === 'Administration' ? 'Write a private reply…' : 'Send to ' + m.audience + '...'}
                   className="input flex-1 py-2 text-xs"
                 />
                 <button disabled={sending} onClick={() => sendReply(m)} className="btn-primary btn-sm"><Send size={13} /> Reply</button>
@@ -173,7 +170,7 @@ export default function AdminMessages() {
               </div>
               {q.status !== 'Resolved' && (
                 <button onClick={() => resolveEnquiry(q)} className="btn-secondary btn-sm shrink-0">
-                  <CheckCircle2 size={14} /> Mark Resolved
+                  <CheckCircle2 size={14} /> Mark as answered
                 </button>
               )}
             </div>
@@ -185,7 +182,7 @@ export default function AdminMessages() {
         <form onSubmit={createThread} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="label">Recipient Group</label>
+              <label className="label">Who should receive this?</label>
               <select value={compose.audience} onChange={(e) => setCompose({ ...compose, audience: e.target.value })} className="input">
                 <option value="All Members">All Members</option>
                 <option value="Soprano">Soprano Section</option>

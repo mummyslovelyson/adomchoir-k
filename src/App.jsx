@@ -1,3 +1,4 @@
+import PaymentReturn from './pages/public/PaymentReturn'
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -125,6 +126,7 @@ export default function App() {
       <BrowserRouter>
         <Routes key={hydrated ? 'hydrated' : 'init'}>
           <Route element={<PublicLayout />}>
+            <Route path="payment/return" element={<PaymentReturn />} />
             <Route index element={<PublicRoute><Home /></PublicRoute>} />
             <Route path="about" element={<PublicRoute><About /></PublicRoute>} />
             <Route path="leadership" element={<PublicRoute><Leadership /></PublicRoute>} />

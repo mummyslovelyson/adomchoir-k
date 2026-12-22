@@ -1,5 +1,3 @@
-import colors from 'tailwindcss/colors.js'
-
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
@@ -10,7 +8,11 @@ export default {
         display: ['Playfair Display', 'Georgia', 'serif'],
       },
       colors: {
-        ink: colors.neutral,
+        ink: {
+          50: '#faf9f6', 100: '#f3f1eb', 200: '#e5e1d8', 300: '#d0cabe',
+          400: '#a29c90', 500: '#746e64', 600: '#57534b', 700: '#403d37',
+          800: '#2b2925', 900: '#1e1d1a', 950: '#111110',
+        },
         brand: {
           50: '#fff5f5', 100: '#fee3e4', 200: '#fbcacd', 300: '#f7a3a8',
           400: '#ed6870', 500: '#e2363e', 600: '#c8161d', 700: '#9e1116',

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { QrCode, CheckSquare, Edit, AlertTriangle, CheckCircle2, XCircle, Download } from 'lucide-react'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
-import { getDB, setDB, uid, logAudit } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, useDatabaseStore } from '../../lib/db'
 import { formatDate, exportToCSV } from '../../lib/utils'
 import { useAuthStore, useNotificationStore, hasPermission } from '../../lib/authStore'
 import { PageHeader, Tabs, DataTable, SearchInput } from '../../components/ui/Table'
@@ -13,7 +13,7 @@ const ATT_STATUSES = ['Present', 'Late', 'Excused', 'Absent']
 export default function AdminAttendance() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [tab, setTab] = useState('mark')
   const [selectedRehearsalId, setSelectedRehearsalId] = useState(dbState.rehearsals?.[0]?.id || '')
   const [memberSearch, setMemberSearch] = useState('')
@@ -53,7 +53,6 @@ export default function AdminAttendance() {
     }
     latestDB.attendance = [entry, ...(latestDB.attendance || [])]
     setDB(latestDB)
-    setDbState(latestDB)
     pushToast(`Marked ${member.name} as ${status}.`, 'success')
   }
 
@@ -81,7 +80,6 @@ export default function AdminAttendance() {
       }
     })
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, 'BULK_ATTENDANCE_MARKED', activeRehearsal.title, `Marked ${added} members Present`, 'Attendance')
     pushToast(`Marked ${added} unmarked members as Present.`, 'success')
   }
@@ -112,11 +110,10 @@ export default function AdminAttendance() {
       a.id === correcting.id ? { ...a, status: correcting.status, reason: correctionReason || a.reason } : a,
     )
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, 'ATTENDANCE_CORRECTED', `${correcting.member} (${correcting.rehearsal})`, `New status: ${correcting.status}. Reason: ${correctionReason}`, 'Attendance')
     setCorrecting(null)
     setCorrectionReason('')
-    pushToast('Attendance corrected and audited.', 'success')
+    pushToast('Attendance updated. The change is in the activity log.', 'success')
   }
 
   const voiceChart = ['Soprano', 'Alto', 'Tenor', 'Bass'].map((v) => {
@@ -158,7 +155,6 @@ export default function AdminAttendance() {
       }
     }
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, `EXCUSE_${nextStatus.toUpperCase()}`, `${exc.member} (${exc.rehearsal})`, exc.reason, 'Attendance')
     pushToast(`Absence explanation ${nextStatus.toLowerCase()}.`, 'success')
   }
@@ -166,8 +162,8 @@ export default function AdminAttendance() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Attendance Management"
-        subtitle="Mark rehearsal attendance, approve absence excuses and track section trends"
+        title="Attendance"
+        subtitle="Mark attendance by section and review reasons for absence."
         actions={
           <button onClick={() => exportToCSV('adom-attendance-report.csv', dbState.attendance || [])} className="btn-secondary btn-sm">
             <Download size={15} /> Export Report
@@ -180,9 +176,9 @@ export default function AdminAttendance() {
         onChange={setTab}
         tabs={[
           { id: 'mark', label: 'Mark Attendance' },
-          { id: 'logs', label: 'Attendance Records & Corrections' },
-          { id: 'excuses', label: `Absence Explanations (${excuses.filter((e) => e.status === 'Pending Review').length})` },
-          { id: 'analytics', label: 'Analytics & Absences' },
+          { id: 'logs', label: 'Records and corrections' },
+          { id: 'excuses', label: `Reasons for absence (${excuses.filter((e) => e.status === 'Pending Review').length})` },
+          { id: 'analytics', label: 'Attendance by section' },
         ]}
       />
 
@@ -190,7 +186,7 @@ export default function AdminAttendance() {
         <div className="space-y-4">
           <div className="card grid gap-4 p-5 md:grid-cols-3">
             <div>
-              <label className="label">Select Rehearsal Session</label>
+              <label className="label">Choose a rehearsal</label>
               <select value={selectedRehearsalId} onChange={(e) => setSelectedRehearsalId(e.target.value)} className="input">
                 {rehearsals.map((r) => (
                   <option key={r.id} value={r.id}>{r.title} ({formatDate(r.date)})</option>
@@ -199,10 +195,10 @@ export default function AdminAttendance() {
             </div>
             <div>
               <label className="label">Filter Member</label>
-              <SearchInput value={memberSearch} onChange={setMemberSearch} placeholder="Search member name..." />
+              <SearchInput value={memberSearch} onChange={setMemberSearch} placeholder="Find a singer…" />
             </div>
             <form onSubmit={handleQrScan}>
-              <label className="label">QR Code / Member ID Scan</label>
+              <label className="label">Scan a QR code or enter a member number</label>
               <div className="flex gap-2">
                 <input value={qrInput} onChange={(e) => setQrInput(e.target.value)} className="input flex-1" placeholder="e.g. ADM-2021-001" />
                 <button type="submit" className="btn-secondary btn-sm shrink-0"><QrCode size={15} /> Scan</button>
@@ -213,7 +209,7 @@ export default function AdminAttendance() {
           {canCreate && activeRehearsal && (
             <div className="flex justify-end">
               <button onClick={bulkMarkPresent} className="btn-primary btn-sm">
-                <CheckSquare size={15} /> Bulk Mark Unmarked Present
+                <CheckSquare size={15} /> Mark everyone still unmarked as present
               </button>
             </div>
           )}
@@ -290,7 +286,7 @@ export default function AdminAttendance() {
       {tab === 'excuses' && (
         <div className="space-y-3">
           {excuses.length === 0 ? (
-            <div className="card p-8 text-center text-sm text-ink-500">No absence explanations submitted yet.</div>
+            <div className="card p-8 text-center text-sm text-ink-500">No one has sent a reason for absence yet.</div>
           ) : (
             excuses.map((exc) => (
               <div key={exc.id} className="card flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
@@ -317,7 +313,7 @@ export default function AdminAttendance() {
       {tab === 'analytics' && (
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="card min-w-0 p-5">
-            <h3 className="mb-4 font-bold text-ink-900">Attendance Rate by Voice Section (%)</h3>
+            <h3 className="mb-4 font-bold text-ink-900">Attendance by section (%)</h3>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={voiceChart}>
@@ -333,14 +329,14 @@ export default function AdminAttendance() {
 
           <div className="card p-5">
             <h3 className="mb-3 flex items-center gap-2 font-bold text-ink-900">
-              <AlertTriangle size={17} className="text-amber-600" /> Members Flagged for Absences
+              <AlertTriangle size={17} className="text-accent-700" /> Repeated absences
             </h3>
             <div className="space-y-2.5">
               {repeatedAbsences.length === 0 ? (
-                <p className="text-sm text-ink-500">No repeated absences detected.</p>
+                <p className="text-sm text-ink-500">No repeated absences.</p>
               ) : (
                 repeatedAbsences.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between rounded-xl bg-amber-50 px-4 py-3 text-sm">
+                  <div key={m.id} className="flex items-center justify-between rounded-xl bg-accent-50 px-4 py-3 text-sm">
                     <div>
                       <p className="font-semibold text-ink-900">{m.name}</p>
                       <p className="text-xs text-ink-500">{m.voice} &middot; {m.phone}</p>
@@ -354,11 +350,11 @@ export default function AdminAttendance() {
         </div>
       )}
 
-      <Modal open={Boolean(correcting)} onClose={() => setCorrecting(null)} title="Authorize Attendance Correction" size="sm">
+      <Modal open={Boolean(correcting)} onClose={() => setCorrecting(null)} title="Correct attendance" size="sm">
         {correcting && (
           <form onSubmit={saveCorrection} className="space-y-4">
             <p className="text-sm text-ink-600">
-              Correcting record for <strong>{correcting.member}</strong> ({correcting.rehearsal})
+              Updating attendance for <strong>{correcting.member}</strong> ({correcting.rehearsal})
             </p>
             <div>
               <label className="label">Corrected Status</label>
@@ -368,9 +364,9 @@ export default function AdminAttendance() {
             </div>
             <div>
               <label className="label">Audit Reason</label>
-              <textarea rows={2} value={correctionReason} onChange={(e) => setCorrectionReason(e.target.value)} className="input" required placeholder="Reason for updating record..." />
+              <textarea rows={2} value={correctionReason} onChange={(e) => setCorrectionReason(e.target.value)} className="input" required placeholder="Why does this record need changing?" />
             </div>
-            <button type="submit" className="btn-primary w-full">Save Audited Correction</button>
+            <button type="submit" className="btn-primary w-full">Save correction</button>
           </form>
         )}
       </Modal>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { HeartHandshake, Plus, Printer, Download } from 'lucide-react'
-import { getDB, setDB, uid, logAudit } from '../../lib/db'
+import { getDB, setDB, uid, logAudit, useDatabaseStore } from '../../lib/db'
 import { formatDate, formatMoney, exportToCSV, openPrintableReport } from '../../lib/utils'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
 import { PageHeader, StatCard, DataTable } from '../../components/ui/Table'
@@ -9,12 +9,12 @@ import { Modal } from '../../components/ui/Feedback'
 export default function AdminDonations() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
+  const dbState = useDatabaseStore(s => s.db)
   const [openAdd, setOpenAdd] = useState(false)
   const [form, setForm] = useState({ donor: '', email: '', amount: 500, campaign: 'General Support', method: 'Bank Transfer', anonymous: false })
 
   const donations = dbState.donations || []
-  const total = donations.reduce((s, d) => s + Number(d.amount || 0), 0)
+  const total = donations.filter(d => d.status === 'Verified').reduce((s, d) => s + Number(d.amount || 0), 0)
 
   const recordDonation = (e) => {
     e.preventDefault()
@@ -32,7 +32,6 @@ export default function AdminDonations() {
     }
     latestDB.donations = [entry, ...(latestDB.donations || [])]
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, 'DONATION_RECORDED', `${entry.donor} (${entry.campaign})`, formatMoney(entry.amount), 'Finance')
     setOpenAdd(false)
     pushToast('Donation recorded.', 'success')
@@ -40,7 +39,7 @@ export default function AdminDonations() {
 
   const printReceipt = (d) => {
     openPrintableReport(
-      `Donation Receipt | ${d.ref || d.id}`,
+      `Donation Receipt ${d.ref || d.id}`,
       `<p><strong>Donor:</strong> ${d.donor}</p>
        <p><strong>Campaign:</strong> ${d.campaign}</p>
        <p><strong>Amount:</strong> ${formatMoney(d.amount)}</p>
@@ -52,8 +51,8 @@ export default function AdminDonations() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Donations &amp; Support"
-        subtitle="Track campaigns, donor contributions and issue official receipts"
+        title="Donations"
+        subtitle="Record gifts and issue receipts to donors."
         actions={
           <>
             <button onClick={() => exportToCSV('adom-donations.csv', donations)} className="btn-secondary btn-sm"><Download size={15} /> CSV</button>
@@ -72,7 +71,8 @@ export default function AdminDonations() {
         columns={[
           { key: 'donor', label: 'Donor', sortable: true },
           { key: 'campaign', label: 'Campaign', sortable: true },
-          { key: 'amount', label: 'Amount', sortable: true, render: (d) => <span className="font-semibold text-emerald-700">{formatMoney(d.amount)}</span> },
+          { key: 'status', label: 'Payment', render: d => d.status || 'Pending' },
+          { key: 'amount', label: 'Amount', sortable: true, render: (d) => <span className="font-semibold text-accent-700">{formatMoney(d.amount)}</span> },
           { key: 'method', label: 'Method' },
           { key: 'date', label: 'Date', sortable: true, render: (d) => formatDate(d.date) },
         ]}
@@ -82,11 +82,11 @@ export default function AdminDonations() {
         )}
       />
 
-      <Modal open={openAdd} onClose={() => setOpenAdd(false)} title="Record Offline Donation" size="sm">
+      <Modal open={openAdd} onClose={() => setOpenAdd(false)} title="Record a gift received in person" size="sm">
         <form onSubmit={recordDonation} className="space-y-4">
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={form.anonymous} onChange={(e) => setForm({ ...form, anonymous: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
-            Anonymous Donor
+            Anonymous donor
           </label>
           {!form.anonymous && (
             <div>

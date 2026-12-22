@@ -1,3 +1,4 @@
+import CheckoutButton from '../../components/ui/CheckoutButton'
 import { useState } from 'react'
 import { Wallet, CheckCircle2, Printer, ShieldCheck } from 'lucide-react'
 import { getDB, setDB } from '../../lib/db'
@@ -39,6 +40,7 @@ export default function PayForm() {
 
     try {
       const result = await paymentsApi.initiatePayment({
+        callbackUrl: window.location.origin + '/payment/return',
         idempotencyKey: `IDEM-PUB-${selected.id}-${Date.now()}`,
         member: payerName.trim(),
         memberEmail: payerEmail.trim(),
@@ -46,7 +48,7 @@ export default function PayForm() {
         form: selected.title,
         amount: Number(amount),
         currency,
-        method: isManual ? 'Bank Transfer' : 'Mobile Money',
+        method: isManual ? 'Bank Transfer' : method.includes('Card') ? 'Card' : 'Mobile Money',
         channel: method,
         ref,
       })
@@ -56,10 +58,12 @@ export default function PayForm() {
         return
       }
 
-      const tx = result?.transaction
+      const saved = result?.transaction
+      const tx = saved && { ...saved, ref: saved.ref || saved.reference, member: saved.member || saved.payer_name,
+        form: saved.form || saved.form_title, method: saved.method || saved.payment_method, idempotencyKey: saved.idempotency_key }
       const rct = result?.receipt || null
       if (!tx) {
-        pushToast('Unexpected payment response from backend server.', 'error')
+        pushToast('We could not confirm the payment. Please check your payment history.', 'error')
         return
       }
 
@@ -75,7 +79,7 @@ export default function PayForm() {
       setDbState(latestDB)
       pushToast(`Payment ${tx.ref} submitted (${tx.status}).`, 'success')
     } catch (err) {
-      pushToast(getApiError(err, 'Unable to process payment. Please try again later.'), 'error')
+      pushToast(getApiError(err, 'We could not confirm your payment. If you were charged, contact us with your reference.'), 'error')
     }
   }
 
@@ -84,9 +88,9 @@ export default function PayForm() {
       <section className="border-b border-ink-200 bg-white py-14">
         <div className="container-app">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Payments</p>
-          <h1 className="mt-2 text-4xl font-bold sm:text-5xl">Public Payment Forms</h1>
+          <h1 className="mt-2 text-4xl font-bold sm:text-5xl">Choir contributions</h1>
           <p className="mt-3 max-w-2xl text-ink-500">
-            Make contributions towards published Adom Choir Kumasi programmes and campaigns.
+            Choose the programme you’d like to support.
           </p>
         </div>
       </section>
@@ -94,7 +98,7 @@ export default function PayForm() {
       <section className="py-12 lg:py-16">
         <div className="container-app">
           {publicForms.length === 0 ? (
-            <EmptyState icon={Wallet} title="No public payment forms active" message="Public payment forms published by the Treasurer will appear here." />
+            <EmptyState icon={Wallet} title="No collections are open" message="If you were expecting a payment link, please contact the Treasurer." />
           ) : (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {publicForms.map((f) => (
@@ -137,13 +141,13 @@ export default function PayForm() {
                 <option value="Bank Transfer">Manual Bank Transfer</option>
               </select>
             </div>
-            <button type="submit" className="btn-primary w-full"><ShieldCheck size={15} /> Confirm &amp; Pay</button>
+            <CheckoutButton online={method !== 'Bank Transfer'} onClick={submitPublicPayment} className="btn-primary w-full"><ShieldCheck size={15} /> Confirm &amp; Pay</CheckoutButton>
           </form>
         )}
 
         {receipt && (
           <div className="space-y-4 text-center">
-            <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
+            <CheckCircle2 size={44} className="mx-auto text-accent-700" />
             <h3 className="text-lg font-bold">{receipt.tx.status === 'Verified' ? 'Payment Verified!' : 'Pending Bank Transfer'}</h3>
             <p className="text-xs text-ink-600">Ref: <strong>{receipt.tx.ref}</strong>{receipt.rct ? ` · Receipt: ${receipt.rct.receiptNo}` : ''}</p>
             <div className="flex justify-center gap-2">

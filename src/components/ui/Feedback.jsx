@@ -20,15 +20,15 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-ink-950/50 animate-fade-in-slow" onClick={onClose} />
-      <div className={`relative w-full ${widths[size]} rounded-xl bg-white shadow-card-hover animate-fade-in`}>
+      <div className={`relative flex max-h-full min-w-0 w-full flex-col overflow-y-auto overscroll-contain ${widths[size]} rounded-xl bg-white shadow-card-hover animate-fade-in`}>
         <div className="flex items-center justify-between border-b border-ink-200 px-5 py-4">
           <h3 className="text-lg font-semibold text-ink-900">{title}</h3>
           <button onClick={onClose} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700" aria-label="Close">
             <X size={18} />
           </button>
         </div>
-        <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-ink-200 px-5 py-4">{footer}</div>}
+        <div className="min-h-[4rem] overflow-y-auto px-4 py-3 sm:px-5 sm:py-4">{children}</div>
+        {footer && <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-ink-200 px-5 py-4">{footer}</div>}
       </div>
     </div>
   )
@@ -75,8 +75,8 @@ export function Skeleton({ className = 'h-4 w-full' }) {
 export function ToastStack({ toasts, dismiss }) {
   const icons = { success: CheckCircle2, error: AlertCircle, info: Info }
   const styles = {
-    success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-    error: 'border-red-200 bg-red-50 text-red-900',
+    success: 'border-accent-200 bg-accent-50 text-accent-900',
+    error: 'border-brand-200 bg-brand-50 text-brand-900',
     info: 'border-ink-200 bg-ink-50 text-ink-900',
   }
   return (

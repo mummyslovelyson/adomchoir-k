@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Play } from 'lucide-react'
-import { galleryImages } from '../../lib/images'
 import { getEmbedUrl, getYouTubeThumb, isDirectVideoUrl } from '../../lib/utils'
 
 /**
@@ -50,9 +49,9 @@ export default function VideoShowcasePlayer({ videos }) {
 
       {/* Selectable Video Playlist Cards */}
       <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {videos.map((v, i) => {
+        {videos.map((v) => {
           const isSelected = selectedVideo.id === v.id
-          const fallbackThumb = galleryImages[(v.thumb ?? i) % galleryImages.length]
+          const fallbackThumb = '/logo.svg'
           const thumbSrc = v.thumbnailUrl || getYouTubeThumb(v.url) || fallbackThumb
           return (
             <button

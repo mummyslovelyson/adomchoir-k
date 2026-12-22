@@ -1,23 +1,19 @@
 import { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Play, X, Video, Star } from 'lucide-react'
-import { getDB } from '../../lib/db'
+import { usePublicMedia } from '../../lib/usePublicMedia'
 import { getEmbedUrl, getYouTubeThumb, isDirectVideoUrl } from '../../lib/utils'
 import { SearchInput, SelectFilter } from '../../components/ui/Table'
 import { EmptyState } from '../../components/ui/Feedback'
-import { galleryImages, choirVideos } from '../../lib/images'
-import { useAuthStore } from '../../lib/authStore'
 
 export default function Videos() {
-  const db = getDB()
-  const user = useAuthStore((s) => s.user)
+  const db = usePublicMedia()
   const [active, setActive] = useState(null)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
 
-  const hasManagedVideos = (db.videos || []).length > 0
-  const dbVideos = (db.videos || []).filter((v) => user || v.public !== false)
-  const allVideos = hasManagedVideos ? dbVideos : choirVideos
+  const dbVideos = (db.videos || []).filter((v) => v.public !== false)
+  const allVideos = dbVideos
   const categories = [...new Set(allVideos.map((v) => v.category))]
   const filtered = useMemo(
     () =>
@@ -36,7 +32,7 @@ export default function Videos() {
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Watch</motion.p>
           <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="mt-2 text-4xl font-bold sm:text-5xl">Video Gallery</motion.h1>
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="mt-3 max-w-2xl text-ink-500">
-            Performances, music videos and stories from the choir.
+            Watch our concerts and music videos.
           </motion.p>
         </div>
       </section>
@@ -57,7 +53,7 @@ export default function Videos() {
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((video, i) => {
-                const fallbackThumb = galleryImages[(video.thumb ?? i) % galleryImages.length]
+                const fallbackThumb = '/logo.svg'
                 const thumbSrc = video.thumbnailUrl || getYouTubeThumb(video.url) || fallbackThumb
                 return (
                 <motion.button
@@ -131,7 +127,7 @@ export default function Videos() {
                 <div className="p-6 text-center">
                   <Play size={48} className="mx-auto text-brand-400" />
                   <p className="mt-3 text-sm text-ink-300">{active.title}</p>
-                  <p className="mt-1 text-xs text-ink-500">Video not available yet.</p>
+                  <p className="mt-1 text-xs text-ink-500">We can’t play this video at the moment. Please try another recording.</p>
                 </div>
               )}
             </div>

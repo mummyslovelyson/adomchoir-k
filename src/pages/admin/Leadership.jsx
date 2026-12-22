@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Award, Plus, Edit, Trash2, Users, KeyRound, Copy, Check, Shield } from 'lucide-react'
-import { getDB, setDB, getUsers, saveUsers, uid, logAudit } from '../../lib/db'
+import { getDB, setDB, getUsers, saveUsers, uid, logAudit, useDatabaseStore } from '../../lib/db'
 import { useAuthStore, useNotificationStore, hasPermission, getRoleLabel } from '../../lib/authStore'
 import { PageHeader, DataTable, Tabs } from '../../components/ui/Table'
 import { Modal, ConfirmDialog } from '../../components/ui/Feedback'
@@ -11,8 +11,8 @@ const generatePassword = () => `Exec#${Math.random().toString(36).slice(2, 6).to
 export default function AdminLeadership() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const [dbState, setDbState] = useState(() => getDB())
-  const [usersList, setUsersList] = useState(() => getUsers())
+  const dbState = useDatabaseStore(s => s.db)
+  const usersList = useDatabaseStore(s => s.users)
   const [tab, setTab] = useState('executives')
   const [editing, setEditing] = useState(null)
   const [editingCom, setEditingCom] = useState(null)
@@ -31,7 +31,7 @@ export default function AdminLeadership() {
 
   const upsertExecutiveCredentials = (leader, roleKey, email, password, mfaEnabled = false) => {
     const cleanEmail = email.trim().toLowerCase()
-    const list = getUsers()
+    const list = [...getUsers()]
     const idx = list.findIndex((u) => u.email?.toLowerCase() === cleanEmail || u.name?.toLowerCase() === leader.name?.toLowerCase())
     if (idx >= 0) {
       list[idx] = {
@@ -58,7 +58,6 @@ export default function AdminLeadership() {
       })
     }
     saveUsers(list)
-    setUsersList(list)
   }
 
   const saveLeader = (e) => {
@@ -89,7 +88,6 @@ export default function AdminLeadership() {
       latestDB.leadership = (latestDB.leadership || []).map((l) => (l.id === record.id ? record : l))
     }
     setDB(latestDB)
-    setDbState(latestDB)
 
     if (createLoginNow && record.email) {
       upsertExecutiveCredentials(record, assignedRole, record.email, loginPassword, Boolean(editing.mfaEnabled))
@@ -107,7 +105,7 @@ export default function AdminLeadership() {
     }
 
     setEditing(null)
-    pushToast('Executive leadership profile saved.', 'success')
+    pushToast('Officer details saved.', 'success')
   }
 
   const saveExecCredsModal = (e) => {
@@ -122,7 +120,6 @@ export default function AdminLeadership() {
       l.id === leader.id ? { ...l, email: cleanEmail, assignedRole: roleKey } : l,
     )
     setDB(latestDB)
-    setDbState(latestDB)
 
     logAudit(user, 'EXECUTIVE_ROLE_CREDENTIALS_CREATED', `${leader.name} (${getRoleLabel(roleKey)})`, `Email: ${cleanEmail}`, 'Security')
     setCreatedCreds({
@@ -154,7 +151,6 @@ export default function AdminLeadership() {
     if (isNew) latestDB.committees = [record, ...(latestDB.committees || [])]
     else latestDB.committees = (latestDB.committees || []).map((c) => (c.id === record.id ? record : c))
     setDB(latestDB)
-    setDbState(latestDB)
     logAudit(user, isNew ? 'COMMITTEE_CREATED' : 'COMMITTEE_UPDATED', record.name, `Chair: ${record.chair}`, 'Governance')
     setEditingCom(null)
     pushToast('Committee saved.', 'success')
@@ -170,8 +166,7 @@ export default function AdminLeadership() {
       latestDB.leadership = (latestDB.leadership || []).filter((l) => l.id !== deleting.item.id)
       logAudit(user, 'LEADERSHIP_REMOVED', deleting.item.name, deleting.item.position, 'Governance')
     }
-    setDB(latestDB)
-    setDbState(latestDB)
+    setDB(latestDB, { [deleting.kind === 'committee' ? 'committees' : 'leadership']: [deleting.item.id] })
     setDeleting(null)
     pushToast('Record removed.', 'success')
   }
@@ -179,7 +174,7 @@ export default function AdminLeadership() {
   const copyCreds = () => {
     if (!createdCreds) return
     navigator.clipboard?.writeText(
-      `Adom Choir Executive Login\nName: ${createdCreds.name}\nPosition: ${createdCreds.position}\nAssigned Role: ${createdCreds.role}\nEmail: ${createdCreds.email}\nPassword: ${createdCreds.password}\nAdmin Portal: ${window.location.origin}${createdCreds.loginPath}`,
+      `Adom Choir officer sign-in\nName: ${createdCreds.name}\nPosition: ${createdCreds.position}\nAssigned Role: ${createdCreds.role}\nEmail: ${createdCreds.email}\nPassword: ${createdCreds.password}\nSign in at: ${window.location.origin}${createdCreds.loginPath}`,
     )
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
@@ -208,8 +203,8 @@ export default function AdminLeadership() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Leadership, Executives &amp; Committees"
-        subtitle="Assign executive positions, grant system roles and create login credentials for choir executives"
+        title="Officers and committees"
+        subtitle="Record who holds each office and what they can access."
         actions={
           canCreate && (
             <>
@@ -228,7 +223,7 @@ export default function AdminLeadership() {
                 }
                 className="btn-primary btn-sm"
               >
-                <Plus size={15} /> Add Executive &amp; Login
+                <Plus size={15} /> Add an officer
               </button>
             </>
           )
@@ -239,7 +234,7 @@ export default function AdminLeadership() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: 'executives', label: `Executive Office Holders (${(dbState.leadership || []).length})` },
+          { id: 'executives', label: `Officers (${(dbState.leadership || []).length})` },
           { id: 'committees', label: `Committees (${(dbState.committees || []).length})` },
         ]}
       />
@@ -251,14 +246,14 @@ export default function AdminLeadership() {
             { key: 'position', label: 'Position', sortable: true },
             {
               key: 'role',
-              label: 'Assigned Role & Login',
+              label: 'Role and account',
               render: (l) => {
                 const execAcc = findExecUser(l)
                 const roleKey = execAcc?.role || l.assignedRole
                 return execAcc ? (
                   <div className="space-y-0.5">
                     <Badge variant="brand">{getRoleLabel(roleKey)}</Badge>
-                    <p className="text-[11px] text-emerald-700">Login Active ({execAcc.email})</p>
+                    <p className="text-[11px] text-accent-700">Login Active ({execAcc.email})</p>
                   </div>
                 ) : (
                   <Badge variant="neutral">No Login Assigned</Badge>
@@ -286,14 +281,14 @@ export default function AdminLeadership() {
                         })
                       }
                       className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-100"
-                      title="Assign Role & Create Login Credentials"
+                      title="Set up an officer account"
                     >
                       <KeyRound size={13} /> {execAcc ? 'Role / Reset' : 'Create Login'}
                     </button>
                     <button onClick={() => setEditing({ ...l, createLogin: false })} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Edit"><Edit size={15} /></button>
                   </>
                 )}
-                {canDelete && <button onClick={() => setDeleting({ kind: 'leader', item: l })} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Remove"><Trash2 size={15} /></button>}
+                {canDelete && <button onClick={() => setDeleting({ kind: 'leader', item: l })} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Remove"><Trash2 size={15} /></button>}
               </div>
             )
           }}
@@ -317,7 +312,7 @@ export default function AdminLeadership() {
                       </button>
                     )}
                     {canDelete && (
-                      <button onClick={() => setDeleting({ kind: 'committee', item: c })} className="rounded-lg p-1 text-red-600 hover:bg-red-50">
+                      <button onClick={() => setDeleting({ kind: 'committee', item: c })} className="rounded-lg p-1 text-brand-600 hover:bg-brand-50">
                         <Trash2 size={14} />
                       </button>
                     )}
@@ -335,14 +330,14 @@ export default function AdminLeadership() {
         </div>
       )}
 
-      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing?.id ? 'Edit Executive Profile' : 'Add Choir Executive & Assign Role'} size="lg">
+      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing?.id ? 'Edit officer details' : 'Add an officer'} size="lg">
         {editing && (
           <form onSubmit={saveLeader} className="space-y-4">
             {!editing.id && (
               <div>
-                <label className="label">Pre-fill from Existing Member (Optional)</label>
+                <label className="label">Use a member’s details (optional)</label>
                 <select onChange={(e) => prefillFromMember(e.target.value)} className="input" defaultValue="">
-                  <option value="">Select a choir member or type manually below</option>
+                  <option value="">Choose a member or enter their details below</option>
                   {(dbState.members || []).map((m) => (
                     <option key={m.id} value={m.id}>{m.name} ({m.voice} · {m.email})</option>
                   ))}
@@ -356,7 +351,7 @@ export default function AdminLeadership() {
                 <input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="input" required />
               </div>
               <div>
-                <label className="label">Executive Position / Title</label>
+                <label className="label">Position in the choir</label>
                 <input value={editing.position} onChange={(e) => setEditing({ ...editing, position: e.target.value })} className="input" placeholder="e.g. Choir President" required />
               </div>
               <div>
@@ -373,11 +368,11 @@ export default function AdminLeadership() {
                 <input value={editing.term} onChange={(e) => setEditing({ ...editing, term: e.target.value })} className="input" placeholder="2026 to 2028" required />
               </div>
               <div>
-                <label className="label">Official Login Email</label>
+                <label className="label">Email for signing in</label>
                 <input type="email" value={editing.email || ''} onChange={(e) => setEditing({ ...editing, email: e.target.value })} className="input" required={Boolean(editing.createLogin)} placeholder="executive@adomchoir.org" />
               </div>
               <div>
-                <label className="label">Contact Phone (Optional)</label>
+                <label className="label">Phone number (optional)</label>
                 <input value={editing.phone || ''} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} className="input" placeholder="+233 00 000 0000" />
               </div>
               <div>
@@ -389,13 +384,13 @@ export default function AdminLeadership() {
                 </select>
               </div>
               <div>
-                <label className="label">Photograph (Upload or URL)</label>
+                <label className="label">Photo</label>
                 <input type="file" accept="image/*" onChange={handleLeaderPhoto} className="input py-1.5 text-xs" />
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <input value={editing.photo || ''} onChange={(e) => setEditing({ ...editing, photo: e.target.value })} className="input text-xs" placeholder="Or paste photograph URL (https://...)" />
+              <input value={editing.photo || ''} onChange={(e) => setEditing({ ...editing, photo: e.target.value })} className="input text-xs" placeholder="Or paste a link to a photo" />
               <label className="flex items-center gap-2 text-xs font-medium text-ink-700">
                 <input
                   type="checkbox"
@@ -403,7 +398,7 @@ export default function AdminLeadership() {
                   onChange={(e) => setEditing({ ...editing, showContact: e.target.checked })}
                   className="rounded border-ink-300 text-brand-600"
                 />
-                Show email/phone publicly on Leadership page
+                Show this email and phone number on the public leadership page
               </label>
             </div>
 
@@ -420,7 +415,7 @@ export default function AdminLeadership() {
                   onChange={(e) => setEditing({ ...editing, createLogin: e.target.checked })}
                   className="rounded border-ink-300 text-brand-600"
                 />
-                Assign System Role &amp; Create Admin Login Credentials
+                Choose a role and set up an account
               </label>
               {editing.createLogin && (
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -448,25 +443,25 @@ export default function AdminLeadership() {
               )}
             </div>
 
-            <button type="submit" className="btn-primary w-full"><Award size={15} /> Save Executive Profile</button>
+            <button type="submit" className="btn-primary w-full"><Award size={15} /> Save officer</button>
           </form>
         )}
       </Modal>
 
-      <Modal open={Boolean(credModal)} onClose={() => setCredModal(null)} title={credModal ? `Assign Role & Login: ${credModal.leader.name}` : ''} size="md">
+      <Modal open={Boolean(credModal)} onClose={() => setCredModal(null)} title={credModal ? `Set up access for ${credModal.leader.name}` : ''} size="md">
         {credModal && (
           <form onSubmit={saveExecCredsModal} className="space-y-4">
             <div className="rounded-lg bg-ink-50 p-3 text-xs text-ink-600">
               Office Position: <strong>{credModal.leader.position}</strong>
             </div>
             <div>
-              <label className="label">Assign Executive System Role</label>
+              <label className="label">Account role</label>
               <select value={credModal.roleKey} onChange={(e) => setCredModal({ ...credModal, roleKey: e.target.value })} className="input">
                 {execRoles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
               </select>
             </div>
             <div>
-              <label className="label">Executive Login Email</label>
+              <label className="label">Email for signing in</label>
               <input
                 type="email"
                 value={credModal.email}
@@ -477,7 +472,7 @@ export default function AdminLeadership() {
               />
             </div>
             <div>
-              <label className="label">Initial / New Password</label>
+              <label className="label">New password</label>
               <div className="flex gap-2">
                 <input
                   value={credModal.password}
@@ -498,14 +493,14 @@ export default function AdminLeadership() {
                 onChange={(e) => setCredModal({ ...credModal, mfaEnabled: e.target.checked })}
                 className="rounded border-ink-300 text-brand-600"
               />
-              Require Two-Factor OTP on Admin Login
+              Require a verification code at sign-in
             </label>
-            <button type="submit" className="btn-primary w-full"><Shield size={15} /> Save Role &amp; Issue Credentials</button>
+            <button type="submit" className="btn-primary w-full"><Shield size={15} /> Save role and sign-in details</button>
           </form>
         )}
       </Modal>
 
-      <Modal open={Boolean(createdCreds)} onClose={() => setCreatedCreds(null)} title="Executive Login Credentials Ready" size="sm">
+      <Modal open={Boolean(createdCreds)} onClose={() => setCreatedCreds(null)} title="Officer sign-in details" size="sm">
         {createdCreds && (
           <div className="space-y-4">
             <div className="space-y-1.5 rounded-xl border border-accent-200 bg-accent-50 p-4 text-xs text-ink-800">
@@ -516,10 +511,10 @@ export default function AdminLeadership() {
               <p><strong>Admin Login Page:</strong> <span className="font-mono">{createdCreds.loginPath}</span></p>
             </div>
             <p className="text-xs text-ink-500">
-              Share these credentials securely with the executive. They can sign in immediately at <strong>/admin/login</strong>.
+              Share these details privately with the officer. They can sign in at <strong>/admin/login</strong>.
             </p>
             <button onClick={copyCreds} className="btn-primary w-full">
-              {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copied to Clipboard!' : 'Copy Credentials'}
+              {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copied' : 'Copy sign-in details'}
             </button>
           </div>
         )}
@@ -533,7 +528,7 @@ export default function AdminLeadership() {
               <input value={editingCom.name} onChange={(e) => setEditingCom({ ...editingCom, name: e.target.value })} className="input" required />
             </div>
             <div>
-              <label className="label">Committee Chairperson</label>
+              <label className="label">Committee chair</label>
               <input value={editingCom.chair} onChange={(e) => setEditingCom({ ...editingCom, chair: e.target.value })} className="input" required />
             </div>
             <div>
@@ -541,7 +536,7 @@ export default function AdminLeadership() {
               <input value={editingCom.membersText} onChange={(e) => setEditingCom({ ...editingCom, membersText: e.target.value })} className="input" placeholder="Kwame Asante, Akosua Mensah..." />
             </div>
             <div>
-              <label className="label">Mandate / Responsibilities</label>
+              <label className="label">What the committee does</label>
               <textarea rows={3} value={editingCom.mandate} onChange={(e) => setEditingCom({ ...editingCom, mandate: e.target.value })} className="input" required />
             </div>
             <button type="submit" className="btn-primary w-full">Save Committee</button>
