@@ -1,3 +1,4 @@
+import { activityText } from '../lib/activityText'
 import { useState, useEffect, useRef } from 'react'
 import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
 import { Menu, X, Bell, Search, ChevronDown, LogOut, User, Settings, Home } from 'lucide-react'
@@ -212,8 +213,8 @@ export default function MemberLayout() {
                           onClick={() => setNotifOpen(false)}
                           className={`block rounded-lg px-3 py-2 hover:bg-ink-50 ${!n.read ? 'bg-brand-50/40' : ''}`}
                         >
-                          <p className="text-sm font-medium text-ink-800">{n.title}</p>
-                          <p className="line-clamp-2 text-xs text-ink-500">{n.message}</p>
+                          <p className="text-sm font-medium text-ink-800">{activityText(n.title)}</p>
+                          <p className="line-clamp-2 text-xs text-ink-500">{activityText(n.message)}</p>
                         </Link>
                       ))}
                     </>

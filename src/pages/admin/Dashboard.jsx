@@ -1,3 +1,4 @@
+import { activityText } from '../../lib/activityText'
 import { Link } from 'react-router-dom'
 import {
   Users, UserPlus, Wallet, CalendarDays, CalendarClock, ClipboardCheck, TrendingUp,
@@ -290,15 +291,15 @@ export default function AdminDashboard() {
               <div className="space-y-2.5">
                 {(db.notifications || []).filter((n) => n.audience === 'Administrators' || !n.userId).slice(0, 3).map((n) => (
                   <div key={n.id} className={`rounded-lg p-3 text-xs ${!n.read ? 'border border-brand-200 bg-brand-50/50' : 'bg-ink-50'}`}>
-                    <p className="font-semibold text-ink-900">{n.title}</p>
-                    <p className="mt-0.5 line-clamp-2 text-ink-600">{n.message}</p>
+                    <p className="font-semibold text-ink-900">{activityText(n.title)}</p>
+                    <p className="mt-0.5 line-clamp-2 text-ink-600">{activityText(n.message)}</p>
                     <p className="mt-0.5 text-[11px] text-ink-400">{n.date}</p>
                   </div>
                 ))}
                 {(db.auditLogs || []).slice(0, 3).map((log) => (
                   <div key={log.id} className="rounded-lg bg-ink-50 p-3 text-xs">
                     <p className="font-semibold text-ink-800">{log.action.replace(/_/g, ' ')}</p>
-                    <p className="mt-0.5 text-ink-500">{log.actor} &middot; {log.target}</p>
+                    <p className="mt-0.5 text-ink-500">{log.actor} &middot; {activityText(log.target)}</p>
                     <p className="mt-0.5 text-[11px] text-ink-400">{log.timestamp}</p>
                   </div>
                 ))}

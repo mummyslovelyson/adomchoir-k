@@ -1,3 +1,4 @@
+import { activityText } from '../../lib/activityText'
 import { dataApi, getApiError } from '../../lib/api'
 import { useState, useMemo } from 'react'
 import {
@@ -618,7 +619,11 @@ export default function AdminMembers() {
                     <div className="space-y-1.5">
                       {profileData.audits.slice(0, 10).map((a) => (
                         <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink-100 bg-ink-50 px-3 py-2">
-                          <span><strong>{a.action}</strong> | {a.target} {a.details ? `(${a.details})` : ''}</span>
+                          <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                            <strong className="block">{a.action.replaceAll('_', ' ')}</strong>
+                            <span>{activityText(a.target)}</span>
+                            {a.details && <p className="text-ink-600">{activityText(a.details)}</p>}
+                          </div>
                           <span className="font-mono text-ink-500">{a.timestamp}</span>
                         </div>
                       ))}

@@ -1,3 +1,4 @@
+import { activityText } from '../lib/activityText'
 import { useState, useEffect, useRef } from 'react'
 import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
 import {
@@ -98,7 +99,7 @@ export default function AdminLayout() {
         freshNotifs.forEach((n) => {
           if (!seenAlertIdsRef.current.has(n.id)) {
             seenAlertIdsRef.current.add(n.id)
-            pushToast(`${n.title}: ${n.message}`, n.type === 'warning' || n.type === 'error' ? 'error' : 'info')
+            pushToast(`${activityText(n.title)}: ${activityText(n.message)}`, n.type === 'warning' || n.type === 'error' ? 'error' : 'info')
           }
         })
       }
@@ -311,11 +312,11 @@ export default function AdminLayout() {
                         >
                           <div className="flex items-start justify-between gap-2">
                             <span className={`font-semibold ${n.type === 'warning' || n.type === 'error' ? 'text-accent-800' : 'text-ink-900'}`}>
-                              {n.title}
+                              {activityText(n.title)}
                             </span>
                             {!n.read && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-600" />}
                           </div>
-                          <p className="mt-0.5 line-clamp-2 text-ink-600">{n.message}</p>
+                          <p className="mt-0.5 line-clamp-2 text-ink-600">{activityText(n.message)}</p>
                           <p className="mt-0.5 text-[10px] text-ink-400">{n.date}</p>
                         </Link>
                       ))
