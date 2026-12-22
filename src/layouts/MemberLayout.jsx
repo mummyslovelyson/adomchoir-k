@@ -65,8 +65,19 @@ export default function MemberLayout() {
       if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false)
       if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false)
     }
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setSidebarOpen(false)
+        setMenuOpen(false)
+        setNotifOpen(false)
+      }
+    }
     document.addEventListener('mousedown', onClick)
-    return () => document.removeEventListener('mousedown', onClick)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onClick)
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [])
 
   const db = useDatabaseStore(s => s.db)
@@ -122,15 +133,15 @@ export default function MemberLayout() {
     : []
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-ink-50">
+    <div className="flex h-screen supports-[height:100dvh]:h-dvh w-full overflow-hidden overscroll-none bg-ink-50">
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 shrink-0 flex-col border-r border-ink-200 bg-white transition-transform lg:static lg:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 max-w-full shrink-0 flex-col border-r border-ink-200 bg-white lg:visible lg:static lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : 'invisible -translate-x-full'
         }`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-ink-200 px-4">
           <Link to="/"><Logo size="sm" /></Link>
-          <button className="lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Close menu">
+          <button className="shrink-0 p-2 lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Close menu">
             <X size={20} />
           </button>
         </div>
@@ -142,13 +153,13 @@ export default function MemberLayout() {
       </aside>
 
       {sidebarOpen && (
-        <div className="fixed inset-0 z-30 bg-ink-950/40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 z-[35] bg-ink-950/40 lg:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         <header className="z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-ink-200 bg-white px-4 lg:px-8">
           <div className="flex items-center gap-3">
-            <button className="rounded-lg p-2 hover:bg-ink-100 lg:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
+            <button className="rounded-lg p-2 hover:bg-ink-100 lg:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open menu" aria-expanded={sidebarOpen}>
               <Menu size={20} />
             </button>
             <div className="relative hidden sm:block">
@@ -178,9 +189,9 @@ export default function MemberLayout() {
           <div className="flex shrink-0 items-center gap-2">
             <div className="relative" ref={notifRef}>
               <button
-                className="relative rounded-lg p-2 text-ink-600 hover:bg-ink-100"
+                className="relative rounded-lg p-2.5 text-ink-600 hover:bg-ink-100"
                 onClick={() => setNotifOpen(!notifOpen)}
-                aria-label="Notifications"
+                aria-label="Notifications" aria-expanded={notifOpen}
               >
                 <Bell size={19} />
                 {unreadAlerts.length > 0 && (
@@ -188,7 +199,7 @@ export default function MemberLayout() {
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-80 rounded-xl border border-ink-200 bg-white p-2 shadow-card-hover">
+                <div className="fixed inset-x-3 top-16 z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain [overflow-wrap:anywhere] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-xl border border-ink-200 bg-white p-2 shadow-card-hover">
                   {notifications.length > 0 && (
                     <>
                       <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink-500">
@@ -226,19 +237,20 @@ export default function MemberLayout() {
             <div className="relative" ref={menuRef}>
               <button
                 className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-ink-100"
+                aria-label="Account menu" aria-expanded={menuOpen}
                 onClick={() => setMenuOpen(!menuOpen)}
               >
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">
                   {user?.name?.charAt(0) || 'M'}
                 </div>
-                <div className="hidden max-w-[160px] text-left sm:block">
+                <div className="hidden max-w-[160px] text-left md:block">
                   <p className="truncate text-sm font-semibold leading-tight text-ink-900">{user?.name}</p>
                   <p className="truncate text-xs leading-tight text-ink-500">{getRoleLabel(user?.role)}</p>
                 </div>
                 <ChevronDown size={15} className="shrink-0 text-ink-400" />
               </button>
               {menuOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-ink-200 bg-white py-1.5 shadow-card-hover">
+                <div className="absolute right-0 z-50 mt-2 max-h-[calc(100dvh-5rem)] w-52 overflow-y-auto overscroll-contain rounded-xl border border-ink-200 bg-white py-1.5 shadow-card-hover">
                   <button
                     className="flex w-full items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-ink-50"
                     onClick={() => { setMenuOpen(false); navigate('/member/profile') }}
@@ -272,7 +284,7 @@ export default function MemberLayout() {
           </div>
         </header>
 
-        <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-8" style={{ scrollbarGutter: 'stable' }}>
+        <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3 sm:p-5 lg:p-8" style={{ scrollbarGutter: 'stable' }}>
           {!hydrated ? <WorkspaceSkeleton title="Loading your member portal" /> : <Outlet />}
         </main>
       </div>

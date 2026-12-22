@@ -54,6 +54,18 @@
     @apply rounded-xl border border-ink-200 bg-white shadow-card;
   }
 
+  .member-metrics > .card {
+    @apply min-w-0 flex-col items-start gap-2 p-3 sm:p-4 md:flex-row md:items-center xl:flex-col xl:items-start 2xl:flex-row 2xl:items-center;
+  }
+
+  .member-metrics .truncate {
+    @apply whitespace-normal overflow-visible;
+  }
+
+  .member-metrics .tabular-nums {
+    @apply text-lg sm:text-xl;
+  }
+
   .badge {
     @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
   }
