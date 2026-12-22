@@ -2,6 +2,10 @@
   "installCommand": "npm ci",
   "rewrites": [
     {
+      "source": "/api/v1/health",
+      "destination": "https://adomchoir-backend.onrender.com/health"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://adomchoir-backend.onrender.com/api/:path*"
     },

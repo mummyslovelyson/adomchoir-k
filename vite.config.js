@@ -6,6 +6,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      '/api/v1/health': {
+        target: 'http://localhost:5001',
+        rewrite: () => '/health',
+      },
       '/api': {
         target: 'http://localhost:5001',
         changeOrigin: true,

@@ -78,8 +78,28 @@ const unwrap = (res) => {
   return body
 }
 
+const isGatewayError = (err) => [502, 503, 504].includes(err?.response?.status)
+let lastReady = 0
+
+// Retry only read-only requests. Never replay login or payment submissions.
+async function readWhenReady(url) {
+  const delays = [0, 2000, 5000, 10000]
+  for (const delay of delays) {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
+    try {
+      const response = await api.get(url)
+      lastReady = Date.now()
+      return response
+    } catch (err) {
+      if (!isGatewayError(err) || delay === delays.at(-1)) throw err
+    }
+  }
+}
+
 export const getApiError = (err, fallback = 'Request failed. Please ensure the backend server is connected.') =>
-  err?.response?.data?.message || err?.response?.data?.error || err?.message || fallback
+  isGatewayError(err)
+    ? 'The server is temporarily unavailable. Please try again in a moment.'
+    : err?.response?.data?.message || err?.response?.data?.error || err?.message || fallback
 
 // Availability: the access token only lives in memory, so a page reload (or the
 // 15-minute token expiry) leaves authenticated requests tokenless. The 7-day
@@ -94,6 +114,9 @@ export const refreshSession = async () => {
 
 export const authApi = {
   login: async (identifier, password, portal = 'member') => {
+    if (Date.now() - lastReady > 60000 && API_BASE_URL === '/api/v1') {
+      await readWhenReady('/health')
+    }
     const res = await api.post(portal === 'admin' ? '/auth/admin/login' : '/auth/login', {
       identifier,
       password,
@@ -128,7 +151,7 @@ export const authApi = {
 }
 
 export const dataApi = {
-  bootstrap: async () => unwrap(await api.get('/bootstrap')),
+  bootstrap: async () => unwrap(await readWhenReady('/bootstrap')),
   fetchUsers: async () => unwrap(await api.get('/users')),
   syncDatabase: async (db) => unwrap(await api.put('/state', { db })),
   syncUsers: async (users) => unwrap(await api.put('/users/sync', { users })),
