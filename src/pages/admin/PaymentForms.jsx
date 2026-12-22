@@ -220,7 +220,7 @@ export default function AdminPaymentForms() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="label">Payment Title *</label>
-                <input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} className="input" placeholder="e.g. Monthly Dues — December 2026" required />
+                <input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} className="input" placeholder="e.g. Monthly dues for December 2026" required />
               </div>
               <div>
                 <label className="label">Payment Category *</label>

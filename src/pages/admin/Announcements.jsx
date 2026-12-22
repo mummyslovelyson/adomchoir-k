@@ -75,7 +75,7 @@ export default function AdminAnnouncements() {
 
   const printMinutes = (m) => {
     openPrintableReport(
-      `${m.title} — Official Minutes`,
+      `${m.title} meeting minutes`,
       `<p><strong>Type:</strong> ${m.type} &middot; <strong>Date:</strong> ${formatDate(m.date)} &middot; <strong>Venue:</strong> ${m.venue}</p>
        <p><strong>Attendees:</strong> ${m.attendees}</p>
        <pre style="white-space:pre-wrap;font-family:inherit;margin-top:16px;line-height:1.7">${m.minutes}</pre>`,

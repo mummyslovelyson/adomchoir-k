@@ -78,7 +78,7 @@ export default function MemberDashboard() {
                   <Badge status="Published">{r.category}</Badge>
                 </div>
                 <p className="mt-1 text-xs text-ink-500">
-                  {formatDate(r.date)} &middot; {formatTime(r.start)} — {formatTime(r.end)} &middot; {r.venue}
+                  {formatDate(r.date)} &middot; {formatTime(r.start)} to {formatTime(r.end)} &middot; {r.venue}
                 </p>
                 {r.songs?.length > 0 && (
                   <p className="mt-1.5 text-xs text-brand-700">Songs: {r.songs.join(', ')}</p>

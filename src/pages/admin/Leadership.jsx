@@ -217,7 +217,7 @@ export default function AdminLeadership() {
               <button
                 onClick={() =>
                   setEditing({
-                    name: '', position: '', voice: 'Tenor', term: '2026 — 2028', status: 'Active',
+                    name: '', position: '', voice: 'Tenor', term: '2026 to 2028', status: 'Active',
                     email: '', bio: '', createLogin: true, assignedRole: 'president', loginPassword: generatePassword(), mfaEnabled: false,
                   })
                 }
@@ -242,7 +242,7 @@ export default function AdminLeadership() {
       {tab === 'executives' && (
         <DataTable
           columns={[
-            { key: 'name', label: 'Office Holder', sortable: true, render: (l) => <div><p className="font-semibold text-ink-900">{l.name}</p><p className="text-xs text-ink-400">{l.email || '\u2014'}</p></div> },
+            { key: 'name', label: 'Office Holder', sortable: true, render: (l) => <div><p className="font-semibold text-ink-900">{l.name}</p><p className="text-xs text-ink-400">{l.email || ''}</p></div> },
             { key: 'position', label: 'Position', sortable: true },
             {
               key: 'role',
@@ -365,7 +365,7 @@ export default function AdminLeadership() {
               </div>
               <div>
                 <label className="label">Term of Office</label>
-                <input value={editing.term} onChange={(e) => setEditing({ ...editing, term: e.target.value })} className="input" placeholder="2026 — 2028" required />
+                <input value={editing.term} onChange={(e) => setEditing({ ...editing, term: e.target.value })} className="input" placeholder="2026 to 2028" required />
               </div>
               <div>
                 <label className="label">Email for signing in</label>

@@ -209,7 +209,7 @@ export default function Auditions() {
                           {p.audition_type === 'Virtual' ? <Video size={13} className="text-brand-600" /> : <MapPin size={13} className="text-brand-600" />}
                           <strong>Venue:</strong> {p.venue}
                         </p>
-                        <p><strong>Apply Window:</strong> {formatDate(p.registration_open_date)} &ndash; {formatDate(p.registration_close_date)}</p>
+                        <p><strong>Apply Window:</strong> {formatDate(p.registration_open_date)} to {formatDate(p.registration_close_date)}</p>
                       </div>
                       {p.requirements && (
                         <p className="text-xs text-ink-500"><strong>Preparation:</strong> {p.requirements}</p>
@@ -347,7 +347,7 @@ export default function Auditions() {
                   <PhotoCaptureField
                     value={form.profilePhotoUrl}
                     onChange={(url) => setForm({ ...form, profilePhotoUrl: url })}
-                    label="Candidate Photo (Optional — Upload or Camera)"
+                    label="Candidate photo (optional, upload or take a photo)"
                     initials={form.fullName || 'A'}
                   />
 
@@ -429,7 +429,7 @@ export default function Auditions() {
                     <div className="rounded-lg border border-brand-200 bg-brand-50/60 p-3 space-y-1">
                       <p className="font-bold text-brand-900">Scheduled Audition Session</p>
                       <p><strong>Date:</strong> {formatDate(tracked.schedule.date)}</p>
-                      <p><strong>Time:</strong> {String(tracked.schedule.startTime).slice(0, 5)} &ndash; {String(tracked.schedule.endTime).slice(0, 5)}</p>
+                      <p><strong>Time:</strong> {String(tracked.schedule.startTime).slice(0, 5)} to {String(tracked.schedule.endTime).slice(0, 5)}</p>
                       <p><strong>Venue / Link:</strong> {tracked.schedule.venue || tracked.schedule.meetingLink}</p>
                       {tracked.schedule.instructions && <p><strong>Notes:</strong> {tracked.schedule.instructions}</p>}
                     </div>

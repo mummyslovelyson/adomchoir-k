@@ -99,7 +99,7 @@ export default function Music() {
       return
     }
     openPrintableReport(
-      `${song.title} — Lyrics & Score Sheet`,
+      `${song.title} lyrics and score`,
       `<p><strong>Composer:</strong> ${song.composer} &middot; <strong>Arranger:</strong> ${song.arranger || 'Adom Choir'} &middot; <strong>Voicing:</strong> ${song.voice}</p>
        <pre style="white-space:pre-wrap;font-family:Georgia,serif;font-size:15px;margin-top:20px;line-height:1.8">${song.lyrics || song.description}</pre>`,
     )
@@ -181,7 +181,7 @@ export default function Music() {
         </div>
       </section>
 
-      <Modal open={Boolean(lyricsSong)} onClose={() => setLyricsSong(null)} title={lyricsSong ? `${lyricsSong.title} — Lyrics` : ''}>
+      <Modal open={Boolean(lyricsSong)} onClose={() => setLyricsSong(null)} title={lyricsSong ? `${lyricsSong.title} lyrics` : ''}>
         {lyricsSong && (
           <div className="space-y-4">
             <div className="text-xs text-ink-500">

@@ -123,14 +123,14 @@ export default function MemberProfile() {
     try {
       await memberApi.sendMessage({
         voiceGroup: 'Membership Officer',
-        subject: `Profile Change Request — ${user?.name}`,
+        subject: `Profile change request from ${user?.name}`,
         body: changeReason.trim(),
       })
       const latestDB = getDB()
       latestDB.messages = [
         {
           id: uid('msg'),
-          subject: `Profile Change Request — ${user?.name}`,
+          subject: `Profile change request from ${user?.name}`,
           category: 'Membership',
           audience: 'Membership Officer',
           participants: [user?.name, 'Membership Officer'],

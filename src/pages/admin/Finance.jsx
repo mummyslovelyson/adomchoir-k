@@ -269,7 +269,7 @@ export default function AdminFinance() {
           data={receipts}
           actions={(r) => (
             <button
-              onClick={() => openPrintableReport(`Official Receipt — ${r.receiptNo}`, `<p><strong>Receipt:</strong> ${r.receiptNo}</p><p><strong>Ref:</strong> ${r.ref}</p><p><strong>Payer:</strong> ${r.member}</p><p><strong>For:</strong> ${r.form}</p><p><strong>Amount:</strong> ${formatCurr(r.amount, r.currency)}</p><p><strong>Channel:</strong> ${r.method}</p><p><strong>Date:</strong> ${formatDate(r.date)}</p>`)}
+              onClick={() => openPrintableReport(`Official Receipt ${r.receiptNo}`, `<p><strong>Receipt:</strong> ${r.receiptNo}</p><p><strong>Ref:</strong> ${r.ref}</p><p><strong>Payer:</strong> ${r.member}</p><p><strong>For:</strong> ${r.form}</p><p><strong>Amount:</strong> ${formatCurr(r.amount, r.currency)}</p><p><strong>Channel:</strong> ${r.method}</p><p><strong>Date:</strong> ${formatDate(r.date)}</p>`)}
               className="btn-ghost btn-sm text-brand-700"
             >
               <Printer size={14} /> Print
@@ -342,7 +342,7 @@ export default function AdminFinance() {
             <div key={acc.id} className="card p-5">
               <div className="flex items-center justify-between">
                 <span className="badge bg-brand-50 text-brand-700">{acc.type}</span>
-                <span className="text-xs text-ink-400">Reconciled: {acc.lastReconciled ? formatDate(acc.lastReconciled) : '\u2014'}</span>
+                <span className="text-xs text-ink-400">Reconciled: {acc.lastReconciled ? formatDate(acc.lastReconciled) : 'Never'}</span>
               </div>
               <h3 className="mt-2 font-bold text-ink-900">{acc.name}</h3>
               <p className="mt-1 text-2xl font-bold text-brand-700">{formatMoney(acc.balance)}</p>

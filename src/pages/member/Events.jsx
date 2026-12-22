@@ -24,7 +24,7 @@ export default function MemberEvents() {
 
   const printTicket = (t) => {
     openPrintableReport(
-      `Event E-Ticket — ${t.number}`,
+      `Event E-Ticket ${t.number}`,
       `<p><strong>Event:</strong> ${t.event}</p>
        <p><strong>Ticket Holder:</strong> ${t.holder}</p>
        <p><strong>Category:</strong> ${t.category}</p>

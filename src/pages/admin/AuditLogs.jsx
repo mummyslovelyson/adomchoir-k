@@ -69,7 +69,7 @@ export default function AdminAuditLogs() {
               { key: 'actor', label: 'Who', sortable: true, render: (l) => <div><p className="font-semibold text-ink-900">{l.actor}</p><p className="text-xs text-ink-400">{l.actorRole}</p></div> },
               { key: 'action', label: 'Action', render: (l) => <Badge variant="brand">{l.action}</Badge> },
               { key: 'target', label: 'Record' },
-              { key: 'details', label: 'Metadata', render: (l) => <span className="text-xs text-ink-500">{l.details || '\u2014'}</span> },
+              { key: 'details', label: 'Metadata', render: (l) => <span className="text-xs text-ink-500">{l.details || ''}</span> },
               { key: 'ip', label: 'IP', render: (l) => <span className="font-mono text-xs text-ink-400">{l.ip}</span> },
             ]}
             data={filteredAudit}

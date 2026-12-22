@@ -81,7 +81,7 @@ export default function AdminLayout() {
 
   // Initialize seen alert IDs once, then poll the server and raise live toast alerts.
   // The poll never overwrites local state while a local edit is still syncing to the
-  // server (see isDbSyncPending in db.js) — that race made new records "disappear".
+  // server (see isDbSyncPending in db.js). That race made new records "disappear".
   useEffect(() => {
     const initialNotifs = (useDatabaseStore.getState().db?.notifications || [])
     initialNotifs.forEach((n) => seenAlertIdsRef.current.add(n.id))

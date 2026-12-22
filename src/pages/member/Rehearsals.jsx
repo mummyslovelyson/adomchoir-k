@@ -67,7 +67,7 @@ export default function MemberRehearsals() {
                   {att && <Badge status={att.status} />}
                 </div>
                 <div className="space-y-1 text-sm text-ink-600">
-                  <p className="flex items-center gap-2"><CalendarClock size={14} className="text-brand-600" /> {formatDate(r.date)} &middot; {formatTime(r.start)} — {formatTime(r.end)}</p>
+                  <p className="flex items-center gap-2"><CalendarClock size={14} className="text-brand-600" /> {formatDate(r.date)} &middot; {formatTime(r.start)} to {formatTime(r.end)}</p>
                   <p className="flex items-center gap-2"><MapPin size={14} className="text-brand-600" /> {r.venue}</p>
                 </div>
                 {r.songs?.length > 0 && (

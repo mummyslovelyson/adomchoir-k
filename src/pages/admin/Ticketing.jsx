@@ -50,7 +50,7 @@ export default function AdminTicketing() {
       if (idx >= 0) latestDB.tickets[idx] = ticket
       else latestDB.tickets = [ticket, ...(latestDB.tickets || [])]
       setDB(latestDB)
-      logAudit(user, 'TICKET_CHECKED_IN', ticket.number, `${ticket.holder} (${ticket.category}) — ${ticket.event}`, 'Ticketing')
+      logAudit(user, 'TICKET_CHECKED_IN', ticket.number, `${ticket.holder} (${ticket.category}) | ${ticket.event}`, 'Ticketing')
       setScanResult({ ok: true, tone: 'success', title: 'Checked in', message: `${ticket.holder} admitted (${ticket.category}).`, ticket })
       setScanCode('')
       pushToast(`Ticket ${ticket.number} checked in!`, 'success')
@@ -101,7 +101,7 @@ export default function AdminTicketing() {
     }
     latestDB.tickets = [ticket, ...(latestDB.tickets || [])]
     setDB(latestDB)
-    logAudit(user, 'COMPLIMENTARY_TICKET_ISSUED', num, `${compForm.holder} — ${evt.title}`, 'Ticketing')
+    logAudit(user, 'COMPLIMENTARY_TICKET_ISSUED', num, `${compForm.holder} | ${evt.title}`, 'Ticketing')
     setCompOpen(false)
     setCompForm({ eventId: latestDB.events?.[0]?.id || '', holder: '', email: '', category: 'Complimentary' })
     pushToast(`Complimentary ticket ${num} issued!`, 'success')
@@ -117,7 +117,7 @@ export default function AdminTicketing() {
     const refunded = evTickets.filter((t) => t.status === 'Refunded').length
     const rev = evOrders.reduce((s, o) => s + Number(o.total || 0), 0)
     openPrintableReport(
-      `Event Performance Report — ${ev.title}`,
+      `Performance report for ${ev.title}`,
       `<p><strong>Date:</strong> ${formatDate(ev.date)} &middot; <strong>Venue:</strong> ${ev.venue}</p>
        <table>
          <tr><th>Metric</th><th>Value</th></tr>
@@ -256,7 +256,7 @@ export default function AdminTicketing() {
               { key: 'category', label: 'Category' },
               { key: 'orderRef', label: 'Purchase Ref', render: (t) => <span className="font-mono text-xs">{t.orderRef || t.orderId}</span> },
               { key: 'status', label: 'Status', render: (t) => <Badge status={t.status} /> },
-              { key: 'checkedInAt', label: 'Check-In', render: (t) => t.checkedInAt || '\u2014' },
+              { key: 'checkedInAt', label: 'Check-In', render: (t) => t.checkedInAt || 'Not checked in' },
             ]}
             data={filteredTickets}
             actions={(t) =>

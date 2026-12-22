@@ -288,7 +288,7 @@ export default function AdminUsers() {
             { key: 'timestamp', label: 'Timestamp', sortable: true, render: (l) => <span className="font-mono text-xs">{l.timestamp}</span> },
             { key: 'name', label: 'User', sortable: true },
             { key: 'email', label: 'Email' },
-            { key: 'role', label: 'Role', render: (l) => (l.role && l.role !== '-' ? getRoleLabel(l.role) : '\u2014') },
+            { key: 'role', label: 'Role', render: (l) => (l.role && l.role !== '-' ? getRoleLabel(l.role) : 'Not recorded') },
             { key: 'device', label: 'Browser or device' },
             { key: 'status', label: 'Result', render: (l) => <Badge status={l.status === 'Success' ? 'Active' : 'Suspended'}>{l.status}</Badge> },
           ]}
@@ -306,7 +306,7 @@ export default function AdminUsers() {
                 <select onChange={(e) => prefillFromPerson(e.target.value)} className="input" defaultValue="">
                   <option value="">Select a name or fill in the details below</option>
                   {(dbState.leadership || []).filter((l) => l.email).map((l) => (
-                    <option key={l.id} value={l.email}>[Executive] {l.name} — {l.position}</option>
+                    <option key={l.id} value={l.email}>[Executive] {l.name} | {l.position}</option>
                   ))}
                   {(dbState.members || []).map((m) => (
                     <option key={m.id} value={m.email}>[Member] {m.name} ({m.voice})</option>

@@ -55,7 +55,7 @@ export default function MemberMusic() {
 
   const downloadSheet = (song) => {
     openPrintableReport(
-      `${song.title} — Member Practice Score`,
+      `${song.title} practice score`,
       `<p><strong>Composer:</strong> ${song.composer} &middot; <strong>Arranger:</strong> ${song.arranger || 'Adom Choir'} &middot; <strong>Sheet File:</strong> ${song.sheetMusic || 'SATB_Score.pdf'}</p>
        <pre style="white-space:pre-wrap;font-family:Georgia,serif;font-size:15px;margin-top:20px;line-height:1.8">${song.lyrics || song.description}</pre>`,
     )
@@ -151,7 +151,7 @@ export default function MemberMusic() {
         </div>
       )}
 
-      <Modal open={Boolean(lyricsSong)} onClose={() => setLyricsSong(null)} title={lyricsSong ? `${lyricsSong.title} — Lyrics` : ''}>
+      <Modal open={Boolean(lyricsSong)} onClose={() => setLyricsSong(null)} title={lyricsSong ? `${lyricsSong.title} lyrics` : ''}>
         {lyricsSong && (
           <pre className="whitespace-pre-wrap rounded-xl bg-ink-50 p-4 font-sans text-sm leading-relaxed text-ink-800">
             {lyricsSong.lyrics || 'No lyrics attached yet.'}

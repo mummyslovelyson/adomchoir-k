@@ -134,7 +134,7 @@ export default function AdminApplications() {
               <p><strong>Phone:</strong> {selected.phone}</p>
               <p><strong>Preferred Voice:</strong> {selected.voice}</p>
               <p><strong>Instruments:</strong> {selected.instruments || 'None'}</p>
-              <p><strong>Address:</strong> {selected.address || '\u2014'}</p>
+              <p><strong>Address:</strong> {selected.address || 'Not recorded'}</p>
               <p><strong>Submitted:</strong> {formatDate(selected.submitted)}</p>
               <p className="sm:col-span-2"><strong>Experience:</strong> {selected.experience}</p>
             </div>

@@ -71,7 +71,7 @@ export default function Donate() {
   const printReceipt = () => {
     if (!receipt) return
     openPrintableReport(
-      `Donation Receipt — ${receipt.ref}`,
+      `Donation Receipt ${receipt.ref}`,
       `<p><strong>Donor:</strong> ${receipt.donor}</p>
        <p><strong>Campaign:</strong> ${receipt.campaign}</p>
        <p><strong>Amount:</strong> ${formatMoney(receipt.amount)}</p>
@@ -164,8 +164,8 @@ export default function Donate() {
                   <div>
                     <label className="label">Payment Method</label>
                     <select value={method} onChange={(e) => setMethod(e.target.value)} className="input">
-                      <option value="Paystack Mobile Money">Paystack — Mobile Money</option>
-                      <option value="Paystack Card">Paystack — Visa / Mastercard</option>
+                      <option value="Paystack Mobile Money">Paystack Mobile Money</option>
+                      <option value="Paystack Card">Paystack Visa / Mastercard</option>
                       <option value="Bank Transfer">Bank Transfer</option>
                     </select>
                   </div>
