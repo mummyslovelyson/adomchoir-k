@@ -1,3 +1,4 @@
+import { audioTracks } from '../../lib/audioTracks'
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Play, Pause, FileText, Download, Music as MusicIcon } from 'lucide-react'
@@ -10,6 +11,7 @@ import { openPrintableReport } from '../../lib/utils'
 import { Link } from 'react-router-dom'
 
 function AudioPlayerItem({ song, isPlaying, onPlay, onViewLyrics, onDownloadScore }) {
+  const recording = audioTracks(song).find(track => track.part === 'Full')
   const audioRef = useRef(null)
   const [progress, setProgress] = useState(0)
 
@@ -24,9 +26,9 @@ function AudioPlayerItem({ song, isPlaying, onPlay, onViewLyrics, onDownloadScor
   useEffect(() => {
     const audio = audioRef.current
     if (!audio) return
-    if (isPlaying) audio.play().catch(() => {})
+    if (isPlaying) audio.play().catch(() => onPlay(null))
     else audio.pause()
-  }, [isPlaying])
+  }, [isPlaying, onPlay])
 
   const toggle = () => {
     if (isPlaying) {
@@ -39,10 +41,12 @@ function AudioPlayerItem({ song, isPlaying, onPlay, onViewLyrics, onDownloadScor
 
   return (
     <div className="card flex items-center gap-4 p-4 transition-shadow hover:shadow-card-hover">
-      <audio ref={audioRef} src={`https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3?filename=music-Piano-Volleyball-11835.mp3&t=${song.id}`} preload="none" onEnded={() => onPlay(null)} />
+      <audio ref={audioRef} src={recording?.url} preload="none" onEnded={() => onPlay(null)} />
       <button
+        disabled={!recording}
+        title={recording ? song.title : "No recording available"}
         onClick={toggle}
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-colors ${
+        className={`flex disabled:opacity-40 h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-colors ${
           isPlaying ? 'bg-brand-800' : 'bg-brand-600 hover:bg-brand-700'
         }`}
         aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`}
@@ -99,7 +103,7 @@ export default function Music() {
       return
     }
     openPrintableReport(
-      `${song.title} | Lyrics & Score Sheet`,
+      `${song.title} lyrics and score`,
       `<p><strong>Composer:</strong> ${song.composer} &middot; <strong>Arranger:</strong> ${song.arranger || 'Adom Choir'} &middot; <strong>Voicing:</strong> ${song.voice}</p>
        <pre style="white-space:pre-wrap;font-family:Georgia,serif;font-size:15px;margin-top:20px;line-height:1.8">${song.lyrics || song.description}</pre>`,
     )
@@ -113,7 +117,7 @@ export default function Music() {
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Listen</motion.p>
           <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="mt-2 text-4xl font-bold sm:text-5xl">Music Library</motion.h1>
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="mt-3 max-w-2xl text-ink-500">
-            Stream our recordings, browse albums and explore the songs that define the Adom sound.
+            Choose a song to listen to, or browse our albums.
           </motion.p>
         </div>
       </section>
@@ -171,10 +175,9 @@ export default function Music() {
           {!user && (
             <div className="card mt-10 flex flex-col items-center gap-3 p-8 text-center">
               <MusicIcon size={28} className="text-brand-600" />
-              <h3 className="text-lg font-semibold">Members Have Full Access</h3>
+              <h3 className="text-lg font-semibold">Practising for rehearsal?</h3>
               <p className="max-w-md text-sm text-ink-500">
-                Registered choir members can access practice tracks, sheet music, lyrics and
-                voice-part recordings through their dashboard.
+                Sign in for sheet music, lyrics and recordings of your voice part.
               </p>
               <Link to="/login" className="btn-primary mt-2">Member Login</Link>
             </div>
@@ -182,7 +185,7 @@ export default function Music() {
         </div>
       </section>
 
-      <Modal open={Boolean(lyricsSong)} onClose={() => setLyricsSong(null)} title={lyricsSong ? `${lyricsSong.title} | Lyrics` : ''}>
+      <Modal open={Boolean(lyricsSong)} onClose={() => setLyricsSong(null)} title={lyricsSong ? `${lyricsSong.title} lyrics` : ''}>
         {lyricsSong && (
           <div className="space-y-4">
             <div className="text-xs text-ink-500">
@@ -190,7 +193,7 @@ export default function Music() {
             </div>
             <p className="text-sm text-ink-600">{lyricsSong.description}</p>
             <pre className="whitespace-pre-wrap rounded-xl bg-ink-50 p-4 font-sans text-sm leading-relaxed text-ink-800">
-              {lyricsSong.lyrics || 'Lyrics will be uploaded by the Music Director shortly.'}
+              {lyricsSong.lyrics || 'Lyrics aren’t available for this song yet.'}
             </pre>
           </div>
         )}

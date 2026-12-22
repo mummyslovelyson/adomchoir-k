@@ -1,3 +1,5 @@
+import RecordingShelf from '../../components/ui/RecordingShelf'
+import { api, getApiError } from '../../lib/api'
 import { useState } from 'react'
 import { Music as MusicIcon, Plus, Edit, Trash2, Lock, Globe } from 'lucide-react'
 import { getDB, setDB, uid, logAudit, useDatabaseStore } from '../../lib/db'
@@ -18,9 +20,31 @@ export default function AdminMusic() {
   const canEdit = hasPermission(user?.role, 'music', 'edit')
   const canDelete = hasPermission(user?.role, 'music', 'delete')
 
+  const [uploading, setUploading] = useState(false)
+  const uploadRecording = async file => {
+    if (!file) return
+    const body = new FormData()
+    body.append('file', file)
+    setUploading(true)
+    try {
+      const response = await api.post('/media/recordings', body, { headers: { 'Content-Type': undefined } })
+      const url = response.data?.data?.url
+      if (!url) throw new Error('Missing audio link')
+      setEditingSong(current => current && { ...current, audioUrl: url })
+      pushToast('Recording attached. Save the song to publish your changes.', 'success')
+    } catch (error) {
+      pushToast(getApiError(error, 'Upload failed. You can also paste a direct recording link.'), 'error')
+    } finally { setUploading(false) }
+  }
+
   const saveSong = (e) => {
     e.preventDefault()
     const latestDB = getDB()
+    if (uploading) return
+    if (editingSong.audioUrl?.trim() && !/^https?:\/\//i.test(editingSong.audioUrl.trim())) {
+      pushToast('Enter a direct recording link beginning with https://.', 'error')
+      return
+    }
     const isNew = !editingSong.id
     const assignedTo = typeof editingSong.assignedToText === 'string'
       ? editingSong.assignedToText.split(',').map((s) => s.trim()).filter(Boolean)
@@ -34,7 +58,7 @@ export default function AdminMusic() {
       sheetMusic: editingSong.sheetUrl || editingSong.sheetMusic || '',
       audioUrl: editingSong.audioUrl || '',
       assignedTo: assignedTo.length ? assignedTo : ['All'],
-      practiceTracks: editingSong.practiceTracks || { Full: true, Soprano: true, Alto: true, Tenor: true, Bass: true },
+      practiceTracks: editingSong.practiceTracks || {},
     }
     delete record.assignedToText
 
@@ -93,6 +117,7 @@ export default function AdminMusic() {
         }
       />
 
+      <RecordingShelf editSong={canEdit ? song => setEditingSong({ ...song, assignedToText: (song.assignedTo || ['All']).join(', ') }) : null} />
       <Tabs active={tab} onChange={setTab} tabs={[{ id: 'songs', label: `Songs (${(dbState.songs || []).length})` }, { id: 'albums', label: `Albums (${(dbState.albums || []).length})` }]} />
 
       {tab === 'songs' && (
@@ -150,7 +175,7 @@ export default function AdminMusic() {
         </div>
       )}
 
-      <Modal open={Boolean(editingSong)} onClose={() => setEditingSong(null)} title={editingSong?.id ? 'Edit Song' : 'Add a song'} size="lg">
+      <Modal open={Boolean(editingSong)} onClose={() => { if (!uploading) setEditingSong(null) }} title={editingSong?.id ? 'Edit Song' : 'Add a song'} size="lg">
         {editingSong && (
           <form onSubmit={saveSong} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -205,7 +230,12 @@ export default function AdminMusic() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="label">Link to a practice recording (optional)</label>
+                <label className="label">Attach an MP3 or WAV recording
+                  <input type="file" accept=".mp3,.wav" disabled={uploading} className="input mt-1" onChange={e => uploadRecording(e.target.files?.[0])} />
+                </label>
+                {uploading && <p role="status">Uploading recording...</p>}
+                {editingSong.audioUrl && <audio controls className="my-2 w-full" preload="none" src={editingSong.audioUrl} />}
+                <label className="label">Full choir audio link (optional)</label>
                 <input
                   value={editingSong.audioUrl || ''}
                   onChange={(e) => setEditingSong({ ...editingSong, audioUrl: e.target.value })}
@@ -219,25 +249,21 @@ export default function AdminMusic() {
               <input value={editingSong.description || ''} onChange={(e) => setEditingSong({ ...editingSong, description: e.target.value })} className="input" />
             </div>
             <div>
-              <label className="label">Practice recordings</label>
-              <div className="flex flex-wrap gap-3">
-                {['Full', 'Soprano', 'Alto', 'Tenor', 'Bass'].map((part) => (
-                  <label key={part} className="flex items-center gap-1.5 rounded-lg bg-ink-50 px-3 py-1.5 text-xs font-medium">
-                    <input
-                      type="checkbox"
-                      checked={editingSong.practiceTracks?.[part] !== false}
-                      onChange={(e) =>
-                        setEditingSong({
-                          ...editingSong,
-                          practiceTracks: {
-                            ...(editingSong.practiceTracks || { Full: true, Soprano: true, Alto: true, Tenor: true, Bass: true }),
-                            [part]: e.target.checked,
-                          },
-                        })
-                      }
-                      className="rounded border-ink-300 text-brand-600"
-                    />
+              <p className="label">Practice recordings by voice section (optional)</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {['Soprano', 'Alto', 'Tenor', 'Bass'].map(part => (
+                  <label key={part} className="label">
                     {part}
+                    <input
+                      type="url"
+                      placeholder="https://.../track.mp3"
+                      value={typeof editingSong.practiceTracks?.[part] === 'string' ? editingSong.practiceTracks[part] : ''}
+                      onChange={e => setEditingSong({
+                        ...editingSong,
+                        practiceTracks: { ...editingSong.practiceTracks, [part]: e.target.value },
+                      })}
+                      className="input mt-1"
+                    />
                   </label>
                 ))}
               </div>
@@ -250,7 +276,7 @@ export default function AdminMusic() {
               <input type="checkbox" checked={Boolean(editingSong.public)} onChange={(e) => setEditingSong({ ...editingSong, public: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
               Share on the public website. Leave unticked for members only.
             </label>
-            <button type="submit" className="btn-primary w-full"><MusicIcon size={15} /> Save Song</button>
+            <button type="submit" disabled={uploading} className="btn-primary w-full"><MusicIcon size={15} /> Save Song</button>
           </form>
         )}
       </Modal>

@@ -1,3 +1,5 @@
+import RecordingShelf from '../../components/ui/RecordingShelf'
+import { useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import {
   Plus, Trash2, Eye, EyeOff, Star, Newspaper, Video, Image as ImageIcon,
@@ -46,7 +48,9 @@ export default function AdminMedia() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
   const dbState = useDatabaseStore(s => s.db)
-  const [tab, setTab] = useState('photos')
+  const [params, setParams] = useSearchParams()
+  const tab = ['photos','videos','albums','news'].includes(params.get('tab')) ? params.get('tab') : 'photos'
+  const setTab = tab => setParams({ tab }, { replace: true })
   const [albumFilter, setAlbumFilter] = useState('')
   const [placementFilter, setPlacementFilter] = useState('all')
 
@@ -327,7 +331,7 @@ export default function AdminMedia() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Photos, videos and news"
+        title="Media library"
         subtitle="Choose photos for the website, share videos and publish choir news."
         actions={
           <>
@@ -338,6 +342,7 @@ export default function AdminMedia() {
         }
       />
 
+      <RecordingShelf editVideo={openEditVideo} />
       <Tabs
         active={tab}
         onChange={setTab}

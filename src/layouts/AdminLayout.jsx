@@ -34,7 +34,7 @@ const NAV = [
   { to: '/bookings', label: 'Bookings', icon: BookOpen, module: 'bookings', group: 'Commerce' },
   { to: '/announcements', label: 'Announcements', icon: Megaphone, module: 'announcements', group: 'Communication' },
   { to: '/messages', label: 'Messages', icon: MessageSquare, module: 'messages', group: 'Communication' },
-  { to: '/media', label: 'Photos, videos and news', icon: Image, module: 'media', group: 'Communication' },
+  { to: '/media', label: 'Media library', icon: Image, module: 'media', group: 'Communication' },
   { to: '/reports', label: 'Reports', icon: BarChart3, module: 'reports', group: 'System' },
   { to: '/users', label: 'User accounts', icon: UserCog, module: 'users', group: 'System' },
   { to: '/roles', label: 'Roles and permissions', icon: Shield, module: 'roles', group: 'System' },
