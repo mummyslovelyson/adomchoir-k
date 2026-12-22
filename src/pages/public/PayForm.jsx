@@ -143,7 +143,7 @@ export default function PayForm() {
 
         {receipt && (
           <div className="space-y-4 text-center">
-            <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
+            <CheckCircle2 size={44} className="mx-auto text-accent-700" />
             <h3 className="text-lg font-bold">{receipt.tx.status === 'Verified' ? 'Payment Verified!' : 'Pending Bank Transfer'}</h3>
             <p className="text-xs text-ink-600">Ref: <strong>{receipt.tx.ref}</strong>{receipt.rct ? ` · Receipt: ${receipt.rct.receiptNo}` : ''}</p>
             <div className="flex justify-center gap-2">

@@ -104,7 +104,7 @@ export default function Donate() {
             <div className="card p-6 sm:p-8">
               {receipt ? (
                 <div className="py-6 text-center">
-                  <CheckCircle2 size={48} className="mx-auto text-emerald-600" />
+                  <CheckCircle2 size={48} className="mx-auto text-accent-700" />
                   <h2 className="mt-4 text-2xl font-bold">Thank You for Your Gift!</h2>
                   <p className="mt-2 text-sm text-ink-600">
                     Receipt Reference: <strong>{receipt.ref}</strong> &middot; Amount: <strong className="text-brand-700">{formatMoney(receipt.amount)}</strong>

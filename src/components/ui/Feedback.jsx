@@ -75,8 +75,8 @@ export function Skeleton({ className = 'h-4 w-full' }) {
 export function ToastStack({ toasts, dismiss }) {
   const icons = { success: CheckCircle2, error: AlertCircle, info: Info }
   const styles = {
-    success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-    error: 'border-red-200 bg-red-50 text-red-900',
+    success: 'border-accent-200 bg-accent-50 text-accent-900',
+    error: 'border-brand-200 bg-brand-50 text-brand-900',
     info: 'border-ink-200 bg-ink-50 text-ink-900',
   }
   return (

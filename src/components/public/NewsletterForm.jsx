@@ -32,7 +32,7 @@ export default function NewsletterForm() {
   if (done) {
     return (
       <div className="flex h-full flex-col items-center justify-center py-8 text-center">
-        <CheckCircle2 size={40} className="mb-3 text-emerald-600" />
+        <CheckCircle2 size={40} className="mb-3 text-accent-700" />
         <h3 className="text-xl font-bold">You&apos;re Subscribed!</h3>
         <p className="mt-1.5 text-sm text-ink-500">Thank you for joining the Adom Choir mailing list.</p>
       </div>
@@ -56,7 +56,7 @@ export default function NewsletterForm() {
         />
         <button type="submit" className="btn-primary"><Send size={15} /> Subscribe</button>
       </form>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-sm text-brand-600">{error}</p>}
     </div>
   )
 }

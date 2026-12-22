@@ -197,7 +197,7 @@ export default function MemberPayments() {
                       <p><strong>Amount:</strong> {formatCurr(f.amount, f.currency)}</p>
                       <p><strong>Deadline:</strong> {formatDate(f.deadline)}</p>
                       {f.recurring && f.recurring !== 'None' && <p><strong>Schedule:</strong> {f.recurring}</p>}
-                      {paid > 0 && <p className="text-emerald-700"><strong>Paid so far:</strong> {formatCurr(paid, f.currency)}</p>}
+                      {paid > 0 && <p className="text-accent-700"><strong>Paid so far:</strong> {formatCurr(paid, f.currency)}</p>}
                     </div>
                     {f.attachmentName && f.attachmentData && (
                       <a
@@ -211,7 +211,7 @@ export default function MemberPayments() {
                   </div>
                   <div className="mt-5">
                     {balance === 0 ? (
-                      <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-50 py-2 text-xs font-semibold text-emerald-700">
+                      <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent-50 py-2 text-xs font-semibold text-accent-700">
                         <CheckCircle2 size={15} /> Paid in Full
                       </span>
                     ) : (
@@ -360,7 +360,7 @@ export default function MemberPayments() {
 
         {activeForm && step === 'done' && confirmedReceipt && (
           <div className="space-y-4 text-center">
-            <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
+            <CheckCircle2 size={44} className="mx-auto text-accent-700" />
             <h3 className="text-lg font-bold">
               {confirmedReceipt.tx.status === 'Verified' ? 'Payment Verified & Confirmed!' : 'Pending Payment Recorded'}
             </h3>
@@ -369,7 +369,7 @@ export default function MemberPayments() {
               {confirmedReceipt.receipt && <> &middot; Receipt: <strong>{confirmedReceipt.receipt.receiptNo}</strong></>}
             </p>
             {confirmedReceipt.tx.status === 'Pending' && (
-              <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+              <p className="rounded-lg bg-accent-50 p-3 text-xs text-accent-800">
                 Your payment will show as pending until the Treasurer confirms it.
               </p>
             )}

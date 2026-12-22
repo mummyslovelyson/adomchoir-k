@@ -106,7 +106,7 @@ export default function AdminMusic() {
               key: 'public',
               label: 'Visibility',
               render: (s) => (
-                <span className={`badge ${s.public ? 'bg-emerald-100 text-emerald-800' : 'bg-ink-100 text-ink-700'}`}>
+                <span className={`badge ${s.public ? 'bg-accent-100 text-accent-800' : 'bg-ink-100 text-ink-700'}`}>
                   {s.public ? <Globe size={11} /> : <Lock size={11} />}
                   {s.public ? 'Public' : 'Members Only'}
                 </span>
@@ -125,7 +125,7 @@ export default function AdminMusic() {
                 </button>
               )}
               {canDelete && (
-                <button onClick={() => setDeletingSong(s)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50">
+                <button onClick={() => setDeletingSong(s)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50">
                   <Trash2 size={15} />
                 </button>
               )}

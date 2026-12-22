@@ -78,7 +78,7 @@ export default function AdminMerchandise() {
         columns={[
           { key: 'name', label: 'Product', sortable: true, render: (p) => <div><p className="font-semibold text-ink-900">{p.name}</p><p className="text-xs text-ink-400">{p.category}</p></div> },
           { key: 'price', label: 'Price', sortable: true, render: (p) => formatMoney(p.price) },
-          { key: 'stock', label: 'Inventory', sortable: true, render: (p) => <span className={p.stock <= 5 ? 'font-semibold text-red-600' : ''}>{p.stock} units</span> },
+          { key: 'stock', label: 'Inventory', sortable: true, render: (p) => <span className={p.stock <= 5 ? 'font-semibold text-brand-600' : ''}>{p.stock} units</span> },
           { key: 'sizes', label: 'Variants', render: (p) => <span className="text-xs">{[...(p.sizes || []), ...(p.colours || [])].join(', ') || 'Standard'}</span> },
           { key: 'status', label: 'Status', render: (p) => <Badge status={p.status} /> },
         ]}
@@ -94,7 +94,7 @@ export default function AdminMerchandise() {
               </button>
             )}
             {canDelete && (
-              <button onClick={() => setDeleting(p)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"><Trash2 size={15} /></button>
+              <button onClick={() => setDeleting(p)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50"><Trash2 size={15} /></button>
             )}
           </div>
         )}

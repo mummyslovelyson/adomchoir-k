@@ -67,7 +67,7 @@ export default function ForgotPassword() {
 
         <div className="rounded-xl border border-ink-200/80 bg-white p-6 shadow-xl sm:p-8">
           {error && (
-            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div className="mb-4 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700">
               {error}
             </div>
           )}
@@ -128,7 +128,7 @@ export default function ForgotPassword() {
 
           {step === 'done' && (
             <div className="py-4 text-center">
-              <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
+              <CheckCircle2 size={44} className="mx-auto text-accent-700" />
               <h2 className="mt-3 text-xl font-bold">Password Updated</h2>
               <p className="mt-1 text-sm text-ink-500">You can now sign in with your new password.</p>
               <Link to="/login" className="btn-primary mt-5 w-full">Return to Login</Link>

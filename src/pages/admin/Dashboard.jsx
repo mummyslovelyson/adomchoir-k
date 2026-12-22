@@ -12,7 +12,7 @@ import { StatCard } from '../../components/ui/Table'
 import Badge from '../../components/ui/Badge'
 import { getWorkspace, getWorkspaceBase } from '../../lib/workspaces'
 
-const COLORS = ['#c8161d', '#c89b3c', '#651015', '#80591a', '#ed6870']
+const COLORS = ['#c8161d', '#c89b3c', '#403d37', '#9e1116', '#deb962']
 
 const ROUTE_MODULE = {
   '/users': 'users',

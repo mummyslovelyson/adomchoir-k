@@ -112,7 +112,7 @@ export default function Contact() {
             <div className="card p-6 sm:p-8">
               {sent ? (
                 <div className="py-10 text-center">
-                  <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
+                  <CheckCircle2 size={44} className="mx-auto text-accent-700" />
                   <h2 className="mt-4 text-2xl font-bold">Message Sent!</h2>
                   <p className="mt-2 text-sm text-ink-500">We’ll reply to the email address you provided.</p>
                   <button onClick={() => setSent(false)} className="btn-primary mt-6">Send Another Message</button>
@@ -124,12 +124,12 @@ export default function Contact() {
                     <div>
                       <label className="label">Full Name</label>
                       <input {...register('name')} className="input" placeholder="Your full name" />
-                      {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
+                      {errors.name && <p className="mt-1 text-xs text-brand-600">{errors.name.message}</p>}
                     </div>
                     <div>
                       <label className="label">Email Address</label>
                       <input type="email" {...register('email')} className="input" placeholder="you@example.com" />
-                      {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>}
+                      {errors.email && <p className="mt-1 text-xs text-brand-600">{errors.email.message}</p>}
                     </div>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -140,13 +140,13 @@ export default function Contact() {
                     <div>
                       <label className="label">Subject</label>
                       <input {...register('subject')} className="input" placeholder="How can we help?" />
-                      {errors.subject && <p className="mt-1 text-xs text-red-600">{errors.subject.message}</p>}
+                      {errors.subject && <p className="mt-1 text-xs text-brand-600">{errors.subject.message}</p>}
                     </div>
                   </div>
                   <div>
                     <label className="label">Message</label>
                     <textarea {...register('message')} rows={5} className="input" placeholder="Write your message here..." />
-                    {errors.message && <p className="mt-1 text-xs text-red-600">{errors.message.message}</p>}
+                    {errors.message && <p className="mt-1 text-xs text-brand-600">{errors.message.message}</p>}
                   </div>
                   <button type="submit" className="btn-primary">
                     <Send size={15} /> Send Message

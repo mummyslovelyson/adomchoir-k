@@ -128,7 +128,7 @@ export default function AdminRehearsals() {
                       </button>
                     )}
                     {canDelete && (
-                      <button onClick={() => setDeleting(r)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Cancel"><Trash2 size={15} /></button>
+                      <button onClick={() => setDeleting(r)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Cancel"><Trash2 size={15} /></button>
                     )}
                   </div>
                 </div>

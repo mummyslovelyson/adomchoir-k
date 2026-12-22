@@ -196,10 +196,10 @@ export default function AdminTicketing() {
             {scanResult && (
               <div className={`mt-5 rounded-xl border p-4 ${
                 scanResult.tone === 'success'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  ? 'border-accent-200 bg-accent-50 text-accent-900'
                   : scanResult.tone === 'warning'
-                    ? 'border-amber-200 bg-amber-50 text-amber-900'
-                    : 'border-red-200 bg-red-50 text-red-900'
+                    ? 'border-accent-200 bg-accent-50 text-accent-900'
+                    : 'border-brand-200 bg-brand-50 text-brand-900'
               }`}>
                 <div className="flex items-center gap-2 font-bold">
                   {scanResult.ok ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}
@@ -261,7 +261,7 @@ export default function AdminTicketing() {
             data={filteredTickets}
             actions={(t) =>
               t.status === 'Valid' ? (
-                <button onClick={() => refundTicket(t)} className="btn-ghost btn-sm text-red-600"><RotateCcw size={13} /> Refund</button>
+                <button onClick={() => refundTicket(t)} className="btn-ghost btn-sm text-brand-600"><RotateCcw size={13} /> Refund</button>
               ) : null
             }
           />
@@ -316,9 +316,9 @@ export default function AdminTicketing() {
                     <div className="rounded-lg bg-ink-50 p-2.5"><p className="text-ink-400">Sold</p><p className="text-base font-bold">{sold}</p></div>
                     <div className="rounded-lg bg-ink-50 p-2.5"><p className="text-ink-400">Remaining</p><p className="text-base font-bold">{remaining}</p></div>
                     <div className="rounded-lg bg-ink-50 p-2.5"><p className="text-ink-400">Registrations</p><p className="text-base font-bold">{evOrders.length}</p></div>
-                    <div className="rounded-lg bg-emerald-50 p-2.5"><p className="text-emerald-700">Checked In</p><p className="text-base font-bold text-emerald-900">{checked}</p></div>
+                    <div className="rounded-lg bg-accent-50 p-2.5"><p className="text-accent-700">Checked In</p><p className="text-base font-bold text-accent-900">{checked}</p></div>
                     <div className="rounded-lg bg-ink-50 p-2.5"><p className="text-ink-700">Unused</p><p className="text-base font-bold text-ink-900">{unused}</p></div>
-                    <div className="rounded-lg bg-amber-50 p-2.5"><p className="text-amber-700">Refunds</p><p className="text-base font-bold text-amber-900">{refunded}</p></div>
+                    <div className="rounded-lg bg-accent-50 p-2.5"><p className="text-accent-700">Refunds</p><p className="text-base font-bold text-accent-900">{refunded}</p></div>
                     <div className="rounded-lg bg-brand-50 p-2.5"><p className="text-brand-700">Revenue</p><p className="text-sm font-bold text-brand-900">{formatMoney(rev)}</p></div>
                   </div>
 

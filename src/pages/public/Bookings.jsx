@@ -104,7 +104,7 @@ export default function Bookings() {
             <div className="card p-6 sm:p-8">
               {submittedRef ? (
                 <div className="py-8 text-center">
-                  <CheckCircle2 size={48} className="mx-auto text-emerald-600" />
+                  <CheckCircle2 size={48} className="mx-auto text-accent-700" />
                   <h2 className="mt-4 text-2xl font-bold">We’ve received your request</h2>
                   <p className="mt-2 text-sm text-ink-600">
                     Your booking reference is <strong className="text-brand-700">{submittedRef.ref}</strong>.
@@ -121,22 +121,22 @@ export default function Bookings() {
                     <div>
                       <label className="label">Requester&apos;s Full Name</label>
                       <input {...register('requester')} className="input" placeholder="Full name" />
-                      {errors.requester && <p className="mt-1 text-xs text-red-600">{errors.requester.message}</p>}
+                      {errors.requester && <p className="mt-1 text-xs text-brand-600">{errors.requester.message}</p>}
                     </div>
                     <div>
                       <label className="label">Church / Organization / Family</label>
                       <input {...register('org')} className="input" placeholder="Church or organisation name" />
-                      {errors.org && <p className="mt-1 text-xs text-red-600">{errors.org.message}</p>}
+                      {errors.org && <p className="mt-1 text-xs text-brand-600">{errors.org.message}</p>}
                     </div>
                     <div>
                       <label className="label">Email Address</label>
                       <input type="email" {...register('email')} className="input" placeholder="name@example.com" />
-                      {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>}
+                      {errors.email && <p className="mt-1 text-xs text-brand-600">{errors.email.message}</p>}
                     </div>
                     <div>
                       <label className="label">Phone Number</label>
                       <input {...register('phone')} className="input" placeholder="+233 24 000 0000" />
-                      {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>}
+                      {errors.phone && <p className="mt-1 text-xs text-brand-600">{errors.phone.message}</p>}
                     </div>
                     <div>
                       <label className="label">Event Type</label>
@@ -147,28 +147,28 @@ export default function Bookings() {
                     <div>
                       <label className="label">Expected Audience Size</label>
                       <input type="number" {...register('audience')} className="input" />
-                      {errors.audience && <p className="mt-1 text-xs text-red-600">{errors.audience.message}</p>}
+                      {errors.audience && <p className="mt-1 text-xs text-brand-600">{errors.audience.message}</p>}
                     </div>
                     <div>
                       <label className="label">Event Date</label>
                       <input type="date" {...register('date')} className="input" />
-                      {errors.date && <p className="mt-1 text-xs text-red-600">{errors.date.message}</p>}
+                      {errors.date && <p className="mt-1 text-xs text-brand-600">{errors.date.message}</p>}
                     </div>
                     <div>
                       <label className="label">Start Time</label>
                       <input type="time" {...register('time')} className="input" />
-                      {errors.time && <p className="mt-1 text-xs text-red-600">{errors.time.message}</p>}
+                      {errors.time && <p className="mt-1 text-xs text-brand-600">{errors.time.message}</p>}
                     </div>
                   </div>
                   <div>
                     <label className="label">Venue &amp; Full Location</label>
                     <input {...register('venue')} className="input" placeholder="Venue name, street, city" />
-                    {errors.venue && <p className="mt-1 text-xs text-red-600">{errors.venue.message}</p>}
+                    {errors.venue && <p className="mt-1 text-xs text-brand-600">{errors.venue.message}</p>}
                   </div>
                   <div>
                     <label className="label">What would you like us to sing?</label>
                     <textarea {...register('engagementNature')} rows={3} className="input" placeholder="For example, a processional hymn and two anthems during the service" />
-                    {errors.engagementNature && <p className="mt-1 text-xs text-red-600">{errors.engagementNature.message}</p>}
+                    {errors.engagementNature && <p className="mt-1 text-xs text-brand-600">{errors.engagementNature.message}</p>}
                   </div>
                   <div>
                     <label className="label">Special Requests (Optional)</label>
@@ -194,7 +194,7 @@ export default function Bookings() {
                 <button type="submit" className="btn-secondary btn-sm">Check</button>
               </form>
               {lookupResult === 'not-found' && (
-                <p className="mt-3 text-xs text-red-600">No booking found with that reference.</p>
+                <p className="mt-3 text-xs text-brand-600">No booking found with that reference.</p>
               )}
               {lookupResult && lookupResult !== 'not-found' && (
                 <div className="mt-4 rounded-xl bg-ink-50 p-4 text-sm">

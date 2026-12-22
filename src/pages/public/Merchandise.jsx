@@ -258,7 +258,7 @@ export default function Merchandise() {
                     <button onClick={() => updateQty(idx, Math.min(item.maxStock || 99, item.qty + 1))} className="rounded-lg border border-ink-200 p-1.5 hover:bg-ink-100" aria-label="Increase">
                       <Plus size={13} />
                     </button>
-                    <button onClick={() => removeItem(idx)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" aria-label="Remove">
+                    <button onClick={() => removeItem(idx)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" aria-label="Remove">
                       <Trash2 size={15} />
                     </button>
                   </div>
@@ -340,7 +340,7 @@ export default function Merchandise() {
       <Modal open={Boolean(checkoutDone)} onClose={() => setCheckoutDone(null)} title="Order Confirmed" size="sm">
         {checkoutDone && (
           <div className="space-y-3 text-center">
-            <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
+            <CheckCircle2 size={44} className="mx-auto text-accent-700" />
             <h3 className="text-lg font-bold">Thank you, {checkoutDone.customer}!</h3>
             <p className="text-sm text-ink-600">
               Your order reference is <strong className="text-brand-700">{checkoutDone.ref}</strong>.

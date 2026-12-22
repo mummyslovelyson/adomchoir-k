@@ -162,7 +162,7 @@ export default function Register() {
         <div className="rounded-xl border border-ink-200/80 bg-white p-6 shadow-xl sm:p-8">
           {step === 'done' && (
             <div className="py-8 text-center">
-              <CheckCircle2 size={52} className="mx-auto text-emerald-600" />
+              <CheckCircle2 size={52} className="mx-auto text-accent-700" />
               <h2 className="mt-4 text-2xl font-bold">Application Submitted!</h2>
               <p className="mt-2 text-sm text-ink-600">
                 Thank you, <strong>{pendingData?.name}</strong>. Our Membership Officer will review your application. You can check its progress here with your email address.
@@ -206,17 +206,17 @@ export default function Register() {
                 <div>
                   <label className="label">Full Name *</label>
                   <input {...register('name')} className="input" placeholder="Full Name" />
-                  {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
+                  {errors.name && <p className="mt-1 text-xs text-brand-600">{errors.name.message}</p>}
                 </div>
                 <div>
                   <label className="label">Email Address *</label>
                   <input {...register('email')} type="email" className="input" placeholder="Email address" />
-                  {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>}
+                  {errors.email && <p className="mt-1 text-xs text-brand-600">{errors.email.message}</p>}
                 </div>
                 <div>
                   <label className="label">Phone Number *</label>
                   <input {...register('phone')} className="input" placeholder="Phone number" />
-                  {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>}
+                  {errors.phone && <p className="mt-1 text-xs text-brand-600">{errors.phone.message}</p>}
                 </div>
                 <div>
                   <label className="label">Gender {mandatory.gender ? '*' : '(Optional)'}</label>
@@ -225,12 +225,12 @@ export default function Register() {
                     <option value="Female">Female</option>
                     <option value="Male">Male</option>
                   </select>
-                  {errors.gender && <p className="mt-1 text-xs text-red-600">{errors.gender.message}</p>}
+                  {errors.gender && <p className="mt-1 text-xs text-brand-600">{errors.gender.message}</p>}
                 </div>
                 <div>
                   <label className="label">Date of Birth {mandatory.dob ? '*' : '(Optional)'}</label>
                   <input {...register('dob')} type="date" className="input" />
-                  {errors.dob && <p className="mt-1 text-xs text-red-600">{errors.dob.message}</p>}
+                  {errors.dob && <p className="mt-1 text-xs text-brand-600">{errors.dob.message}</p>}
                 </div>
                 <div>
                   <label className="label">Preferred Voice Section *</label>
@@ -245,12 +245,12 @@ export default function Register() {
                 <div>
                   <label className="label">Residential Address {mandatory.address ? '*' : '(Optional)'}</label>
                   <input {...register('address')} className="input" placeholder="Residential address" />
-                  {errors.address && <p className="mt-1 text-xs text-red-600">{errors.address.message}</p>}
+                  {errors.address && <p className="mt-1 text-xs text-brand-600">{errors.address.message}</p>}
                 </div>
                 <div>
                   <label className="label">Emergency Contact {mandatory.emergencyContact ? '*' : '(Optional)'}</label>
                   <input {...register('emergencyContact')} className="input" placeholder="Contact name and phone" />
-                  {errors.emergencyContact && <p className="mt-1 text-xs text-red-600">{errors.emergencyContact.message}</p>}
+                  {errors.emergencyContact && <p className="mt-1 text-xs text-brand-600">{errors.emergencyContact.message}</p>}
                 </div>
               </div>
 
@@ -269,13 +269,13 @@ export default function Register() {
               <div>
                 <label className="label">Previous Musical Experience *</label>
                 <textarea {...register('experience')} rows={3} className="input" placeholder="Previous choir or musical experience" />
-                {errors.experience && <p className="mt-1 text-xs text-red-600">{errors.experience.message}</p>}
+                {errors.experience && <p className="mt-1 text-xs text-brand-600">{errors.experience.message}</p>}
               </div>
 
               <div>
                 <label className="label">Account Password *</label>
                 <input {...register('password')} type="password" className="input" placeholder="Minimum 8 characters" />
-                {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>}
+                {errors.password && <p className="mt-1 text-xs text-brand-600">{errors.password.message}</p>}
               </div>
 
               <label className="flex items-start gap-2.5 text-sm text-ink-600">
@@ -285,7 +285,7 @@ export default function Register() {
                   <Link to="/privacy" className="text-brand-700 underline">privacy policy</Link>.
                 </span>
               </label>
-              {errors.acceptTerms && <p className="text-xs text-red-600">{errors.acceptTerms.message}</p>}
+              {errors.acceptTerms && <p className="text-xs text-brand-600">{errors.acceptTerms.message}</p>}
 
               <button type="submit" disabled={submitting} className="btn-primary w-full">
                 <UserPlus size={16} /> {submitting ? 'Sending Verification...' : 'Continue to Verification'}
@@ -328,7 +328,7 @@ export default function Register() {
             {lookupAction && <button type="button" disabled={checking} className="btn-ghost btn-sm"
               onClick={() => requestCode(lookupAction)}>Resend code</button>}
           </form>
-          {lookupApp === 'none' && <p className="mt-2 text-xs text-red-600">We couldn’t find an application under that email address.</p>}
+          {lookupApp === 'none' && <p className="mt-2 text-xs text-brand-600">We couldn’t find an application under that email address.</p>}
           {lookupApp && lookupApp !== 'none' && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-ink-50 p-3 text-xs">
               <div>
@@ -338,7 +338,7 @@ export default function Register() {
               <div className="flex items-center gap-2">
                 <Badge status={lookupApp.status} />
                 {!['Approved', 'Rejected', 'Withdrawn'].includes(lookupApp.status) && (
-                  <button disabled={checking} onClick={() => requestCode('withdraw')} className="text-red-600 hover:underline">Withdraw</button>
+                  <button disabled={checking} onClick={() => requestCode('withdraw')} className="text-brand-600 hover:underline">Withdraw</button>
                 )}
               </div>
             </div>

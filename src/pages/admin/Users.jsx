@@ -271,9 +271,9 @@ export default function AdminUsers() {
                 </button>
                 <button onClick={() => revokeSessions(u)} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Sign out on all devices"><LogOut size={15} /></button>
                 {u.role !== 'member' && u.id !== currentUser?.id && (
-                  <button onClick={() => setRevokeRoleTarget(u)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Remove officer role"><ShieldOff size={15} /></button>
+                  <button onClick={() => setRevokeRoleTarget(u)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Remove officer role"><ShieldOff size={15} /></button>
                 )}
-                <button onClick={() => toggleSuspend(u)} className="rounded-lg p-1.5 text-amber-600 hover:bg-amber-50" title={u.status === 'suspended' ? 'Reactivate Account' : 'Suspend Account'}>
+                <button onClick={() => toggleSuspend(u)} className="rounded-lg p-1.5 text-accent-700 hover:bg-accent-50" title={u.status === 'suspended' ? 'Reactivate Account' : 'Suspend Account'}>
                   {u.status === 'suspended' ? <CheckCircle2 size={15} /> : <Ban size={15} />}
                 </button>
               </div>

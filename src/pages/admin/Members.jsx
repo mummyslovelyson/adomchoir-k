@@ -381,9 +381,9 @@ export default function AdminMembers() {
                 </button>
                 <button onClick={() => setEditing({ ...m })} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Edit"><Edit size={15} /></button>
                 {m.status === 'Active' ? (
-                  <button onClick={() => updateStatus(m, 'Suspended')} className="rounded-lg p-1.5 text-amber-600 hover:bg-amber-50" title="Suspend"><Ban size={15} /></button>
+                  <button onClick={() => updateStatus(m, 'Suspended')} className="rounded-lg p-1.5 text-accent-700 hover:bg-accent-50" title="Suspend"><Ban size={15} /></button>
                 ) : (
-                  <button onClick={() => updateStatus(m, 'Active')} className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50" title="Reactivate"><CheckCircle size={15} /></button>
+                  <button onClick={() => updateStatus(m, 'Active')} className="rounded-lg p-1.5 text-accent-700 hover:bg-accent-50" title="Reactivate"><CheckCircle size={15} /></button>
                 )}
                 {m.status !== 'Archived' && (
                   <button onClick={() => updateStatus(m, 'Archived')} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100" title="Archive"><Archive size={15} /></button>
@@ -391,7 +391,7 @@ export default function AdminMembers() {
               </>
             )}
             {canDelete && !m.portalOnly && (
-              <button onClick={() => setDeleting(m)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Archive member"><Trash2 size={15} /></button>
+              <button onClick={() => setDeleting(m)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Archive member"><Trash2 size={15} /></button>
             )}
           </div>
         )}
@@ -512,13 +512,13 @@ export default function AdminMembers() {
             {profileTab === 'payments' && (
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs">
-                    <p className="text-emerald-700">Confirmed payments</p>
-                    <p className="mt-1 text-lg font-bold text-emerald-900">{formatMoney(profileData.totalPaid)}</p>
+                  <div className="rounded-xl border border-accent-200 bg-accent-50 p-3 text-xs">
+                    <p className="text-accent-700">Confirmed payments</p>
+                    <p className="mt-1 text-lg font-bold text-accent-900">{formatMoney(profileData.totalPaid)}</p>
                   </div>
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs">
-                    <p className="text-amber-700">Pending Verification</p>
-                    <p className="mt-1 text-lg font-bold text-amber-900">{formatMoney(profileData.pendingPaid)}</p>
+                  <div className="rounded-xl border border-accent-200 bg-accent-50 p-3 text-xs">
+                    <p className="text-accent-700">Pending Verification</p>
+                    <p className="mt-1 text-lg font-bold text-accent-900">{formatMoney(profileData.pendingPaid)}</p>
                   </div>
                   <div className="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs">
                     <p className="text-ink-600">Unpaid requests</p>
@@ -527,9 +527,9 @@ export default function AdminMembers() {
                 </div>
 
                 {profileData.outstandingForms.length > 0 && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3 text-xs">
-                    <p className="font-bold text-amber-900">Payments still due:</p>
-                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-amber-800">
+                  <div className="rounded-xl border border-accent-200 bg-accent-50/50 p-3 text-xs">
+                    <p className="font-bold text-accent-900">Payments still due:</p>
+                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-accent-800">
                       {profileData.outstandingForms.map((f) => (
                         <li key={f.id}>{f.title} <strong>{formatMoney(f.amount, f.currency)}</strong> {f.deadline ? `(Due ${formatDate(f.deadline)})` : ''}</li>
                       ))}

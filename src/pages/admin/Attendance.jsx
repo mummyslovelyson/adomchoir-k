@@ -329,14 +329,14 @@ export default function AdminAttendance() {
 
           <div className="card p-5">
             <h3 className="mb-3 flex items-center gap-2 font-bold text-ink-900">
-              <AlertTriangle size={17} className="text-amber-600" /> Repeated absences
+              <AlertTriangle size={17} className="text-accent-700" /> Repeated absences
             </h3>
             <div className="space-y-2.5">
               {repeatedAbsences.length === 0 ? (
                 <p className="text-sm text-ink-500">No repeated absences.</p>
               ) : (
                 repeatedAbsences.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between rounded-xl bg-amber-50 px-4 py-3 text-sm">
+                  <div key={m.id} className="flex items-center justify-between rounded-xl bg-accent-50 px-4 py-3 text-sm">
                     <div>
                       <p className="font-semibold text-ink-900">{m.name}</p>
                       <p className="text-xs text-ink-500">{m.voice} &middot; {m.phone}</p>

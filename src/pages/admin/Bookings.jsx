@@ -79,8 +79,8 @@ export default function AdminBookings() {
         {selected && (
           <div className="space-y-4">
             {hasConflict(selected) && (
-              <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                <AlertTriangle size={16} className="shrink-0 text-amber-600" />
+              <div className="flex items-center gap-2 rounded-xl border border-accent-200 bg-accent-50 p-3 text-xs text-accent-900">
+                <AlertTriangle size={16} className="shrink-0 text-accent-700" />
                 The choir already has a booking or event on {formatDate(selected.date)}.
               </div>
             )}

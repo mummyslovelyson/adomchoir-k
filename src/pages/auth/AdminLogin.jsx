@@ -93,7 +93,7 @@ export default function AdminLogin() {
           </div>
 
           {error && (
-            <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div role="alert" className="mb-4 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700">
               {error}
             </div>
           )}
@@ -134,7 +134,7 @@ export default function AdminLogin() {
                   id="admin-identifier"
                   autoComplete="username"
                 />
-                {errors.identifier && <p className="mt-1 text-xs text-red-600">{errors.identifier.message}</p>}
+                {errors.identifier && <p className="mt-1 text-xs text-brand-600">{errors.identifier.message}</p>}
               </div>
 
               <div>
@@ -159,7 +159,7 @@ export default function AdminLogin() {
                     {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
-                {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>}
+                {errors.password && <p className="mt-1 text-xs text-brand-600">{errors.password.message}</p>}
               </div>
 
               <button type="submit" disabled={loading} className="btn-primary w-full">

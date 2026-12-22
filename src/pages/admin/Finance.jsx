@@ -212,7 +212,7 @@ export default function AdminFinance() {
               { key: 'ref', label: 'Reference', sortable: true, render: (p) => <span className="font-mono text-xs font-semibold">{p.ref}</span> },
               { key: 'member', label: 'Payer', sortable: true },
               { key: 'form', label: 'Payment Form', sortable: true },
-              { key: 'amount', label: 'Amount', sortable: true, render: (p) => <span className={p.amount < 0 ? 'font-semibold text-red-600' : 'font-semibold'}>{formatCurr(p.amount, p.currency)}</span> },
+              { key: 'amount', label: 'Amount', sortable: true, render: (p) => <span className={p.amount < 0 ? 'font-semibold text-brand-600' : 'font-semibold'}>{formatCurr(p.amount, p.currency)}</span> },
               { key: 'channel', label: 'Channel', render: (p) => p.channel || p.method },
               { key: 'date', label: 'Date', sortable: true, render: (p) => formatDate(p.date) },
               { key: 'status', label: 'Status', render: (p) => <Badge status={p.status} /> },
@@ -222,7 +222,7 @@ export default function AdminFinance() {
               canEdit ? (
                 <div className="inline-flex gap-1">
                   {p.status === 'Pending' && (
-                    <button onClick={() => verifyPayment(p)} className="btn-ghost btn-sm text-emerald-700" title="Verify"><CheckCircle2 size={14} /> Verify</button>
+                    <button onClick={() => verifyPayment(p)} className="btn-ghost btn-sm text-accent-700" title="Verify"><CheckCircle2 size={14} /> Verify</button>
                   )}
                   {p.status === 'Verified' && p.amount > 0 && (
                     <button onClick={() => reversePayment(p)} className="btn-ghost btn-sm text-ink-500" title="Record a reversal"><RotateCcw size={14} /></button>
@@ -326,7 +326,7 @@ export default function AdminFinance() {
                 {owing.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {owing.map((m) => (
-                      <span key={m.id} className="badge bg-amber-100 text-amber-800">{m.name} ({m.voice})</span>
+                      <span key={m.id} className="badge bg-accent-100 text-accent-800">{m.name} ({m.voice})</span>
                     ))}
                   </div>
                 )}

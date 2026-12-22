@@ -439,7 +439,7 @@ export default function AdminMedia() {
                       <button onClick={() => togglePhotoField(p, 'visible', 'Photo visibility')} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Show or hide photo">
                         {p.visible !== false ? <Eye size={15} /> : <EyeOff size={15} />}
                       </button>
-                      <button onClick={() => deleteItem('galleryPhotos', p.id)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Delete photo">
+                      <button onClick={() => deleteItem('galleryPhotos', p.id)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Delete photo">
                         <Trash2 size={15} />
                       </button>
                     </div>
@@ -477,7 +477,7 @@ export default function AdminMedia() {
                     <button onClick={() => { setAlbumForm({ id: a.id, title: a.title }); setAlbumModal(true) }} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Rename album">
                       <Pencil size={15} />
                     </button>
-                    <button onClick={() => deleteAlbum(a)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Delete album">
+                    <button onClick={() => deleteAlbum(a)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Delete album">
                       <Trash2 size={15} />
                     </button>
                   </div>
@@ -520,7 +520,7 @@ export default function AdminMedia() {
               },
               { key: 'category', label: 'Category' },
               { key: 'public', label: 'Visibility', render: (v) => <Badge status={v.public !== false ? 'Published' : 'Draft'}>{v.public !== false ? 'Public' : 'Members Only'}</Badge> },
-              { key: 'featured', label: 'Featured', render: (v) => (v.featured ? <Star size={15} className="fill-amber-400 text-amber-500" /> : '') },
+              { key: 'featured', label: 'Featured', render: (v) => (v.featured ? <Star size={15} className="fill-accent-400 text-accent-700" /> : '') },
             ]}
             data={dbState.videos || []}
             actions={(v) => (
@@ -534,10 +534,10 @@ export default function AdminMedia() {
                 <button onClick={() => toggleVideoField(v, 'public', 'Video visibility')} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Show or hide video">
                   {v.public !== false ? <Eye size={15} /> : <EyeOff size={15} />}
                 </button>
-                <button onClick={() => toggleVideoField(v, 'featured', 'Featured status')} className="rounded-lg p-1.5 text-amber-600 hover:bg-amber-50" title="Change featured video">
-                  <Star size={15} className={v.featured ? 'fill-amber-400' : ''} />
+                <button onClick={() => toggleVideoField(v, 'featured', 'Featured status')} className="rounded-lg p-1.5 text-accent-700 hover:bg-accent-50" title="Change featured video">
+                  <Star size={15} className={v.featured ? 'fill-accent-400' : ''} />
                 </button>
-                <button onClick={() => deleteItem('videos', v.id)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Delete video">
+                <button onClick={() => deleteItem('videos', v.id)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Delete video">
                   <Trash2 size={15} />
                 </button>
               </div>
@@ -561,7 +561,7 @@ export default function AdminMedia() {
               <button onClick={() => openEditArticle(n)} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Edit article">
                 <Pencil size={15} />
               </button>
-              <button onClick={() => deleteItem('news', n.id)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Delete article">
+              <button onClick={() => deleteItem('news', n.id)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Delete article">
                 <Trash2 size={15} />
               </button>
             </div>

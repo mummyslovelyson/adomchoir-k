@@ -87,7 +87,7 @@ export default function AdminExpenses() {
         columns={[
           { key: 'title', label: 'Expense', sortable: true, render: (e) => <div><p className="font-semibold text-ink-900">{e.title}</p><p className="text-xs text-ink-400">{e.receiptRef} &middot; {e.description || e.category}</p></div> },
           { key: 'category', label: 'Category' },
-          { key: 'amount', label: 'Amount', sortable: true, render: (e) => <span className="font-semibold">{formatMoney(e.amount)} {Number(e.amount) >= threshold && <span className="text-[10px] text-amber-700">(High)</span>}</span> },
+          { key: 'amount', label: 'Amount', sortable: true, render: (e) => <span className="font-semibold">{formatMoney(e.amount)} {Number(e.amount) >= threshold && <span className="text-[10px] text-accent-700">(High)</span>}</span> },
           { key: 'method', label: 'Method' },
           { key: 'date', label: 'Date', sortable: true, render: (e) => formatDate(e.date) },
           { key: 'status', label: 'Status', render: (e) => <Badge status={e.status} /> },
@@ -96,8 +96,8 @@ export default function AdminExpenses() {
         actions={(e) =>
           e.status === 'Pending' && canApprove ? (
             <div className="inline-flex gap-1">
-              <button onClick={() => decideExpense(e, 'Approved')} className="btn-ghost btn-sm text-emerald-700"><CheckCircle2 size={14} /> Approve</button>
-              <button onClick={() => decideExpense(e, 'Rejected')} className="btn-ghost btn-sm text-red-600"><XCircle size={14} /> Reject</button>
+              <button onClick={() => decideExpense(e, 'Approved')} className="btn-ghost btn-sm text-accent-700"><CheckCircle2 size={14} /> Approve</button>
+              <button onClick={() => decideExpense(e, 'Rejected')} className="btn-ghost btn-sm text-brand-600"><XCircle size={14} /> Reject</button>
             </div>
           ) : null
         }

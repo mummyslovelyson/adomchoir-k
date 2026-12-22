@@ -173,7 +173,7 @@ export default function AdminSettings() {
 
           <div className="card space-y-3 p-5">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 font-bold"><ShieldCheck size={18} className="text-emerald-600" /> Maintenance Mode</span>
+              <span className="flex items-center gap-2 font-bold"><ShieldCheck size={18} className="text-accent-700" /> Maintenance Mode</span>
               {maintenance === null ? <span>Not checked</span> : <Badge status={maintenance ? 'Suspended' : 'Active'}>{maintenance ? 'Maintenance' : 'Online'}</Badge>}
             </div>
             <p className="text-xs text-ink-500">While maintenance is on, only administrators can use the site. Turn it off to let members and visitors back in.</p>

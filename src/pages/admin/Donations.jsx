@@ -71,7 +71,7 @@ export default function AdminDonations() {
         columns={[
           { key: 'donor', label: 'Donor', sortable: true },
           { key: 'campaign', label: 'Campaign', sortable: true },
-          { key: 'amount', label: 'Amount', sortable: true, render: (d) => <span className="font-semibold text-emerald-700">{formatMoney(d.amount)}</span> },
+          { key: 'amount', label: 'Amount', sortable: true, render: (d) => <span className="font-semibold text-accent-700">{formatMoney(d.amount)}</span> },
           { key: 'method', label: 'Method' },
           { key: 'date', label: 'Date', sortable: true, render: (d) => formatDate(d.date) },
         ]}

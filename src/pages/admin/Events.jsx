@@ -241,12 +241,12 @@ export default function AdminEvents() {
                 </button>
                 <button onClick={() => setRescheduling({ ...e })} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Reschedule"><CalendarClock size={15} /></button>
                 {e.status !== 'Cancelled' && (
-                  <button onClick={() => quickStatus(e, 'Cancelled')} className="rounded-lg p-1.5 text-amber-600 hover:bg-amber-50" title="Cancel Event"><XCircle size={15} /></button>
+                  <button onClick={() => quickStatus(e, 'Cancelled')} className="rounded-lg p-1.5 text-accent-700 hover:bg-accent-50" title="Cancel Event"><XCircle size={15} /></button>
                 )}
                 <button onClick={() => setEditing({ ...e, tickets: [...(e.tickets || [])] })} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Edit"><Edit size={15} /></button>
               </>
             )}
-            {canDelete && <button onClick={() => setDeleting(e)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Delete"><Trash2 size={15} /></button>}
+            {canDelete && <button onClick={() => setDeleting(e)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Delete"><Trash2 size={15} /></button>}
           </div>
         )}
       />
@@ -371,7 +371,7 @@ export default function AdminEvents() {
                           <option value="Members Only">Members Only</option>
                           <option value="Hidden">Hidden</option>
                         </select>
-                        <button type="button" onClick={() => removeTier(idx)} className="btn-ghost btn-sm text-red-600">Remove ticket type</button>
+                        <button type="button" onClick={() => removeTier(idx)} className="btn-ghost btn-sm text-brand-600">Remove ticket type</button>
                       </div>
                       <div className="grid gap-2 sm:grid-cols-2">
                         <input value={t.description || ''} onChange={(e) => updateTier(idx, 'description', e.target.value)} className="input py-1.5 text-xs" placeholder="What’s included with this ticket?" />
@@ -428,7 +428,7 @@ export default function AdminEvents() {
             {categories.map((cat) => (
               <div key={cat} className="flex items-center justify-between rounded-lg bg-ink-50 px-3 py-2 text-sm">
                 <span>{cat}</span>
-                <button onClick={() => removeCategory(cat)} className="text-xs text-red-600 hover:underline">Remove</button>
+                <button onClick={() => removeCategory(cat)} className="text-xs text-brand-600 hover:underline">Remove</button>
               </div>
             ))}
           </div>

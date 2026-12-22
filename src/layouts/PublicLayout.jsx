@@ -140,7 +140,7 @@ export default function PublicLayout() {
           <section role="status" className="mx-auto max-w-xl px-6 py-24 text-center">
             <h1 className="text-3xl font-bold">Scheduled maintenance</h1>
             <p className="my-5">{maintenanceMessage}</p>
-            <button className="rounded-lg bg-emerald-700 px-5 py-3 text-white" onClick={() => window.location.reload()}>Try again</button>
+            <button className="rounded-lg bg-brand-700 px-5 py-3 text-white" onClick={() => window.location.reload()}>Try again</button>
           </section>
         ) : <Outlet />}
       </main>

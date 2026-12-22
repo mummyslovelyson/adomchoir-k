@@ -144,7 +144,7 @@ export default function Auditions() {
   return (
     <div className="bg-ink-50">
       <section className="relative overflow-hidden bg-ink-950 py-14 text-white lg:py-20">
-        <div className="absolute inset-0 bg-gradient-to-br from-brand-950/60 via-ink-950 to-ink-900" />
+        <div className="absolute inset-0 bg-ink-950/85" />
         <div className="container-app relative text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-accent-500/30 bg-accent-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-accent-300">
             <Mic2 size={14} /> Vocal Auditions
@@ -243,13 +243,13 @@ export default function Auditions() {
               </p>
 
               {submittedRef ? (
-                <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
-                  <CheckCircle2 size={46} className="mx-auto text-emerald-600" />
-                  <h3 className="mt-3 text-xl font-bold text-emerald-950">We’ve received your application</h3>
-                  <p className="mt-1 text-sm text-emerald-800">
+                <div className="mt-6 rounded-xl border border-accent-200 bg-accent-50 p-6 text-center">
+                  <CheckCircle2 size={46} className="mx-auto text-accent-700" />
+                  <h3 className="mt-3 text-xl font-bold text-accent-950">We’ve received your application</h3>
+                  <p className="mt-1 text-sm text-accent-800">
                     Your Reference Number is <span className="rounded bg-white px-2 py-0.5 font-mono font-bold">{submittedRef}</span>
                   </p>
-                  <p className="mt-2 text-xs text-emerald-700">
+                  <p className="mt-2 text-xs text-accent-700">
                     Keep this number. You’ll need it and your email address to check your audition time and result.
                   </p>
                   <button
@@ -405,7 +405,7 @@ export default function Auditions() {
               </form>
 
               {trackError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{trackError}</div>
+                <div className="rounded-lg border border-brand-200 bg-brand-50 p-3 text-xs text-brand-700">{trackError}</div>
               )}
 
               {tracked && (
@@ -419,7 +419,7 @@ export default function Auditions() {
                   </div>
 
                   {tracked.infoRequestMessage && (
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">
+                    <div className="rounded-lg border border-accent-200 bg-accent-50 p-3 text-accent-900">
                       <p className="flex items-center gap-1 font-bold"><AlertCircle size={13} /> Additional Information Requested</p>
                       <p className="mt-1">{tracked.infoRequestMessage}</p>
                     </div>
@@ -436,7 +436,7 @@ export default function Auditions() {
                   )}
 
                   {tracked.result?.published && (
-                    <div className={`rounded-xl border p-4 ${tracked.result.decision === 'Successful' ? 'border-emerald-300 bg-emerald-50' : 'border-ink-200 bg-ink-50'}`}>
+                    <div className={`rounded-xl border p-4 ${tracked.result.decision === 'Successful' ? 'border-accent-300 bg-accent-50' : 'border-ink-200 bg-ink-50'}`}>
                       <p className="flex items-center gap-1.5 text-sm font-bold text-ink-900">
                         <Award size={16} className="text-brand-600" /> Official Audition Result
                       </p>
@@ -458,7 +458,7 @@ export default function Auditions() {
                   </div>
 
                   {!['Successful', 'Unsuccessful', 'Withdrawn'].includes(tracked.status) && (
-                    <button type="button" onClick={handleWithdraw} className="btn-ghost w-full text-xs text-red-600 hover:bg-red-50">
+                    <button type="button" onClick={handleWithdraw} className="btn-ghost w-full text-xs text-brand-600 hover:bg-brand-50">
                       <XCircle size={14} /> Withdraw Application
                     </button>
                   )}

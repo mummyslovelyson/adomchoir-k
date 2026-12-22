@@ -253,7 +253,7 @@ export default function AdminLeadership() {
                 return execAcc ? (
                   <div className="space-y-0.5">
                     <Badge variant="brand">{getRoleLabel(roleKey)}</Badge>
-                    <p className="text-[11px] text-emerald-700">Login Active ({execAcc.email})</p>
+                    <p className="text-[11px] text-accent-700">Login Active ({execAcc.email})</p>
                   </div>
                 ) : (
                   <Badge variant="neutral">No Login Assigned</Badge>
@@ -288,7 +288,7 @@ export default function AdminLeadership() {
                     <button onClick={() => setEditing({ ...l, createLogin: false })} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Edit"><Edit size={15} /></button>
                   </>
                 )}
-                {canDelete && <button onClick={() => setDeleting({ kind: 'leader', item: l })} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Remove"><Trash2 size={15} /></button>}
+                {canDelete && <button onClick={() => setDeleting({ kind: 'leader', item: l })} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Remove"><Trash2 size={15} /></button>}
               </div>
             )
           }}
@@ -312,7 +312,7 @@ export default function AdminLeadership() {
                       </button>
                     )}
                     {canDelete && (
-                      <button onClick={() => setDeleting({ kind: 'committee', item: c })} className="rounded-lg p-1 text-red-600 hover:bg-red-50">
+                      <button onClick={() => setDeleting({ kind: 'committee', item: c })} className="rounded-lg p-1 text-brand-600 hover:bg-brand-50">
                         <Trash2 size={14} />
                       </button>
                     )}

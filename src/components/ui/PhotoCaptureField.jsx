@@ -149,14 +149,14 @@ export default function PhotoCaptureField({
               <button
                 type="button"
                 onClick={() => onChange?.('')}
-                className="btn-ghost btn-sm text-red-600 hover:bg-red-50"
+                className="btn-ghost btn-sm text-brand-600 hover:bg-brand-50"
               >
                 <Trash2 size={14} /> Remove
               </button>
             )}
           </div>
           {hint && <p className="text-[11px] text-ink-500">{hint}</p>}
-          {uploadError && <p className="text-xs text-red-600">{uploadError}</p>}
+          {uploadError && <p className="text-xs text-brand-600">{uploadError}</p>}
         </div>
 
         <input
@@ -171,7 +171,7 @@ export default function PhotoCaptureField({
       <Modal open={cameraOpen} onClose={closeCamera} title="Take Profile Photo" size="sm">
         <div className="space-y-4">
           {cameraError ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700">
+            <div className="rounded-xl border border-brand-200 bg-brand-50 p-4 text-xs text-brand-700">
               <p>{cameraError}</p>
               <button
                 type="button"

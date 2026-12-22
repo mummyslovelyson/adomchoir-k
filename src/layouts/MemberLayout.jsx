@@ -273,7 +273,7 @@ export default function MemberLayout() {
                   )}
                   <div className="my-1 border-t border-ink-100" />
                   <button
-                    className="flex w-full items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                    className="flex w-full items-center gap-2 px-4 py-2 text-sm text-brand-600 hover:bg-brand-50"
                     onClick={() => { logout(); navigate('/login') }}
                   >
                     <LogOut size={15} /> Sign Out

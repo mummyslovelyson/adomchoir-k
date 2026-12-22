@@ -185,7 +185,7 @@ export default function AdminPaymentForms() {
           },
           { key: 'category', label: 'Category' },
           { key: 'amount', label: 'Amount', sortable: true, render: (f) => formatCurr(f.amount, f.currency) },
-          { key: 'collected', label: 'Collected', sortable: true, render: (f) => <span className="font-semibold text-emerald-700">{formatCurr(f.collected, f.currency)}</span> },
+          { key: 'collected', label: 'Collected', sortable: true, render: (f) => <span className="font-semibold text-accent-700">{formatCurr(f.collected, f.currency)}</span> },
           {
             key: 'modes',
             label: 'Ways to pay',
@@ -206,10 +206,10 @@ export default function AdminPaymentForms() {
           <div className="inline-flex items-center gap-1">
             <button onClick={() => setViewing(f)} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="View Payers"><Eye size={15} /></button>
             {canEdit && f.status === 'Draft' && (
-              <button onClick={() => publishForm(f)} className="rounded-lg p-1.5 text-emerald-700 hover:bg-emerald-50" title="Publish and notify members"><Send size={15} /></button>
+              <button onClick={() => publishForm(f)} className="rounded-lg p-1.5 text-accent-700 hover:bg-accent-50" title="Publish and notify members"><Send size={15} /></button>
             )}
             {canEdit && <button onClick={() => setEditing({ ...emptyForm(), ...f })} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Edit"><Edit size={15} /></button>}
-            {canDelete && <button onClick={() => setDeleting(f)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" title="Delete"><Trash2 size={15} /></button>}
+            {canDelete && <button onClick={() => setDeleting(f)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Delete"><Trash2 size={15} /></button>}
           </div>
         )}
       />

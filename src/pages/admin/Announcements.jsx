@@ -158,7 +158,7 @@ export default function AdminAnnouncements() {
           actions={(a) => (
             <div className="inline-flex gap-1">
               {canEdit && <button onClick={() => setEditing({ ...a })} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100"><Edit size={15} /></button>}
-              {canDelete && <button onClick={() => setDeleting({ kind: 'announcement', item: a })} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"><Trash2 size={15} /></button>}
+              {canDelete && <button onClick={() => setDeleting({ kind: 'announcement', item: a })} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50"><Trash2 size={15} /></button>}
             </div>
           )}
         />
@@ -180,7 +180,7 @@ export default function AdminAnnouncements() {
                 <div className="flex gap-1">
                   <button onClick={() => printMinutes(m)} className="btn-secondary btn-sm"><Printer size={13} /> Print</button>
                   {canEdit && <button onClick={() => setEditingMtg({ ...m })} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100"><Edit size={15} /></button>}
-                  {canDelete && <button onClick={() => setDeleting({ kind: 'meeting', item: m })} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"><Trash2 size={15} /></button>}
+                  {canDelete && <button onClick={() => setDeleting({ kind: 'meeting', item: m })} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50"><Trash2 size={15} /></button>}
                 </div>
               </div>
               <pre className="mt-3 whitespace-pre-wrap rounded-lg bg-ink-50 p-3 font-sans text-xs leading-relaxed text-ink-700">{m.minutes}</pre>

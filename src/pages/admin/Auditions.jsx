@@ -702,11 +702,11 @@ export default function AdminAuditions() {
                   </button>
                 )}
                 {!['Cancelled', 'Archived'].includes(p.status) && (
-                  <button onClick={() => runProgAction(() => auditionsApi.cancelProgramme(p.id), 'Programme cancelled')} className="btn-ghost btn-sm text-amber-700">
+                  <button onClick={() => runProgAction(() => auditionsApi.cancelProgramme(p.id), 'Programme cancelled')} className="btn-ghost btn-sm text-accent-700">
                     Cancel
                   </button>
                 )}
-                <button onClick={() => runProgAction(() => auditionsApi.archiveProgramme(p.id), 'Programme archived')} className="btn-ghost btn-sm text-red-600">
+                <button onClick={() => runProgAction(() => auditionsApi.archiveProgramme(p.id), 'Programme archived')} className="btn-ghost btn-sm text-brand-600">
                   <Trash2 size={13} /> Archive
                 </button>
               </div>
@@ -781,7 +781,7 @@ export default function AdminAuditions() {
                 {canApps && !['Shortlisted', 'Scheduled', 'Assessed', 'Successful'].includes(a.status) && (
                   <button
                     onClick={() => runProgAction(() => auditionsApi.shortlistApplication(a.id), `${a.full_name} shortlisted`)}
-                    className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50"
+                    className="rounded-lg p-1.5 text-accent-700 hover:bg-accent-50"
                     title="Shortlist Candidate"
                   >
                     <CheckCircle2 size={15} />
@@ -790,7 +790,7 @@ export default function AdminAuditions() {
                 {canApps && (
                   <button
                     onClick={() => { setInfoModal(a); setInfoMsg('') }}
-                    className="rounded-lg p-1.5 text-amber-600 hover:bg-amber-50"
+                    className="rounded-lg p-1.5 text-accent-700 hover:bg-accent-50"
                     title="Request More Info"
                   >
                     <MessageSquare size={15} />
@@ -817,7 +817,7 @@ export default function AdminAuditions() {
                 {canApps && !['Unsuccessful', 'Withdrawn'].includes(a.status) && (
                   <button
                     onClick={() => runProgAction(() => auditionsApi.declineApplication(a.id), `${a.full_name} declined`)}
-                    className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                    className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50"
                     title="Decline Application"
                   >
                     <XCircle size={15} />
@@ -862,7 +862,7 @@ export default function AdminAuditions() {
                     </div>
                     <button
                       onClick={() => runProgAction(() => auditionsApi.deleteSlot(s.id), 'Slot removed')}
-                      className="text-red-600 hover:underline"
+                      className="text-brand-600 hover:underline"
                     >
                       Remove
                     </button>
@@ -927,7 +927,7 @@ export default function AdminAuditions() {
                     </button>
                     <button
                       onClick={() => runProgAction(() => auditionsApi.cancelSchedule(s.id, 'Rescheduling required'), 'Schedule cancelled')}
-                      className="btn-ghost btn-sm text-red-600"
+                      className="btn-ghost btn-sm text-brand-600"
                     >
                       Cancel
                     </button>
@@ -985,7 +985,7 @@ export default function AdminAuditions() {
                       </button>
                       <button
                         onClick={() => runProgAction(() => auditionsApi.deleteCriterion(c.id), 'Criterion updated')}
-                        className="text-red-600 hover:underline"
+                        className="text-brand-600 hover:underline"
                       >
                         Remove
                       </button>
@@ -1110,7 +1110,7 @@ export default function AdminAuditions() {
                         `${r.candidate_name} transferred to Membership Applications queue`,
                       )
                     }
-                    className="btn-secondary btn-sm text-emerald-700"
+                    className="btn-secondary btn-sm text-accent-700"
                     title="Send for membership review"
                   >
                     <ArrowRightCircle size={14} /> Send for membership review

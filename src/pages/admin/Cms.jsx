@@ -134,7 +134,7 @@ export default function AdminCms() {
                 <div key={idx} className="grid gap-2 rounded-xl border border-ink-200 p-3 sm:grid-cols-6">
                   <input value={val.title} onChange={(e) => updateListItem('coreValues', idx, { title: e.target.value })} className="input text-sm sm:col-span-2" placeholder="Value title" />
                   <input value={val.text} onChange={(e) => updateListItem('coreValues', idx, { text: e.target.value })} className="input text-sm sm:col-span-3" placeholder="Description" />
-                  <button type="button" onClick={() => removeListItem('coreValues', idx)} className="btn-ghost btn-sm text-red-600"><Trash2 size={14} /></button>
+                  <button type="button" onClick={() => removeListItem('coreValues', idx)} className="btn-ghost btn-sm text-brand-600"><Trash2 size={14} /></button>
                 </div>
               ))
             )}
@@ -158,7 +158,7 @@ export default function AdminCms() {
               (cms.objectives || []).map((obj, idx) => (
                 <div key={idx} className="flex gap-2">
                   <input value={obj} onChange={(e) => updateListItem('objectives', idx, e.target.value)} className="input flex-1 text-sm" placeholder={`Objective ${idx + 1}`} />
-                  <button type="button" onClick={() => removeListItem('objectives', idx)} className="btn-ghost btn-sm text-red-600"><Trash2 size={14} /></button>
+                  <button type="button" onClick={() => removeListItem('objectives', idx)} className="btn-ghost btn-sm text-brand-600"><Trash2 size={14} /></button>
                 </div>
               ))
             )}
@@ -184,7 +184,7 @@ export default function AdminCms() {
                   <input value={ach.year} onChange={(e) => updateListItem('achievements', idx, { year: e.target.value })} className="input text-sm" placeholder="Year" />
                   <input value={ach.title} onChange={(e) => updateListItem('achievements', idx, { title: e.target.value })} className="input text-sm sm:col-span-2" placeholder="Title" />
                   <input value={ach.text} onChange={(e) => updateListItem('achievements', idx, { text: e.target.value })} className="input text-sm sm:col-span-2" placeholder="Details" />
-                  <button type="button" onClick={() => removeListItem('achievements', idx)} className="btn-ghost btn-sm text-red-600"><Trash2 size={14} /></button>
+                  <button type="button" onClick={() => removeListItem('achievements', idx)} className="btn-ghost btn-sm text-brand-600"><Trash2 size={14} /></button>
                 </div>
               ))
             )}
@@ -209,7 +209,7 @@ export default function AdminCms() {
                 <div key={idx} className="space-y-2 rounded-xl border border-ink-200 p-3">
                   <div className="flex gap-2">
                     <input value={sec.title} onChange={(e) => updateListItem('otherInfo', idx, { title: e.target.value })} className="input flex-1 text-sm" placeholder="Section Heading" />
-                    <button type="button" onClick={() => removeListItem('otherInfo', idx)} className="btn-ghost btn-sm text-red-600"><Trash2 size={14} /></button>
+                    <button type="button" onClick={() => removeListItem('otherInfo', idx)} className="btn-ghost btn-sm text-brand-600"><Trash2 size={14} /></button>
                   </div>
                   <textarea rows={2} value={sec.content} onChange={(e) => updateListItem('otherInfo', idx, { content: e.target.value })} className="input text-sm" placeholder="Section details..." />
                 </div>

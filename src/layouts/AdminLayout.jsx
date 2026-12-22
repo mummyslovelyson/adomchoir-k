@@ -279,13 +279,13 @@ export default function AdminLayout() {
                   <div className="max-h-96 overflow-y-auto p-2 space-y-1">
                     {actionItems.length > 0 && (
                       <div className="mb-1 pb-1 border-b border-ink-100">
-                        <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-700">Needs attention ({actionItems.length})</p>
+                        <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-accent-700">Needs attention ({actionItems.length})</p>
                         {actionItems.map((a, idx) => (
                           <Link
                             key={idx}
                             to={a.to}
                             onClick={() => setNotifOpen(false)}
-                            className="block rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-800 hover:bg-amber-50"
+                            className="block rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-800 hover:bg-accent-50"
                           >
                             {a.label}
                           </Link>
@@ -310,7 +310,7 @@ export default function AdminLayout() {
                           className={`block rounded-lg px-2.5 py-2 text-xs transition-colors hover:bg-ink-50 ${!n.read ? 'bg-brand-50/50' : ''}`}
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className={`font-semibold ${n.type === 'warning' || n.type === 'error' ? 'text-amber-800' : 'text-ink-900'}`}>
+                            <span className={`font-semibold ${n.type === 'warning' || n.type === 'error' ? 'text-accent-800' : 'text-ink-900'}`}>
                               {n.title}
                             </span>
                             {!n.read && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-600" />}
@@ -347,7 +347,7 @@ export default function AdminLayout() {
                     <User size={15} /> Member view
                   </button>
                   <div className="my-1 border-t border-ink-100" />
-                  <button className="flex w-full items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50" onClick={() => { logout(); navigate('/admin/login') }}>
+                  <button className="flex w-full items-center gap-2 px-4 py-2 text-sm text-brand-600 hover:bg-brand-50" onClick={() => { logout(); navigate('/admin/login') }}>
                     <LogOut size={15} /> Sign Out
                   </button>
                 </div>
@@ -357,22 +357,22 @@ export default function AdminLayout() {
         </header>
 
         <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3 sm:p-5 lg:p-8">
-          {userSaveError && <div role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-red-900">User changes were not saved. {userSaveError}</div>}
+          {userSaveError && <div role="alert" className="mb-4 rounded-xl bg-brand-50 p-4 text-brand-900">User changes were not saved. {userSaveError}</div>}
           {syncError && (
-            <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+            <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-300 bg-brand-50 p-4 text-sm text-brand-900">
               <span><strong>Your changes haven’t been saved.</strong> {syncError} Keep this tab open and try saving again.</span>
               <button type="button" onClick={retryDBSync} className="btn-secondary btn-sm">Retry save</button>
             </div>
           )}
           {dbError && !syncError && (
-            <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent-300 bg-accent-50 px-4 py-3 text-sm text-accent-900">
               <span>
                 <strong>We couldn’t load the latest records.</strong> {dbError}
               </span>
               <button
                 type="button"
                 onClick={() => hydrateAppFromApi(undefined, { force: true })}
-                className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                className="rounded-lg border border-accent-400 bg-white px-3 py-1.5 text-xs font-semibold text-accent-900 hover:bg-accent-100"
               >
                 Retry
               </button>

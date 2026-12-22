@@ -44,7 +44,7 @@
     @apply btn text-ink-600 hover:bg-ink-100 hover:text-ink-800;
   }
   .btn-danger {
-    @apply btn bg-red-600 text-white hover:bg-red-700;
+    @apply btn bg-brand-600 text-white hover:bg-brand-700;
   }
   .btn-sm {
     @apply px-3 py-1.5 text-xs;
