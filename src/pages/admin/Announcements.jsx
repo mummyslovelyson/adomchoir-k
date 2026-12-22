@@ -22,6 +22,9 @@ export default function AdminAnnouncements() {
   const canDelete = hasPermission(user?.role, 'announcements', 'delete')
 
   const [saving, setSaving] = useState(false)
+  const original = dbState.announcements?.find(a => a.id === editing?.id)
+  const willBroadcast = editing?.status === 'Published' &&
+    (original?.status !== 'Published' || original.audience !== editing.audience)
   const saveAnnouncement = async (e) => {
     e.preventDefault()
     if (saving) return
@@ -42,7 +45,15 @@ export default function AdminAnnouncements() {
       useDatabaseStore.setState({ db })
       setDbState(db)
       setEditing(null)
-      pushToast(record.status === 'Published' ? 'Published to ' + record.audience + '.' : 'Announcement saved.', 'success')
+      if (saved.delivery) {
+        const { email, sms, unavailable } = saved.delivery
+        pushToast(`Published to ${record.audience}. Queued ${email} email(s) and ${sms} text(s).`, 'success')
+        if (unavailable.length) {
+          pushToast('Delivery unavailable. Configure ' + unavailable.join(' and ').toUpperCase() + ' on the server.', 'error')
+        }
+      } else {
+        pushToast('Announcement saved.', 'success')
+      }
     } catch (err) {
       pushToast(getApiError(err), 'error')
     } finally {
@@ -234,7 +245,13 @@ export default function AdminAnnouncements() {
               <input type="checkbox" checked={Boolean(editing.pinned)} onChange={(e) => setEditing({ ...editing, pinned: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
               Pin this announcement to the top
             </label>
-            <button type="submit" disabled={saving} className="btn-primary w-full"><Megaphone size={15} /> {saving ? 'Saving...' : editing.status === 'Published' ? 'Publish Announcement' : 'Save Announcement'}</button>
+            {willBroadcast && (
+              <p className="rounded-lg bg-accent-50 p-3 text-sm text-ink-800">
+                Publishing sends this notice in the portal and queues email and SMS for active members
+                in {editing.audience}. Long texts may use multiple SMS credits.
+              </p>
+            )}
+            <button type="submit" disabled={saving} className="btn-primary w-full"><Megaphone size={15} /> {saving ? 'Saving...' : willBroadcast ? 'Publish and Send' : 'Save Announcement'}</button>
           </form>
         )}
       </Modal>
