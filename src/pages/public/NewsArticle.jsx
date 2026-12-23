@@ -49,8 +49,7 @@ export default function NewsArticle() {
               <p key={i}>{para}</p>
             ))}
             <p>
-              For media enquiries, interviews or collaboration requests, reach us through the
-              contact page. Follow Adom Choir on social media for real-time updates.
+              For interviews or enquiries about working with the choir, please contact our secretary.
             </p>
           </div>
 

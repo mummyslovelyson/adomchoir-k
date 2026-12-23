@@ -57,7 +57,7 @@ export default function MemberAttendance() {
       setDbState(latestDB)
       setReason('')
       setExcuseModal(false)
-      pushToast('Absence explanation submitted to attendance officer.', 'success')
+      pushToast('The attendance officer has received your explanation.', 'success')
     } catch (err) {
       pushToast(getApiError(err, 'Unable to submit explanation.'), 'error')
     }
@@ -71,7 +71,7 @@ export default function MemberAttendance() {
     <div className="space-y-6">
       <PageHeader
         title="My Attendance"
-        subtitle="Your verified rehearsal and event attendance history"
+        subtitle="Check which rehearsals and events you attended."
         actions={
           <button onClick={() => setExcuseModal(true)} className="btn-secondary btn-sm">
             <FileWarning size={15} /> Submit Absence Explanation
@@ -95,7 +95,7 @@ export default function MemberAttendance() {
           { key: 'reason', label: 'Notes', render: (r) => r.reason || 'No reason given' },
         ]}
         data={records}
-        emptyMessage="No attendance records recorded yet."
+        emptyMessage="Your attendance hasn’t been marked yet."
       />
 
       {myExcuses.length > 0 && (
@@ -127,7 +127,7 @@ export default function MemberAttendance() {
           </div>
           <div>
             <label className="label">Explanation</label>
-            <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} className="input" placeholder="State the reason for absence or lateness..." required />
+            <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} className="input" placeholder="What kept you from attending or arriving on time?" required />
           </div>
           <button type="submit" className="btn-primary w-full"><Send size={15} /> Submit Explanation</button>
         </form>

@@ -33,7 +33,7 @@ export default function News() {
           <motion.p initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Newsroom</motion.p>
           <motion.h1 initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:0.08}} className="mt-2 text-4xl font-bold sm:text-5xl">News & Announcements</motion.h1>
           <motion.p initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:0.16}} className="mt-3 max-w-2xl text-ink-500">
-            The latest happenings in and around Adom Choir.
+            Concert dates, choir notices and news from Kumasi.
           </motion.p>
         </div>
       </section>

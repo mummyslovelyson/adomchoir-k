@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '../../lib/zodResolver'
 import { z } from 'zod'
 import { LogIn, Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import Logo from '../../components/ui/Logo'
 import { images } from '../../lib/images'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
 import { getWorkspaceBase } from '../../lib/workspaces'
@@ -59,24 +60,25 @@ export default function Login() {
   }
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center overflow-hidden bg-ink-950 px-4 py-12 lg:py-16">
+    <div className="relative flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center overflow-hidden bg-ink-950 px-4 py-6 sm:py-10">
       <img
         src={images.hero2}
-        alt="Adom Choir Kumasi"
+        alt=""
         className="absolute inset-0 h-full w-full object-cover object-center"
       />
-      <div className="absolute inset-0 bg-ink-950/75" />
+      <div className="absolute inset-0 bg-ink-950/65" />
 
       <div className="relative z-10 mx-auto w-full max-w-md">
-        <div className="mb-7 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-300">Member Portal</p>
-          <h1 className="mt-2 text-2xl font-bold text-white">Member Sign In</h1>
-          <p className="mt-1 text-sm text-ink-200">Access your Adom Choir Kumasi member portal</p>
-        </div>
-
-        <div className="rounded-xl border border-ink-200/80 bg-white p-6 shadow-xl sm:p-8">
+        <div className="rounded-xl border-t-4 border-accent-500 bg-white px-5 py-6 shadow-xl sm:p-8">
+          <div className="mb-6 text-center">
+            <Link to="/" className="inline-flex rounded-md text-left focus-visible:outline-brand-600" aria-label="Adom Choir Kumasi home">
+              <Logo size="lg" />
+            </Link>
+            <h1 className="mt-4 text-2xl font-bold text-ink-950">Member sign-in</h1>
+            <p className="mt-1 text-sm text-ink-600">Check rehearsal dates, practise your part and see your dues.</p>
+          </div>
           {error && (
-            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div className="mb-4 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700">
               {error}
             </div>
           )}
@@ -85,10 +87,10 @@ export default function Login() {
             <form onSubmit={handleVerifyMfa} className="space-y-4">
               <div className="flex items-center gap-2 text-brand-700">
                 <ShieldCheck size={20} />
-                <h2 className="font-semibold">Two-Factor Verification</h2>
+                <h2 className="font-semibold">Check your email or phone</h2>
               </div>
               <p className="text-xs text-ink-500">
-                Enter the 6-digit verification code sent to your registered contact.
+                Enter the six-digit code we sent you.
               </p>
               <input
                 value={otpInput}
@@ -109,7 +111,7 @@ export default function Login() {
               <div>
                 <label className="label">Email Address or Phone Number</label>
                 <input {...register('identifier')} className="input" placeholder="Email address or phone" />
-                {errors.identifier && <p className="mt-1 text-xs text-red-600">{errors.identifier.message}</p>}
+                {errors.identifier && <p className="mt-1 text-xs text-brand-600">{errors.identifier.message}</p>}
               </div>
 
               <div>
@@ -135,7 +137,7 @@ export default function Login() {
                     {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
-                {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>}
+                {errors.password && <p className="mt-1 text-xs text-brand-600">{errors.password.message}</p>}
               </div>
 
               <button type="submit" disabled={loading} className="btn-primary w-full">

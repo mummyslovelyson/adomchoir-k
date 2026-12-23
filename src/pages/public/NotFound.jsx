@@ -8,7 +8,7 @@ export default function NotFound() {
         <p className="font-display text-6xl font-bold text-brand-600">404</p>
         <h1 className="mt-3 text-2xl font-bold text-ink-900">Page Not Found</h1>
         <p className="mt-2 text-sm text-ink-500">
-          The page you are looking for does not exist or has been moved.
+          We couldn’t find that page. Check the link or head back to the homepage.
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <button onClick={() => window.history.back()} className="btn-secondary">

@@ -148,8 +148,10 @@ export const authApi = {
     unwrap(await api.post('/auth/otp/send', { email: email || undefined, phone: phone || undefined, name: name || undefined, purpose })),
   registerApplication: async (payload, otpCode) =>
     unwrap(await api.post('/membership-applications', { ...payload, otpCode })),
-  lookupApplication: async (email) =>
-    unwrap(await api.get('/membership-applications/status', { params: { email } })),
+  requestApplicationCode: async (email, action) =>
+    unwrap(await api.post('/membership-applications/status/code', { email, action })),
+  lookupApplication: async (email, action, code) =>
+    unwrap(await api.post('/membership-applications/status', { email, action, code })),
   requestPasswordReset: async (identifier) => unwrap(await api.post('/auth/password/forgot', { identifier })),
   resetPassword: async (identifier, code, newPassword) =>
     unwrap(await api.post('/auth/password/reset', { identifier, code, newPassword })),

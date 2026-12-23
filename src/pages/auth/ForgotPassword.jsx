@@ -22,7 +22,7 @@ export default function ForgotPassword() {
     try {
       await authApi.requestPasswordReset(identifier.trim())
       setStep('reset')
-      pushToast('Verification code sent via SMS and Email.', 'info')
+      pushToast('If we found your account, we sent you a reset code.', 'info')
     } catch (err) {
       setError(getApiError(err, 'Unable to send password reset code.'))
     } finally {
@@ -41,7 +41,7 @@ export default function ForgotPassword() {
     try {
       await authApi.resetPassword(identifier.trim(), otp.trim(), newPassword)
       setStep('done')
-      pushToast('Password reset successfully!', 'success')
+      pushToast('Your new password is ready to use.', 'success')
     } catch (err) {
       setError(getApiError(err, 'Unable to reset password.'))
     } finally {
@@ -62,12 +62,12 @@ export default function ForgotPassword() {
         <div className="mb-7 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-300">Account Recovery</p>
           <h1 className="mt-2 text-2xl font-bold text-white">Reset Your Password</h1>
-          <p className="mt-1 text-sm text-ink-200">Receive a 6-digit OTP via SMS and Email</p>
+          <p className="mt-1 text-sm text-ink-200">Enter the email address or phone number you use to sign in.</p>
         </div>
 
         <div className="rounded-xl border border-ink-200/80 bg-white p-6 shadow-xl sm:p-8">
           {error && (
-            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div className="mb-4 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700">
               {error}
             </div>
           )}
@@ -85,7 +85,7 @@ export default function ForgotPassword() {
                 />
               </div>
               <button type="submit" disabled={submitting} className="btn-primary w-full">
-                <KeyRound size={16} /> {submitting ? 'Sending OTP...' : 'Send Reset OTP (SMS & Email)'}
+                <KeyRound size={16} /> {submitting ? 'Sending code…' : 'Send reset code'}
               </button>
             </form>
           )}
@@ -93,11 +93,11 @@ export default function ForgotPassword() {
           {step === 'reset' && (
             <form onSubmit={completeReset} className="space-y-4">
               <p className="text-xs text-ink-500">
-                Enter the 6-digit verification code sent via SMS and Email for <strong>{identifier}</strong>.
+                Check your email or text messages for the six-digit code for <strong>{identifier}</strong>.
               </p>
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-sm font-medium text-ink-700">6-Digit OTP Code</label>
+                  <label className="text-sm font-medium text-ink-700">Reset code</label>
                   <button
                     type="button"
                     disabled={submitting}
@@ -128,7 +128,7 @@ export default function ForgotPassword() {
 
           {step === 'done' && (
             <div className="py-4 text-center">
-              <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
+              <CheckCircle2 size={44} className="mx-auto text-accent-700" />
               <h2 className="mt-3 text-xl font-bold">Password Updated</h2>
               <p className="mt-1 text-sm text-ink-500">You can now sign in with your new password.</p>
               <Link to="/login" className="btn-primary mt-5 w-full">Return to Login</Link>

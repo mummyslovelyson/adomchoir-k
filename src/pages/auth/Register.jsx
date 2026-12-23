@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { UserPlus, CheckCircle2, ShieldCheck, ArrowLeft, Search } from 'lucide-react'
-import { getDB, setDB } from '../../lib/db'
+import { getDB } from '../../lib/db'
 import { images } from '../../lib/images'
 import { authApi, getApiError } from '../../lib/api'
 import { useNotificationStore } from '../../lib/authStore'
@@ -24,6 +24,9 @@ export default function Register() {
   const [otpInput, setOtpInput] = useState('')
   const [photoPreview, setPhotoPreview] = useState('')
   const [lookupEmail, setLookupEmail] = useState('')
+  const [lookupAction, setLookupAction] = useState('')
+  const [lookupCode, setLookupCode] = useState('')
+  const [checking, setChecking] = useState(false)
   const [lookupApp, setLookupApp] = useState(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -52,9 +55,9 @@ export default function Register() {
     return (
       <div className="bg-ink-50 px-4 py-16 text-center">
         <div className="card mx-auto max-w-md p-8">
-          <h1 className="text-2xl font-bold">Membership Registration Closed</h1>
+          <h1 className="text-2xl font-bold">Membership applications are closed</h1>
           <p className="mt-2 text-sm text-ink-500">
-            Auditions and new member intake are currently closed. Please check back later or contact the choir secretariat.
+            Please contact our secretary if you’d like to know when you can apply.
           </p>
           <Link to="/" className="btn-primary mt-6">Back to Home</Link>
         </div>
@@ -68,7 +71,7 @@ export default function Register() {
       await authApi.sendOtp(data.email.trim().toLowerCase(), 'registration', data.phone?.trim(), data.name?.trim())
       setPendingData({ ...data, photo: photoPreview })
       setStep('otp')
-      pushToast(`Verification code sent to ${data.email}${data.phone ? ` & ${data.phone}` : ''}.`, 'info')
+      pushToast(`Verification code sent to ${data.email}.`, 'info')
     } catch (err) {
       pushToast(getApiError(err, 'Unable to send verification code.'), 'error')
     } finally {
@@ -99,13 +102,9 @@ export default function Register() {
         photo: pendingData.photo || '',
         password: pendingData.password,
       }
-      const res = await authApi.registerApplication(payload, otpInput.trim())
-      if (res?.application) {
-        const latestDB = getDB()
-        setDB({ ...latestDB, applications: [res.application, ...(latestDB.applications || [])] })
-      }
+      await authApi.registerApplication(payload, otpInput.trim())
       setStep('done')
-      pushToast('Membership application submitted for review!', 'success')
+      pushToast('We’ve received your application.', 'success')
     } catch (err) {
       pushToast(getApiError(err, 'Unable to verify code or submit application.'), 'error')
     } finally {
@@ -113,27 +112,35 @@ export default function Register() {
     }
   }
 
-  const checkApplicationStatus = async (e) => {
-    e.preventDefault()
-    const clean = lookupEmail.trim().toLowerCase()
-    if (!clean) return
+  const requestCode = async (action) => {
+    setChecking(true)
     try {
-      const res = await authApi.lookupApplication(clean)
-      setLookupApp(res?.application || 'none')
-    } catch {
-      const found = (getDB().applications || []).find((a) => a.email?.toLowerCase() === clean)
-      setLookupApp(found || 'none')
+      await authApi.requestApplicationCode(lookupEmail.trim().toLowerCase(), action)
+      setLookupAction(action)
+      setLookupCode('')
+      setLookupApp(null)
+      pushToast('Check your email for a six-digit code.', 'info')
+    } catch (err) {
+      pushToast(getApiError(err), 'error')
+    } finally {
+      setChecking(false)
     }
   }
 
-  const withdrawApplication = (app) => {
-    const latestDB = getDB()
-    latestDB.applications = (latestDB.applications || []).map((a) =>
-      a.id === app.id ? { ...a, status: 'Withdrawn' } : a,
-    )
-    setDB(latestDB)
-    setLookupApp({ ...app, status: 'Withdrawn' })
-    pushToast('Application withdrawn.', 'info')
+  const checkApplicationStatus = async (e) => {
+    e.preventDefault()
+    if (!lookupAction) return requestCode('status')
+    setChecking(true)
+    try {
+      const res = await authApi.lookupApplication(lookupEmail.trim().toLowerCase(), lookupAction, lookupCode)
+      setLookupApp(res?.application || 'none')
+      setLookupAction('')
+      setLookupCode('')
+    } catch (err) {
+      pushToast(getApiError(err), 'error')
+    } finally {
+      setChecking(false)
+    }
   }
 
   return (
@@ -149,16 +156,16 @@ export default function Register() {
         <div className="text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-300">Membership</p>
           <h1 className="mt-2 text-3xl font-bold text-white">Membership Registration</h1>
-          <p className="mt-1 text-sm text-ink-200">Adom Choir Kumasi membership application form</p>
+          <p className="mt-1 text-sm text-ink-200">Tell us a little about yourself and the music you’ve sung before.</p>
         </div>
 
         <div className="rounded-xl border border-ink-200/80 bg-white p-6 shadow-xl sm:p-8">
           {step === 'done' && (
             <div className="py-8 text-center">
-              <CheckCircle2 size={52} className="mx-auto text-emerald-600" />
+              <CheckCircle2 size={52} className="mx-auto text-accent-700" />
               <h2 className="mt-4 text-2xl font-bold">Application Submitted!</h2>
               <p className="mt-2 text-sm text-ink-600">
-                Thank you, <strong>{pendingData?.name}</strong>. Your application is now <strong>Pending Review</strong> by our Membership Officer.
+                Thank you, <strong>{pendingData?.name}</strong>. Our Membership Officer will review your application. You can check its progress here with your email address.
               </p>
               <div className="mt-6 flex justify-center gap-3">
                 <Link to="/" className="btn-secondary">Return Home</Link>
@@ -170,12 +177,9 @@ export default function Register() {
           {step === 'otp' && (
             <form onSubmit={verifyOtpAndSubmit} className="space-y-5 py-4 text-center">
               <ShieldCheck size={44} className="mx-auto text-brand-600" />
-              <h2 className="text-xl font-bold">Verify Your Email &amp; Phone</h2>
+              <h2 className="text-xl font-bold">Verify Your Email</h2>
               <p className="text-sm text-ink-500">
-                We sent a 6-digit verification code via Email (<strong>{pendingData?.email}</strong>)
-                {pendingData?.phone ? (
-                  <> and SMS (<strong>{pendingData.phone}</strong>)</>
-                ) : null}.
+                We sent a six-digit code to <strong>{pendingData?.email}</strong>.
               </p>
               <input
                 value={otpInput}
@@ -202,17 +206,17 @@ export default function Register() {
                 <div>
                   <label className="label">Full Name *</label>
                   <input {...register('name')} className="input" placeholder="Full Name" />
-                  {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
+                  {errors.name && <p className="mt-1 text-xs text-brand-600">{errors.name.message}</p>}
                 </div>
                 <div>
                   <label className="label">Email Address *</label>
                   <input {...register('email')} type="email" className="input" placeholder="Email address" />
-                  {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>}
+                  {errors.email && <p className="mt-1 text-xs text-brand-600">{errors.email.message}</p>}
                 </div>
                 <div>
                   <label className="label">Phone Number *</label>
                   <input {...register('phone')} className="input" placeholder="Phone number" />
-                  {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>}
+                  {errors.phone && <p className="mt-1 text-xs text-brand-600">{errors.phone.message}</p>}
                 </div>
                 <div>
                   <label className="label">Gender {mandatory.gender ? '*' : '(Optional)'}</label>
@@ -221,12 +225,12 @@ export default function Register() {
                     <option value="Female">Female</option>
                     <option value="Male">Male</option>
                   </select>
-                  {errors.gender && <p className="mt-1 text-xs text-red-600">{errors.gender.message}</p>}
+                  {errors.gender && <p className="mt-1 text-xs text-brand-600">{errors.gender.message}</p>}
                 </div>
                 <div>
                   <label className="label">Date of Birth {mandatory.dob ? '*' : '(Optional)'}</label>
                   <input {...register('dob')} type="date" className="input" />
-                  {errors.dob && <p className="mt-1 text-xs text-red-600">{errors.dob.message}</p>}
+                  {errors.dob && <p className="mt-1 text-xs text-brand-600">{errors.dob.message}</p>}
                 </div>
                 <div>
                   <label className="label">Preferred Voice Section *</label>
@@ -241,12 +245,12 @@ export default function Register() {
                 <div>
                   <label className="label">Residential Address {mandatory.address ? '*' : '(Optional)'}</label>
                   <input {...register('address')} className="input" placeholder="Residential address" />
-                  {errors.address && <p className="mt-1 text-xs text-red-600">{errors.address.message}</p>}
+                  {errors.address && <p className="mt-1 text-xs text-brand-600">{errors.address.message}</p>}
                 </div>
                 <div>
                   <label className="label">Emergency Contact {mandatory.emergencyContact ? '*' : '(Optional)'}</label>
                   <input {...register('emergencyContact')} className="input" placeholder="Contact name and phone" />
-                  {errors.emergencyContact && <p className="mt-1 text-xs text-red-600">{errors.emergencyContact.message}</p>}
+                  {errors.emergencyContact && <p className="mt-1 text-xs text-brand-600">{errors.emergencyContact.message}</p>}
                 </div>
               </div>
 
@@ -258,20 +262,20 @@ export default function Register() {
               <PhotoCaptureField
                 value={photoPreview}
                 onChange={setPhotoPreview}
-                label="Profile Photograph (Upload or Camera)"
-                hint="Upload a photo or capture one with your camera for your choir membership profile."
+                label="Your photo"
+                hint="Choose a photo or take one with your camera."
               />
 
               <div>
                 <label className="label">Previous Musical Experience *</label>
                 <textarea {...register('experience')} rows={3} className="input" placeholder="Previous choir or musical experience" />
-                {errors.experience && <p className="mt-1 text-xs text-red-600">{errors.experience.message}</p>}
+                {errors.experience && <p className="mt-1 text-xs text-brand-600">{errors.experience.message}</p>}
               </div>
 
               <div>
                 <label className="label">Account Password *</label>
                 <input {...register('password')} type="password" className="input" placeholder="Minimum 8 characters" />
-                {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>}
+                {errors.password && <p className="mt-1 text-xs text-brand-600">{errors.password.message}</p>}
               </div>
 
               <label className="flex items-start gap-2.5 text-sm text-ink-600">
@@ -281,7 +285,7 @@ export default function Register() {
                   <Link to="/privacy" className="text-brand-700 underline">privacy policy</Link>.
                 </span>
               </label>
-              {errors.acceptTerms && <p className="text-xs text-red-600">{errors.acceptTerms.message}</p>}
+              {errors.acceptTerms && <p className="text-xs text-brand-600">{errors.acceptTerms.message}</p>}
 
               <button type="submit" disabled={submitting} className="btn-primary w-full">
                 <UserPlus size={16} /> {submitting ? 'Sending Verification...' : 'Continue to Verification'}
@@ -297,19 +301,34 @@ export default function Register() {
         {/* Application Status Checker */}
         <div className="rounded-xl border border-ink-200/80 bg-white p-5 shadow-xl">
           <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900">
-            <Search size={15} className="text-brand-600" /> Check Existing Application Status
+            <Search size={15} className="text-brand-600" /> Already applied?
           </h3>
-          <form onSubmit={checkApplicationStatus} className="mt-3 flex gap-2">
+          <form onSubmit={checkApplicationStatus} className="mt-3 flex flex-wrap gap-2">
             <input
               type="email"
               value={lookupEmail}
-              onChange={(e) => setLookupEmail(e.target.value)}
+              required disabled={checking}
+              onChange={(e) => {
+                setLookupEmail(e.target.value)
+                setLookupApp(null)
+                setLookupAction('')
+                setLookupCode('')
+              }}
               className="input flex-1 py-2 text-sm"
               placeholder="Enter applicant email address"
             />
-            <button type="submit" className="btn-secondary btn-sm">Check</button>
+            {lookupAction && (
+              <input className="input" inputMode="numeric" autoComplete="one-time-code" required
+                aria-label="Email verification code" placeholder="Six-digit email code" pattern="[0-9]{6}"
+                value={lookupCode} onChange={e => setLookupCode(e.target.value)} />
+            )}
+            <button type="submit" disabled={checking} className="btn-secondary btn-sm">
+              {lookupAction === 'withdraw' ? 'Confirm withdrawal' : lookupAction ? 'Check status' : 'Email me a code'}
+            </button>
+            {lookupAction && <button type="button" disabled={checking} className="btn-ghost btn-sm"
+              onClick={() => requestCode(lookupAction)}>Resend code</button>}
           </form>
-          {lookupApp === 'none' && <p className="mt-2 text-xs text-red-600">No application found for that email.</p>}
+          {lookupApp === 'none' && <p className="mt-2 text-xs text-brand-600">We couldn’t find an application under that email address.</p>}
           {lookupApp && lookupApp !== 'none' && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-ink-50 p-3 text-xs">
               <div>
@@ -319,7 +338,7 @@ export default function Register() {
               <div className="flex items-center gap-2">
                 <Badge status={lookupApp.status} />
                 {!['Approved', 'Rejected', 'Withdrawn'].includes(lookupApp.status) && (
-                  <button onClick={() => withdrawApplication(lookupApp)} className="text-red-600 hover:underline">Withdraw</button>
+                  <button disabled={checking} onClick={() => requestCode('withdraw')} className="text-brand-600 hover:underline">Withdraw</button>
                 )}
               </div>
             </div>

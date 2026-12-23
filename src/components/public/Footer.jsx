@@ -66,7 +66,7 @@ export default function Footer() {
         <div className="lg:col-span-2">
           <Logo light />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-ink-400">
-            Official digital website and choir management system for Adom Choir Kumasi.
+            An interdenominational choir in Kumasi, Ghana, singing together since 2017.
           </p>
           <div className="mt-5 flex gap-2">
             {socialIcons.map((s) => (

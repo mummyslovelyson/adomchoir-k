@@ -82,7 +82,7 @@ export default function MemberProfile() {
       pushToast(res?.error || 'Unable to save profile details.', 'error')
       return
     }
-    pushToast('Profile details saved to your membership record!', 'success')
+    pushToast('Your profile has been updated.', 'success')
   }
 
   const savePassword = async (e) => {
@@ -95,7 +95,7 @@ export default function MemberProfile() {
       await authApi.changePassword(currentPw, newPw)
       setCurrentPw('')
       setNewPw('')
-      pushToast('Password changed successfully!', 'success')
+      pushToast('Your password has been changed.', 'success')
     } catch (err) {
       pushToast(getApiError(err, 'Current password is incorrect.'), 'error')
     }
@@ -123,14 +123,14 @@ export default function MemberProfile() {
     try {
       await memberApi.sendMessage({
         voiceGroup: 'Membership Officer',
-        subject: `Profile Change Request | ${user?.name}`,
+        subject: `Profile change request from ${user?.name}`,
         body: changeReason.trim(),
       })
       const latestDB = getDB()
       latestDB.messages = [
         {
           id: uid('msg'),
-          subject: `Profile Change Request | ${user?.name}`,
+          subject: `Profile change request from ${user?.name}`,
           category: 'Membership',
           audience: 'Membership Officer',
           participants: [user?.name, 'Membership Officer'],
@@ -151,7 +151,7 @@ export default function MemberProfile() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My Profile" subtitle="Update your personal details, photo, security settings and notification preferences" />
+      <PageHeader title="My Profile" subtitle="Keep your contact details up to date and choose how we reach you." />
 
       <Tabs
         active={tab}
@@ -230,8 +230,8 @@ export default function MemberProfile() {
               <PhotoCaptureField
                 value={photo}
                 onChange={setPhoto}
-                label="Profile Photograph (Upload or Camera)"
-                hint="Upload a new photo or take a picture using your camera."
+                label="Profile photo"
+                hint="Choose a photo or take one with your camera."
                 initials={name || user?.name || 'M'}
               />
 
@@ -242,13 +242,13 @@ export default function MemberProfile() {
 
             <form onSubmit={requestSensitiveChange} className="card space-y-3 p-6">
               <h3 className="font-semibold text-ink-900">Request Voice Section Transfer</h3>
-              <p className="text-xs text-ink-500">Voice section reassignments require approval from the Music Director or Membership Officer.</p>
+              <p className="text-xs text-ink-500">The Music Director or Membership Officer will review your request to change sections.</p>
               <textarea
                 rows={2}
                 value={changeReason}
                 onChange={(e) => setChangeReason(e.target.value)}
                 className="input"
-                placeholder="Describe the requested voice section reassessment..."
+                placeholder="Which part would you like to sing, and why?"
               />
               <button type="submit" className="btn-secondary btn-sm">Submit Approval Request</button>
             </form>
@@ -280,7 +280,7 @@ export default function MemberProfile() {
               <h3 className="text-lg font-bold">Multi-Factor Authentication (MFA)</h3>
             </div>
             <p className="text-sm text-ink-600">
-              When enabled, signing in requires a 6-digit verification OTP code via Email &amp; SMS in addition to your password.
+              When you sign in, we’ll ask for your password and a six-digit code sent by email or text.
             </p>
             <div className="flex items-center justify-between rounded-xl bg-ink-50 p-4">
               <div>

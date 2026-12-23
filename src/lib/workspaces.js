@@ -1,7 +1,7 @@
 import {
   BarChart3, BookOpen, CalendarClock, CalendarDays, ClipboardCheck, Globe,
-  HeartHandshake, Image as ImageIcon, Megaphone, MessageSquare, Mic2, Music,
-  Receipt, ScrollText, Settings, Shield, Ticket, UserCog, UserPlus, Users, Wallet,
+  Image as ImageIcon, Megaphone, MessageSquare, Mic2, Music,
+  Receipt, ScrollText, Settings, Shield, Ticket, UserCog, UserPlus, Users,
 } from 'lucide-react'
 
 /**
@@ -72,12 +72,6 @@ export const WORKSPACES = {
     description: 'Check dues, record expenses and review payments.',
     badge: 'Treasurer',
     kpis: ['collections', 'expenses', 'pendingPayments', 'donations'],
-    focus: [
-      { to: '/finance', label: 'Finance Ledger', hint: 'Income and balances', icon: Wallet },
-      { to: '/payment-forms', label: 'Payment Forms', hint: 'Dues and collections', icon: Receipt },
-      { to: '/expenses', label: 'Expenses', hint: 'Record and track spending', icon: ClipboardCheck },
-      { to: '/donations', label: 'Donations', hint: 'Gifts and support', icon: HeartHandshake },
-    ],
     panels: ['finance', 'operations', 'announcements'],
   },
   'music-director': {

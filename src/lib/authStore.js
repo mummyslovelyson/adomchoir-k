@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { createMemoryStore } from './storeUtils'
-import { getDB, hydrateAppFromApi, useDatabaseStore } from './db'
+import { getDB, resetWorkspace, hydrateAppFromApi, useDatabaseStore } from './db'
 import { authApi, getApiError } from './api'
 
 const DEFAULT_PERMS = {
@@ -144,11 +144,11 @@ export const useAuthStore = createMemoryStore((set) => ({
         set({ loading: false })
         return { ok: false, error: 'Invalid response received from authentication server.' }
       }
+      resetWorkspace(user)
       set({ user, loading: false })
       // Do not block sign-in on the full database bootstrap. Navigation happens
       // immediately into the workspace shell; a skeleton is shown until data
       // lands, then the route tree remounts with the fresh payload.
-      useDatabaseStore.setState({ hydrated: false, error: null })
       hydrateAppFromApi().catch(() => {})
       return { ok: true, user }
     } catch (err) {
@@ -161,11 +161,11 @@ export const useAuthStore = createMemoryStore((set) => ({
     try {
       const data = await authApi.verifyMfa(challengeToken, code)
       const user = data?.user || data
+      resetWorkspace(user)
       set({ user, loading: false })
       // Do not block sign-in on the full database bootstrap. Navigation happens
       // immediately into the workspace shell; a skeleton is shown until data
       // lands, then the route tree remounts with the fresh payload.
-      useDatabaseStore.setState({ hydrated: false, error: null })
       hydrateAppFromApi().catch(() => {})
       return { ok: true, user }
     } catch (err) {
@@ -184,6 +184,7 @@ export const useAuthStore = createMemoryStore((set) => ({
     }
   },
   logout: () => {
+    resetWorkspace()
     authApi.logout().catch(() => {})
     set({ user: null })
   },
