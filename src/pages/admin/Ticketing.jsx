@@ -64,15 +64,21 @@ export default function AdminTicketing() {
     }
   }
 
-  const refundTicket = (ticket) => {
-    const latestDB = getDB()
-    latestDB.tickets = (latestDB.tickets || []).map((t) => (t.id === ticket.id ? { ...t, status: 'Refunded' } : t))
-    const ev = (latestDB.events || []).find((e) => e.id === ticket.eventId || e.title === ticket.event)
-    const tier = ev?.tickets?.find((tr) => tr.name === ticket.category)
-    if (tier && (tier.sold || 0) > 0) tier.sold -= 1
-    setDB(latestDB)
-    logAudit(user, 'TICKET_REFUNDED', ticket.number, `Holder: ${ticket.holder}`, 'Ticketing')
-    pushToast(`Ticket ${ticket.number} marked as Refunded.`, 'info')
+  const refundTicket = async (ticket) => {
+    try {
+      // Send the ticket price back to the buyer through Paystack.
+      await paymentsApi.refundTicket(ticket.id, `Refund for ticket ${ticket.number}`)
+      const latestDB = getDB()
+      latestDB.tickets = (latestDB.tickets || []).map((t) => (t.id === ticket.id ? { ...t, status: 'Refunded' } : t))
+      const ev = (latestDB.events || []).find((e) => e.id === ticket.eventId || e.title === ticket.event)
+      const tier = ev?.tickets?.find((tr) => tr.name === ticket.category)
+      if (tier && (tier.sold || 0) > 0) tier.sold -= 1
+      setDB(latestDB)
+      logAudit(user, 'TICKET_REFUNDED', ticket.number, `Refunded via Paystack — holder: ${ticket.holder}`, 'Ticketing')
+      pushToast(`Refund sent via Paystack. Ticket ${ticket.number} refunded.`, 'success')
+    } catch (err) {
+      pushToast(getApiError(err, 'Could not refund this ticket through Paystack.'), 'error')
+    }
   }
 
   const issueComplimentary = (e) => {

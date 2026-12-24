@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Wallet, Plus, CheckCircle2, RotateCcw, Printer, Download, Bell, ShieldCheck } from 'lucide-react'
 import { getDB, setDB, uid, logAudit, pushSystemNotification, useDatabaseStore } from '../../lib/db'
+import { paymentsApi, getApiError } from '../../lib/api'
 import { formatDate, formatMoney, exportToCSV, openPrintableReport } from '../../lib/utils'
 import { useAuthStore, useNotificationStore, hasPermission } from '../../lib/authStore'
 import { PageHeader, StatCard, DataTable, SearchInput, Tabs } from '../../components/ui/Table'
@@ -30,7 +31,7 @@ export default function AdminFinance() {
   const duesIncome = verified.reduce((s, p) => s + Number(p.amount || 0), 0)
   const donationsIncome = (dbState.donations || []).reduce((s, d) => s + Number(d.amount || 0), 0)
   const ticketIncome = (dbState.ticketOrders || []).filter((t) => t.status !== 'Refunded').reduce((s, t) => s + Number(t.total || 0), 0)
-  const merchIncome = (dbState.orders || []).filter((o) => !['Cancelled', 'Refunded'].includes(o.status)).reduce((s, o) => s + Number(o.total || 0), 0)
+  const merchIncome = (dbState.orders || []).filter((o) => !['Cancelled', 'Refunded'].includes(o.status) && o.paymentStatus !== 'Refunded').reduce((s, o) => s + Number(o.total || 0), 0)
   const bookingIncome = (dbState.bookings || []).filter((b) => b.paymentStatus === 'Paid').reduce((s, b) => s + Number(b.quotationAmount || 0), 0)
   const totalIncome = duesIncome + donationsIncome + ticketIncome + merchIncome + bookingIncome
   const totalExpenses = (dbState.expenses || []).filter((e) => e.status === 'Approved').reduce((s, e) => s + Number(e.amount || 0), 0)
@@ -120,32 +121,38 @@ export default function AdminFinance() {
     pushToast(`Payment ${p.ref} verified and receipt ${rct.receiptNo} issued.`, 'success')
   }
 
-  const reversePayment = (p) => {
-    const latestDB = getDB()
-    const revRef = `REV-${p.ref}`
-    latestDB.payments = [
-      {
-        id: uid('pay'),
-        idempotencyKey: `IDEM-REV-${p.id}`,
-        member: p.member,
-        form: `Reversal: ${p.form}`,
-        amount: -Math.abs(Number(p.amount || 0)),
-        currency: p.currency || 'GHS',
-        date: new Date().toISOString().slice(0, 10),
-        method: 'Adjustment',
-        channel: 'Auditable Reversal',
-        ref: revRef,
-        status: 'Refunded',
-      },
-      ...latestDB.payments.map((item) => (item.id === p.id ? { ...item, status: 'Refunded' } : item)),
-    ]
-    const targetForm = (latestDB.paymentForms || []).find((f) => f.id === p.formId || f.title === p.form)
-    if (targetForm) {
-      targetForm.collected = Math.max(0, Number(targetForm.collected || 0) - Number(p.amount || 0))
+  const reversePayment = async (p) => {
+    try {
+      // Send the refund back to the member through Paystack before reversing it.
+      const result = await paymentsApi.refundPayment(p.ref, `Refund for ${p.member} — ${p.form}`)
+      const latestDB = getDB()
+      const revRef = `REV-${p.ref}`
+      latestDB.payments = [
+        {
+          id: uid('pay'),
+          idempotencyKey: `IDEM-REV-${p.id}`,
+          member: p.member,
+          form: `Reversal: ${p.form}`,
+          amount: -Math.abs(Number(p.amount || 0)),
+          currency: p.currency || 'GHS',
+          date: new Date().toISOString().slice(0, 10),
+          method: 'Adjustment',
+          channel: 'Paystack Refund',
+          ref: revRef,
+          status: 'Refunded',
+        },
+        ...latestDB.payments.map((item) => (item.id === p.id ? { ...item, status: 'Refunded' } : item)),
+      ]
+      const targetForm = (latestDB.paymentForms || []).find((f) => f.id === p.formId || f.title === p.form)
+      if (targetForm) {
+        targetForm.collected = Math.max(0, Number(targetForm.collected || 0) - Number(p.amount || 0))
+      }
+      setDB(latestDB)
+      logAudit(user, 'PAYMENT_REFUNDED', p.ref, `Refund sent via Paystack (${result?.refundStatus || 'pending'})`, 'Finance')
+      pushToast(`Refund sent via Paystack (${result?.refundStatus || 'pending'}). Reference ${revRef}.`, 'success')
+    } catch (err) {
+      pushToast(getApiError(err, 'Could not send this refund through Paystack.'), 'error')
     }
-    setDB(latestDB)
-    logAudit(user, 'PAYMENT_REVERSED', p.ref, `Created auditable reversal entry ${revRef}`, 'Finance')
-    pushToast(`Reversal recorded. Reference ${revRef}.`, 'info')
   }
 
   const printStatement = () => {

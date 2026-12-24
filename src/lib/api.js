@@ -197,6 +197,10 @@ export const paymentsApi = {
   verifyPayment: async (reference) => unwrap(await api.get(`/payments/verify/${encodeURIComponent(reference)}`)),
   checkoutTickets: async (payload) => unwrap(await api.post('/tickets/orders', payload)),
   checkinTicket: async (payload) => unwrap(await api.post('/tickets/check-in', payload)),
+  refundPayment: async (paymentIdOrReference, reason) =>
+    unwrap(await api.post(`/payments/${encodeURIComponent(paymentIdOrReference)}/refund`, { reason })),
+  refundTicket: async (ticketId, reason) => unwrap(await api.post('/tickets/refund', { ticketId, reason })),
+  refundOrder: async (orderId, reason) => unwrap(await api.post(`/orders/${encodeURIComponent(orderId)}/refund`, { reason })),
 }
 
 export const auditionsApi = {

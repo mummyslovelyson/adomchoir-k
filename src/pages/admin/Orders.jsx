@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Package } from 'lucide-react'
+import { Package, RotateCcw } from 'lucide-react'
 import { getDB, setDB, logAudit, useDatabaseStore } from '../../lib/db'
+import { paymentsApi, getApiError } from '../../lib/api'
 import { formatDate, formatMoney } from '../../lib/utils'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
 import { PageHeader, DataTable, SelectFilter, StatCard } from '../../components/ui/Table'
 import Badge from '../../components/ui/Badge'
 
-const ORDER_STATUSES = ['Pending Payment', 'Processing', 'Ready for Pickup', 'Shipped', 'Delivered', 'Cancelled', 'Refunded']
+const ORDER_STATUSES = ['Pending Payment', 'Processing', 'Ready for Pickup', 'Shipped', 'Delivered', 'Cancelled']
 
 export default function AdminOrders() {
   const user = useAuthStore((s) => s.user)
@@ -25,6 +26,20 @@ export default function AdminOrders() {
     pushToast(`Order updated to ${nextStatus}.`, 'success')
   }
 
+  const refundOrder = async (order) => {
+    try {
+      // Send the order total back to the customer through Paystack.
+      await paymentsApi.refundOrder(order.id, `Refund for order ${order.ref || order.id}`)
+      const latestDB = getDB()
+      latestDB.orders = (latestDB.orders || []).map((o) => (o.id === order.id ? { ...o, paymentStatus: 'Refunded' } : o))
+      setDB(latestDB)
+      logAudit(user, 'ORDER_REFUNDED', order.ref || order.id, `Refunded via Paystack (${order.customer})`, 'Merchandise')
+      pushToast(`Refund sent via Paystack for order ${order.ref || order.id}.`, 'success')
+    } catch (err) {
+      pushToast(getApiError(err, 'Could not refund this order through Paystack.'), 'error')
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader title="Shop orders" subtitle="Check payments and arrange collection or delivery." />
@@ -32,7 +47,7 @@ export default function AdminOrders() {
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard icon={Package} label="Total Orders" value={(dbState.orders || []).length} tone="brand" />
         <StatCard icon={Package} label="Shop sales" value={formatMoney(totalSales)} tone="green" />
-        <StatCard icon={Package} label="Orders to prepare" value={(dbState.orders || []).filter((o) => !['Delivered', 'Cancelled', 'Refunded'].includes(o.status)).length} tone="amber" />
+        <StatCard icon={Package} label="Orders to prepare" value={(dbState.orders || []).filter((o) => !['Delivered', 'Cancelled'].includes(o.status) && o.paymentStatus !== 'Refunded').length} tone="amber" />
       </div>
 
       <div className="max-w-xs">
@@ -51,14 +66,21 @@ export default function AdminOrders() {
         ]}
         data={orders}
         actions={(o) => (
-          <select
-            value={o.status}
-            onChange={(e) => updateOrderStatus(o, e.target.value)}
-            className="input w-36 py-1 text-xs"
-            aria-label="Order status"
-          >
-            {ORDER_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-          </select>
+          <div className="flex items-center gap-2">
+            <select
+              value={o.status}
+              onChange={(e) => updateOrderStatus(o, e.target.value)}
+              className="input w-36 py-1 text-xs"
+              aria-label="Order status"
+            >
+              {ORDER_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
+            </select>
+            {o.paymentStatus === 'Paid' && (
+              <button onClick={() => refundOrder(o)} className="btn-ghost btn-sm text-ink-500" title="Refund via Paystack">
+                <RotateCcw size={14} />
+              </button>
+            )}
+          </div>
         )}
       />
     </div>
