@@ -124,6 +124,7 @@ export default function AdminDashboard() {
   const showFinanceChart = canFinance && workspace.panels?.includes('finance')
   const showAnnouncements = workspace.panels?.includes('announcements') && hasPermission(role, 'announcements')
   const showActivity = workspace.panels?.includes('activity') && canAudit
+  const chartCount = (showMembersChart ? 1 : 0) + (showFinanceChart ? 2 : 0)
 
   const voiceCounts = ['Soprano', 'Alto', 'Tenor', 'Bass'].map((v) => ({
     name: v,
@@ -187,9 +188,9 @@ export default function AdminDashboard() {
       )}
 
       {(showMembersChart || showFinanceChart) && (
-        <div className={`grid gap-6 ${showMembersChart && showFinanceChart ? 'lg:grid-cols-2' : ''}`}>
+        <div className={`grid gap-6 ${chartCount > 1 ? 'lg:grid-cols-2' : ''}`}>
           {showMembersChart && (
-            <div className={`card min-w-0 p-3 sm:p-5 ${!showFinanceChart ? 'mx-auto w-full max-w-3xl' : ''}`}>
+            <div className={`card min-w-0 p-3 sm:p-5 ${chartCount === 1 ? 'mx-auto w-full max-w-3xl' : ''}`}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-bold text-ink-900">Singers by section</h2>
                 <Link to={`${base}/members`} className="text-xs font-semibold text-brand-700 hover:underline">View members &rarr;</Link>
@@ -210,7 +211,7 @@ export default function AdminDashboard() {
           )}
 
           {showFinanceChart && (
-            <div className={`card min-w-0 p-3 sm:p-5 ${!showMembersChart ? 'mx-auto w-full max-w-3xl' : ''}`}>
+            <div className="card min-w-0 p-3 sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-bold text-ink-900">Income and expenses (GH&#8373;)</h2>
                 <Link to={`${base}/finance`} className="text-xs font-semibold text-brand-700 hover:underline">View payments &rarr;</Link>
@@ -224,6 +225,27 @@ export default function AdminDashboard() {
                     <Tooltip formatter={(v) => formatMoney(v)} />
                     <Bar dataKey="amount" fill="#c8161d" radius={[6, 6, 0, 0]} />
                   </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {showFinanceChart && (
+            <div className="card min-w-0 p-3 sm:p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-bold text-ink-900">Income mix (GH&#8373;)</h2>
+                <Link to={`${base}/finance`} className="text-xs font-semibold text-brand-700 hover:underline">View payments &rarr;</Link>
+              </div>
+              <div className="min-w-0 overflow-clip h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={financeMix} dataKey="amount" nameKey="name" cx="50%" cy="50%" outerRadius="65%" label>
+                      {financeMix.map((_, idx) => (
+                        <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(v) => formatMoney(v)} />
+                  </PieChart>
                 </ResponsiveContainer>
               </div>
             </div>
