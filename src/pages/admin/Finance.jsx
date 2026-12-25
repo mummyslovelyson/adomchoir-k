@@ -124,7 +124,7 @@ export default function AdminFinance() {
   const reversePayment = async (p) => {
     try {
       // Send the refund back to the member through Paystack before reversing it.
-      const result = await paymentsApi.refundPayment(p.ref, `Refund for ${p.member} — ${p.form}`)
+      const result = await paymentsApi.refundPayment(p.ref, `Refund for ${p.member} - ${p.form}`)
       const latestDB = getDB()
       const revRef = `REV-${p.ref}`
       latestDB.payments = [

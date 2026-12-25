@@ -155,7 +155,7 @@ export default function AdminMonitoring() {
             <DataTable
               columns={[
                 { key: 'timestamp', label: 'Time', sortable: true, render: (l) => <span className="font-mono text-xs">{l.timestamp}</span> },
-                { key: 'name', label: 'User', sortable: true, render: (l) => <div><p className="font-semibold text-ink-900">{l.name || '—'}</p><p className="text-xs text-ink-400">{l.email}</p></div> },
+                { key: 'name', label: 'User', sortable: true, render: (l) => <div><p className="font-semibold text-ink-900">{l.name || '-'}</p><p className="text-xs text-ink-400">{l.email}</p></div> },
                 { key: 'role', label: 'Role', render: (l) => <Badge variant="brand">{getRoleLabel(l.role)}</Badge> },
                 { key: 'device', label: 'Browser or device' },
                 { key: 'status', label: 'Result', render: (l) => <Badge status={l.status === 'Success' ? 'Active' : 'Suspended'}>{l.status}</Badge> },

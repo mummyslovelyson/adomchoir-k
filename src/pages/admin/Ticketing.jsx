@@ -74,7 +74,7 @@ export default function AdminTicketing() {
       const tier = ev?.tickets?.find((tr) => tr.name === ticket.category)
       if (tier && (tier.sold || 0) > 0) tier.sold -= 1
       setDB(latestDB)
-      logAudit(user, 'TICKET_REFUNDED', ticket.number, `Refunded via Paystack — holder: ${ticket.holder}`, 'Ticketing')
+      logAudit(user, 'TICKET_REFUNDED', ticket.number, `Refunded via Paystack - holder: ${ticket.holder}`, 'Ticketing')
       pushToast(`Refund sent via Paystack. Ticket ${ticket.number} refunded.`, 'success')
     } catch (err) {
       pushToast(getApiError(err, 'Could not refund this ticket through Paystack.'), 'error')
