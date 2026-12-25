@@ -5,7 +5,7 @@ import {
   Menu, X, Bell, Search, ChevronDown, LogOut, User, LayoutDashboard, Users, UserPlus,
   Award, CalendarClock, ClipboardCheck, Music, CalendarDays, Ticket, Wallet, FileText,
   Receipt, HeartHandshake, ShoppingBag, Package, BookOpen, Megaphone, MessageSquare,
-  Image, BarChart3, UserCog, Shield, Globe, Settings, ScrollText, CheckCheck, Mic2,
+  Image, BarChart3, UserCog, Shield, Globe, Settings, ScrollText, CheckCheck, Mic2, ShieldCheck,
 } from 'lucide-react'
 import Logo from '../components/ui/Logo'
 import { useAuthStore, useNotificationStore, getRoleLabel, hasPermission } from '../lib/authStore'
@@ -41,6 +41,7 @@ const NAV = [
   { to: '/cms', label: 'Website content', icon: Globe, module: 'cms', group: 'System' },
   { to: '/settings', label: 'Settings', icon: Settings, module: 'settings', group: 'System' },
   { to: '/audit-logs', label: 'Activity log', icon: ScrollText, module: 'auditLogs', group: 'System' },
+  { to: '/monitoring', label: 'System monitoring', icon: ShieldCheck, module: 'auditLogs', group: 'System', superAdminOnly: true },
 ]
 
 export default function AdminLayout() {
@@ -108,7 +109,7 @@ export default function AdminLayout() {
     return () => clearInterval(timer)
   }, [pushToast])
 
-  const allowed = NAV.filter((item) => hasPermission(user?.role, item.module))
+  const allowed = NAV.filter((item) => (!item.superAdminOnly || user?.role === 'superadmin') && hasPermission(user?.role, item.module))
     .map((item) => ({ ...item, to: `${base}${item.to}` }))
 
   // Restricted pages stay unreachable for roles that cannot view them, so an
@@ -116,10 +117,11 @@ export default function AdminLayout() {
   const pathKey = location.pathname.slice(base.length)
   const currentNavItem = NAV.find((item) => item.to === pathKey)
   useEffect(() => {
-    if (!user) return
-    if (currentNavItem && !hasPermission(user.role, currentNavItem.module)) {
-      navigate(base, { replace: true })
-    }
+    if (!user || !currentNavItem) return
+    const blocked =
+      !hasPermission(user.role, currentNavItem.module) ||
+      (currentNavItem.superAdminOnly && user.role !== 'superadmin')
+    if (blocked) navigate(base, { replace: true })
   }, [user, currentNavItem, base, navigate])
 
   const breadcrumbs = location.pathname.split('/').filter(Boolean)

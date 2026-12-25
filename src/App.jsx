@@ -72,6 +72,7 @@ const AdminRoles = lazy(() => import('./pages/admin/Roles'))
 const AdminCms = lazy(() => import('./pages/admin/Cms'))
 const AdminSettings = lazy(() => import('./pages/admin/Settings'))
 const AdminAuditLogs = lazy(() => import('./pages/admin/AuditLogs'))
+const AdminMonitoring = lazy(() => import('./pages/admin/Monitoring'))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -107,6 +108,7 @@ const adminWorkspaceRoutes = [
   <Route key="cms" path="cms" element={<AdminCms />} />,
   <Route key="settings" path="settings" element={<AdminSettings />} />,
   <Route key="audit-logs" path="audit-logs" element={<AdminAuditLogs />} />,
+  <Route key="monitoring" path="monitoring" element={<AdminMonitoring />} />,
 ]
 
 export default function App() {
