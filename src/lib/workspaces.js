@@ -22,7 +22,7 @@ export const WORKSPACES = {
       { to: '/settings', label: 'Choir settings', hint: 'Registration and maintenance', icon: Settings },
       { to: '/audit-logs', label: 'Activity log', hint: 'Recent changes and sign-ins', icon: ScrollText },
     ],
-    panels: ['members', 'finance', 'operations', 'announcements', 'activity'],
+    panels: ['members', 'finance', 'operations', 'announcements', 'activity', 'monitoring'],
   },
   admin: {
     label: 'Choir administration',

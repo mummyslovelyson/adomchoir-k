@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom'
 import {
   Users, UserPlus, Wallet, CalendarDays, CalendarClock, ClipboardCheck, TrendingUp,
   AlertCircle, Megaphone, Music, Image as ImageIcon, Globe, Ticket, Receipt,
-  HeartHandshake, BookOpen,
+  HeartHandshake, BookOpen, ShieldCheck, LogIn, AlertTriangle, UserCog,
 } from 'lucide-react'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, PieChart, Pie, Cell } from 'recharts'
 import { getDB, useDatabaseStore } from '../../lib/db'
 import { formatMoney, formatDate } from '../../lib/utils'
-import { useAuthStore, hasPermission } from '../../lib/authStore'
+import { useAuthStore, hasPermission, getRoleLabel } from '../../lib/authStore'
 import { StatCard } from '../../components/ui/Table'
 import Badge from '../../components/ui/Badge'
 import { getWorkspace, getWorkspaceBase } from '../../lib/workspaces'
@@ -125,6 +125,13 @@ export default function AdminDashboard() {
   const showAnnouncements = workspace.panels?.includes('announcements') && hasPermission(role, 'announcements')
   const showActivity = workspace.panels?.includes('activity') && canAudit
   const chartCount = (showMembersChart ? 1 : 0) + (showFinanceChart ? 2 : 0)
+
+  // Super Admin only: system monitoring and security overview of what every user does.
+  const loginActivity = db.loginActivity || []
+  const auditEvents = db.auditLogs || []
+  const failedLogins = loginActivity.filter((l) => l.status !== 'Success')
+  const suspendedAccounts = allUsers.filter((u) => String(u.status || '').toLowerCase() !== 'active')
+  const showMonitoring = Boolean(workspace.panels?.includes('monitoring') && canAudit)
 
   const voiceCounts = ['Soprano', 'Alto', 'Tenor', 'Bass'].map((v) => ({
     name: v,
@@ -331,6 +338,69 @@ export default function AdminDashboard() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {showMonitoring && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-bold text-ink-900">
+              <ShieldCheck size={18} className="text-brand-600" /> System monitoring &amp; security
+            </h2>
+            <Link to={`${base}/audit-logs`} className="text-xs font-semibold text-brand-700 hover:underline">
+              Open activity log &rarr;
+            </Link>
+          </div>
+
+          <div className="admin-metrics grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <StatCard icon={LogIn} label="Sign-ins tracked" value={loginActivity.length} sub={`${loginActivity.length - failedLogins.length} successful`} />
+            <StatCard icon={AlertTriangle} label="Failed sign-ins" value={failedLogins.length} sub="Needs review" />
+            <StatCard icon={UserCog} label="Suspended accounts" value={suspendedAccounts.length} sub={`${allUsers.length} accounts in total`} />
+            <StatCard icon={ShieldCheck} label="Recorded actions" value={auditEvents.length} sub="Audit entries" />
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="card p-5">
+              <h3 className="mb-3 flex items-center gap-2 font-bold text-ink-900">
+                <LogIn size={16} className="text-brand-600" /> Recent sign-ins
+              </h3>
+              <div className="space-y-2">
+                {loginActivity.slice(0, 6).map((l) => (
+                  <div key={l.id} className="flex items-center justify-between gap-2 rounded-lg bg-ink-50 px-3 py-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-ink-900">{l.name || l.email}</p>
+                      <p className="truncate text-ink-500">{getRoleLabel(l.role)} &middot; {l.device}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <Badge status={l.status === 'Success' ? 'Active' : 'Suspended'}>{l.status}</Badge>
+                      <p className="mt-0.5 text-[10px] text-ink-400">{l.timestamp}</p>
+                    </div>
+                  </div>
+                ))}
+                {loginActivity.length === 0 && (
+                  <p className="py-4 text-center text-xs text-ink-400">No sign-ins recorded yet.</p>
+                )}
+              </div>
+            </div>
+
+            <div className="card p-5">
+              <h3 className="mb-3 flex items-center gap-2 font-bold text-ink-900">
+                <TrendingUp size={16} className="text-brand-600" /> Recent system activity
+              </h3>
+              <div className="space-y-2">
+                {auditEvents.slice(0, 6).map((log) => (
+                  <div key={log.id} className="rounded-lg bg-ink-50 px-3 py-2 text-xs">
+                    <p className="font-semibold text-ink-900">{log.action?.replace(/_/g, ' ')}</p>
+                    <p className="mt-0.5 truncate text-ink-500">{log.actor} &middot; {activityText(log.target)}</p>
+                    <p className="mt-0.5 text-[10px] text-ink-400">{log.timestamp}</p>
+                  </div>
+                ))}
+                {auditEvents.length === 0 && (
+                  <p className="py-4 text-center text-xs text-ink-400">No activity recorded yet.</p>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

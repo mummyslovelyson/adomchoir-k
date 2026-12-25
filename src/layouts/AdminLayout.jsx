@@ -110,6 +110,18 @@ export default function AdminLayout() {
 
   const allowed = NAV.filter((item) => hasPermission(user?.role, item.module))
     .map((item) => ({ ...item, to: `${base}${item.to}` }))
+
+  // Restricted pages stay unreachable for roles that cannot view them, so an
+  // Admin typing /admin/users (or opening a stale link) is sent to the workspace home.
+  const pathKey = location.pathname.slice(base.length)
+  const currentNavItem = NAV.find((item) => item.to === pathKey)
+  useEffect(() => {
+    if (!user) return
+    if (currentNavItem && !hasPermission(user.role, currentNavItem.module)) {
+      navigate(base, { replace: true })
+    }
+  }, [user, currentNavItem, base, navigate])
+
   const breadcrumbs = location.pathname.split('/').filter(Boolean)
 
   const actionItems = [
