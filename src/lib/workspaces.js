@@ -10,17 +10,31 @@ import {
  * This keeps non-admin staff from landing on a generic "admin" dashboard.
  */
 export const WORKSPACES = {
+  superadmin: {
+    label: 'System owner',
+    title: 'Super Admin overview',
+    description: 'Full control: accounts, roles, settings and every choir record.',
+    badge: 'Super Admin',
+    kpis: ['members', 'applications', 'attendance', 'collections'],
+    focus: [
+      { to: '/users', label: 'User accounts', hint: 'Create and manage sign-ins', icon: UserCog },
+      { to: '/roles', label: 'Roles and permissions', hint: 'Who can see and edit each page', icon: Shield },
+      { to: '/settings', label: 'Choir settings', hint: 'Registration and maintenance', icon: Settings },
+      { to: '/audit-logs', label: 'Activity log', hint: 'Recent changes and sign-ins', icon: ScrollText },
+    ],
+    panels: ['members', 'finance', 'operations', 'announcements', 'activity'],
+  },
   admin: {
     label: 'Choir administration',
     title: 'Choir administration',
     description: 'Review member accounts, payments and recent changes.',
-    badge: 'System Administrator',
+    badge: 'Admin',
     kpis: ['members', 'applications', 'attendance', 'collections'],
     focus: [
-      { to: '/users', label: 'User accounts', hint: 'Help someone sign in', icon: UserCog },
-      { to: '/roles', label: 'Roles and permissions', hint: 'Who can see and edit each page', icon: Shield },
-      { to: '/audit-logs', label: 'Activity log', hint: 'Recent changes and sign-ins', icon: ScrollText },
-      { to: '/settings', label: 'Choir settings', hint: 'Registration and maintenance', icon: Settings },
+      { to: '/members', label: 'Members', hint: 'Keep the register current', icon: Users },
+      { to: '/finance', label: 'Finance', hint: 'Payments and reconciliation', icon: Receipt },
+      { to: '/events', label: 'Events', hint: 'Programmes and ticket sales', icon: CalendarDays },
+      { to: '/reports', label: 'Reports', hint: 'Export choir data', icon: BarChart3 },
     ],
     panels: ['members', 'finance', 'operations', 'announcements', 'activity'],
   },
@@ -176,6 +190,7 @@ export const getWorkspace = (role) => WORKSPACES[role] || FALLBACK
  * who is signed in (e.g. /treasurer) instead of putting everyone under /admin.
  */
 export const WORKSPACE_PATHS = {
+  superadmin: '/superadmin',
   admin: '/admin',
   president: '/president',
   'vice-president': '/vice-president',

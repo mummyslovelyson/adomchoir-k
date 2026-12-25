@@ -154,7 +154,7 @@ export default function App() {
 
           <Route path="/admin/login" element={<AdminLogin />} />
 
-          <Route path="/member" element={<ProtectedRoute roles={['member', 'admin']}><MemberLayout /></ProtectedRoute>}>
+          <Route path="/member" element={<ProtectedRoute roles={['member', 'admin', 'superadmin']}><MemberLayout /></ProtectedRoute>}>
             <Route index element={<MemberDashboard />} />
             <Route path="profile" element={<MemberProfile />} />
             <Route path="attendance" element={<MemberAttendance />} />

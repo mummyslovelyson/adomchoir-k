@@ -24,8 +24,13 @@ export default function AdminRoles() {
   const assignedCount = (roleKey) => usersList.filter((u) => u.role === roleKey).length
 
   const togglePerm = (module, action) => {
-    if (!activeRole || activeRole.key === 'admin') {
-      pushToast('The administrator role always has full access.', 'info')
+    if (!activeRole) return
+    if (activeRole.key === 'superadmin') {
+      pushToast('The Super Admin role always has full access.', 'info')
+      return
+    }
+    if (activeRole.key === 'admin') {
+      pushToast('The Admin role uses a fixed operational permission set.', 'info')
       return
     }
     const latestDB = getDB()
@@ -191,7 +196,7 @@ export default function AdminRoles() {
                                 <input
                                   type="checkbox"
                                   checked={checked}
-                                  disabled={activeRole.key === 'admin'}
+                                  disabled={['superadmin', 'admin'].includes(activeRole.key)}
                                   onChange={() => togglePerm(mod, act)}
                                   className="rounded border-ink-300 text-brand-600 focus:ring-brand-500"
                                 />

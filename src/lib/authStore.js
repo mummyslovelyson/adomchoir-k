@@ -34,8 +34,22 @@ const DEFAULT_PERMS = {
 
 export const ALL_MODULES = Object.keys(DEFAULT_PERMS)
 
+// Super Admin owns the system. Admin runs day-to-day operations but must not
+// reach user accounts, roles, settings or activity logs, and cannot delete records.
+export const ADMIN_BLOCKED_MODULES = ['users', 'roles', 'settings', 'auditLogs']
+
+export const stripDeleteActions = (perms) =>
+  Object.fromEntries(
+    Object.entries(perms).map(([mod, actions]) => [mod, actions.filter((a) => a !== 'delete')]),
+  )
+
+export const ADMIN_PERMS = stripDeleteActions(
+  Object.fromEntries(Object.entries(DEFAULT_PERMS).filter(([mod]) => !ADMIN_BLOCKED_MODULES.includes(mod))),
+)
+
 export const ROLE_PERMS = {
-  admin: { ...DEFAULT_PERMS },
+  superadmin: { ...DEFAULT_PERMS },
+  admin: { ...ADMIN_PERMS },
   president: {
     dashboard: ['view'], members: ['view'], leadership: ['view', 'edit'],
     rehearsals: ['view'], attendance: ['view'], events: ['view'], finance: ['view'],
@@ -87,7 +101,8 @@ export const ROLE_PERMS = {
 }
 
 export const ROLE_LABELS = {
-  admin: 'System Administrator',
+  superadmin: 'Super Admin',
+  admin: 'Admin',
   president: 'Choir President',
   'vice-president': 'Vice President',
   secretary: 'General Secretary',
@@ -115,7 +130,9 @@ export const getRoleLabel = (roleKey) => {
 
 export const hasPermission = (role, module, action = 'view') => {
   if (!role || role === 'member') return false
-  if (role === 'admin') return Boolean(DEFAULT_PERMS[module]?.includes(action))
+  // Super Admin is unrestricted; Admin is limited to its operational permission set.
+  if (role === 'superadmin') return Boolean(DEFAULT_PERMS[module]?.includes(action))
+  if (role === 'admin') return Boolean(ADMIN_PERMS[module]?.includes(action))
   try {
     const db = getDB()
     const roleRecord = (db.roles || []).find((r) => r.key === role)

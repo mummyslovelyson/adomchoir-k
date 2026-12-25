@@ -4,7 +4,7 @@ import { dataApi, refreshSession, getApiError } from './api'
 
 export const SYSTEM_ROLES = [
   {
-    id: 'role-admin', key: 'admin', name: 'System Administrator', description: 'Full technical and administrative control.', system: true,
+    id: 'role-superadmin', key: 'superadmin', name: 'Super Admin', description: 'Overall owner of the system. Full unrestricted control.', system: true,
     permissions: {
       dashboard: ['view'], members: ['view', 'create', 'edit', 'delete', 'approve'], applications: ['view', 'approve', 'reject'],
       leadership: ['view', 'create', 'edit', 'delete'], rehearsals: ['view', 'create', 'edit', 'delete'], attendance: ['view', 'create', 'edit'],
@@ -14,6 +14,19 @@ export const SYSTEM_ROLES = [
       bookings: ['view', 'edit', 'approve'], announcements: ['view', 'create', 'edit', 'delete'], messages: ['view', 'create'],
       media: ['view', 'create', 'edit', 'delete'], reports: ['view', 'export'], users: ['view', 'create', 'edit', 'suspend'],
       roles: ['view', 'create', 'edit', 'delete'], cms: ['view', 'edit', 'publish'], settings: ['view', 'edit'], auditLogs: ['view'],
+    },
+  },
+  {
+    id: 'role-admin', key: 'admin', name: 'Admin', description: 'Day-to-day administration without user, role, settings, audit or delete access.', system: true,
+    permissions: {
+      dashboard: ['view'], members: ['view', 'create', 'edit', 'approve'], applications: ['view', 'approve', 'reject'],
+      leadership: ['view', 'create', 'edit'], rehearsals: ['view', 'create', 'edit'], attendance: ['view', 'create', 'edit'],
+      music: ['view', 'create', 'edit'], events: ['view', 'create', 'edit'], ticketing: ['view', 'create', 'edit', 'checkin'],
+      finance: ['view', 'create', 'edit', 'approve'], paymentForms: ['view', 'create', 'edit'], expenses: ['view', 'create', 'edit', 'approve'],
+      donations: ['view', 'create'], merchandise: ['view', 'create', 'edit'], orders: ['view', 'edit'],
+      bookings: ['view', 'edit', 'approve'], announcements: ['view', 'create', 'edit'], messages: ['view', 'create'],
+      media: ['view', 'create', 'edit'], reports: ['view', 'export'], cms: ['view', 'edit', 'publish'],
+      auditions: ['view', 'manage', 'applications', 'schedule', 'assess', 'results', 'reports', 'transfer', 'approve', 'export'],
     },
   },
   {
@@ -412,7 +425,7 @@ export const hydrateAppFromApi = async (onUser, options = {}) => {
     if (expectedUser && payload?.user?.id !== expectedUser.id) {
       throw new Error('Your session could not be restored. Please sign in again.')
     }
-    if (payload?.user?.role === 'admin' && (
+    if (['admin', 'superadmin'].includes(payload?.user?.role) && (
       !Array.isArray(payload.users) || !payload.users.some(account => account.id === payload.user.id) ||
       !Array.isArray(payload.db?.members) || !Array.isArray(payload.db?.payments)
     )) {
