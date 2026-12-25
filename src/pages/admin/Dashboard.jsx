@@ -347,8 +347,8 @@ export default function AdminDashboard() {
             <h2 className="flex items-center gap-2 font-bold text-ink-900">
               <ShieldCheck size={18} className="text-brand-600" /> System monitoring &amp; security
             </h2>
-            <Link to={`${base}/audit-logs`} className="text-xs font-semibold text-brand-700 hover:underline">
-              Open activity log &rarr;
+            <Link to={`${base}/monitoring`} className="text-xs font-semibold text-brand-700 hover:underline">
+              Open monitoring &rarr;
             </Link>
           </div>
 
