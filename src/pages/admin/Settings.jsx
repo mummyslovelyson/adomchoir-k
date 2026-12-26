@@ -1,6 +1,6 @@
 import BackupSettings from './BackupSettings'
 import { useEffect, useState } from 'react'
-import { Settings, Save, ShieldCheck } from 'lucide-react'
+import { Settings, Save, ShieldCheck, Send } from 'lucide-react'
 import { getDB, useDatabaseStore, logAudit, hydrateAppFromApi } from '../../lib/db'
 import { dataApi, getApiError } from '../../lib/api'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
@@ -19,7 +19,9 @@ export default function AdminSettings() {
   const [maintenance, setMaintenance] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [reload, setReload] = useState(0)
+  const [alertTest, setAlertTest] = useState({ channel: 'email', destination: '', busy: false, result: '' })
   const dbError = useDatabaseStore(s => s.error)
+  const isSuper = user?.role === 'superadmin' || user?.roles?.includes('superadmin')
 
   // This endpoint remains available to authorized admins even when bootstrap is paused.
   useEffect(() => {
@@ -34,7 +36,8 @@ export default function AdminSettings() {
         checkoutStatus: row.checkoutStatus,
         recordingUploads: row.recordingUploads,
         maintenanceMode: row.maintenance_mode,
-        version: row.version, delivery: row.delivery, maintenanceUntil: row.maintenance_until,
+        version: row.version, deliveries: row.deliveries, delivery: row.delivery, maintenanceUntil: row.maintenance_until,
+        alerts: row.alerts,
         choirName: row.choir_name, tagline: row.tagline, currency: row.currency,
         mandatoryFields: row.mandatory_fields, registrationOpen: row.registration_open,
         highValueExpenseThreshold: row.high_value_expense_threshold,
@@ -72,7 +75,7 @@ export default function AdminSettings() {
       }
       setOriginal(saved)
       setMaintenance(mode)
-      setSettings(current => ({ ...current, version: saved.version, maintenanceUntil: saved.maintenance_until, maintenanceMode: mode }))
+      setSettings(current => ({ ...current, version: saved.version, deliveries: toggle ? [] : current.deliveries, maintenanceUntil: saved.maintenance_until, maintenanceMode: mode }))
       useDatabaseStore.setState(({ db }) => ({
         db: { ...db, settings: { ...db.settings, ...changes, maintenanceMode: mode } },
       }))
@@ -83,6 +86,20 @@ export default function AdminSettings() {
       pushToast(getApiError(err), 'error')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const sendTestAlert = async () => {
+    if (alertTest.busy || !alertTest.destination.trim()) return
+    setAlertTest(current => ({ ...current, busy: true, result: '' }))
+    try {
+      const row = await dataApi.testMaintenanceAlert({ channel: alertTest.channel, destination: alertTest.destination.trim() })
+      setAlertTest(current => ({
+        ...current, busy: false,
+        result: row?.sent ? 'Test alert accepted by the provider.' : 'Not sent: ' + (row?.reason || 'unknown reason'),
+      }))
+    } catch (err) {
+      setAlertTest(current => ({ ...current, busy: false, result: getApiError(err) }))
     }
   }
 
@@ -174,8 +191,36 @@ export default function AdminSettings() {
               </div>
             ))}
           </div>
+
+          {settings.alerts && (
+            <div className="rounded-lg bg-ink-50 p-3 text-sm">
+              <h3 className="label">Maintenance alert readiness</h3>
+              <ul className="mt-1 space-y-1">
+                <li>Alert queue: {settings.alerts.queue ? 'ready' : 'migration 043 not applied'}</li>
+                <li>Email channel: {settings.alerts.email ? 'configured' : 'missing key'}</li>
+                <li>SMS channel: {settings.alerts.sms ? 'configured' : 'missing key'}</li>
+              </ul>
+            </div>
+          )}
+
+          {isSuper && (
+            <div className="rounded-lg border border-ink-100 p-3">
+              <h3 className="label">Send a test maintenance alert</h3>
+              <p className="mb-2 text-xs text-ink-500">Confirms the provider accepts a message before a real notice goes out. Normal provider fees may apply.</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <select value={alertTest.channel} onChange={e => setAlertTest(current => ({ ...current, channel: e.target.value, result: '' }))} className="input max-w-[7rem]">
+                  <option value="email">Email</option>
+                  <option value="sms">SMS</option>
+                </select>
+                <input value={alertTest.destination} onChange={e => setAlertTest(current => ({ ...current, destination: e.target.value, result: '' }))} placeholder={alertTest.channel === 'email' ? 'name@example.org' : '024 000 0000'} className="input max-w-xs" />
+                <button type="button" disabled={alertTest.busy || !alertTest.destination.trim()} onClick={sendTestAlert} className="btn-secondary btn-sm"><Send size={14} /> {alertTest.busy ? 'Sending...' : 'Send test'}</button>
+              </div>
+              {alertTest.result && <p role="status" className="mt-2 text-xs">{alertTest.result}</p>}
+            </div>
+          )}
+
           <p className="rounded-lg bg-ink-50 p-3 text-xs text-ink-500">
-            These checks confirm which keys are configured. They do not send messages or charge a card.
+            These checks confirm which keys are configured. They do not send messages or charge a card unless you send a test alert.
           </p>
         </div>
       )}
@@ -190,6 +235,21 @@ export default function AdminSettings() {
               {maintenance === null ? <span>Not checked</span> : <Badge status={maintenance ? 'Suspended' : 'Active'}>{maintenance ? 'Maintenance' : 'Online'}</Badge>}
             </div>
             <p className="text-xs text-ink-500">While maintenance is on, only administrators can use the site. Turn it off to let members and visitors back in.</p>
+            <div className="rounded-xl bg-ink-50 p-4 text-sm">
+              <h3 className="font-bold">Maintenance alerts</h3>
+              <p className="my-2 leading-relaxed">Active users receive notices at the start and end of maintenance, including automatic reopening. Notices use their saved contact details. SMS charges may apply.</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {settings.delivery?.map(service => {
+                  const counts = settings.deliveries?.filter(row => row.channel === service.channel.toLowerCase()) || []
+                  return <div key={service.channel} className="rounded-lg bg-white p-3">
+                    <strong>{service.channel} &middot; {service.configured ? 'Configured' : 'Missing key'}</strong>
+                    <p className="mt-1 text-xs">{counts.map(row => row.total + ' ' + row.state).join(', ') || 'No results yet'}</p>
+                  </div>
+                })}
+              </div>
+              <p className="mt-3 text-xs">Latest notice only. Accepted means the provider accepted the request. Use Reload saved settings for updated counts.</p>
+              <a className="mt-3 inline-block font-semibold text-brand-700" href="/security">Read the security and payment policy</a>
+            </div>
             {maintenance && settings.maintenanceUntil && <p className="text-sm">Scheduled to reopen {new Date(settings.maintenanceUntil).toLocaleString()}</p>}
             {maintenance === false && (
               <label className="block text-sm font-semibold">Reopen automatically
@@ -200,7 +260,10 @@ export default function AdminSettings() {
             )}
             <button
               disabled={saving || maintenance === null}
-              onClick={() => { if (maintenance || window.confirm('Pause public access for maintenance?')) saveSettings(true) }}
+              onClick={() => {
+                const action = maintenance ? 'Reopen the website' : 'Pause public access'
+                if (window.confirm(action + ' and notify active users by SMS and email? SMS charges may apply.')) saveSettings(true)
+              }}
               className="btn-secondary btn-sm"
             >
               <Settings size={14} /> {saving ? 'Saving...' : maintenance === null ? 'Status unavailable' : maintenance ? 'Reopen the site' : 'Turn on maintenance'}

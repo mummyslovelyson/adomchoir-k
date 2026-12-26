@@ -6,7 +6,10 @@ import { useCartStore } from '../../lib/authStore'
 
 export default function PaymentReturn() {
   const [params] = useSearchParams()
-  const reference = params.get('reference') || params.get('trxref')
+  const [reference] = useState(() => params.get('reference') || params.get('trxref'))
+  useEffect(() => {
+    if (reference) window.history.replaceState(window.history.state, '', window.location.pathname)
+  }, [reference])
   const [status, setStatus] = useState('checking')
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {

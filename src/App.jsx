@@ -162,6 +162,7 @@ export default function App() {
             <Route path="pay" element={<PublicRoute><PayForm /></PublicRoute>} />
             <Route path="auditions" element={<PublicRoute><Auditions /></PublicRoute>} />
             <Route path="contact" element={<PublicRoute><Contact /></PublicRoute>} />
+            <Route path="security" element={<PublicRoute><Legal type="security" /></PublicRoute>} />
             <Route path="terms" element={<PublicRoute><Legal type="terms" /></PublicRoute>} />
             <Route path="privacy" element={<PublicRoute><Legal type="privacy" /></PublicRoute>} />
             <Route path="login" element={<Login />} />

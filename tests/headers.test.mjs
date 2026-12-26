@@ -15,7 +15,7 @@ test('browser protections preserve same-origin camera capture', () => {
   assert.match(policy, /connect-src 'self' https:\/\/adomchoir-backend\.onrender\.com(;|$)/)
   assert.equal(global['X-Frame-Options'], 'DENY')
   assert.equal(global['X-Content-Type-Options'], 'nosniff')
-  assert.equal(global['Referrer-Policy'], 'strict-origin-when-cross-origin')
+  assert.equal(global['Referrer-Policy'], 'no-referrer')
   assert.equal(global['Permissions-Policy'], 'camera=(self), microphone=(), geolocation=()')
 })
 

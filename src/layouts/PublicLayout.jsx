@@ -27,6 +27,7 @@ export default function PublicLayout() {
   const user = useAuthStore((s) => s.user)
   const cartCount = useCartStore((s) => s.items.reduce((sum, i) => sum + i.qty, 0))
   const location = useLocation()
+  const showMaintenance = maintenanceMessage && !['/payment/return', '/security', '/privacy', '/terms'].includes(location.pathname.replace(/\/$/, ''))
 
   useEffect(() => {
     setOpen(false)
@@ -136,10 +137,12 @@ export default function PublicLayout() {
       </header>
 
       <main className="flex-1">
-        {maintenanceMessage ? (
-          <section role="status" className="mx-auto max-w-xl px-6 py-24 text-center">
+        {showMaintenance ? (
+          <section role="status" className="mx-auto max-w-xl px-6 py-32 text-center">
             <h1 className="text-3xl font-bold">Scheduled maintenance</h1>
             <p className="my-5">{maintenanceMessage}</p>
+            <p className="mb-6 text-sm leading-relaxed text-ink-600">We will send a reopening notice by email and SMS where available. If a payment is pending, keep the reference and wait for confirmation before trying again.</p>
+            <Link className="mr-4 text-sm font-semibold text-brand-700" to="/security">Payment safety</Link>
             <button className="rounded-lg bg-brand-700 px-5 py-3 text-white" onClick={() => window.location.reload()}>Try again</button>
           </section>
         ) : <Outlet />}

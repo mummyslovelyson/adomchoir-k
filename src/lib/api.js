@@ -171,6 +171,7 @@ export const dataApi = {
   queueBackup: async () => unwrap(await api.post('/admin/settings/backups', {})),
   readSettings: async () => unwrap(await api.get('/admin/settings')),
   saveSettings: async (changes) => unwrap(await api.patch('/admin/settings', changes)),
+  testMaintenanceAlert: async (payload) => unwrap(await api.post('/admin/settings/maintenance/test-alert', payload)),
   syncDatabase: async (db, removals = {}) => {
     // Configuration has its own authenticated endpoint. Never replay stale settings.
     const snapshot = { ...db }
@@ -201,7 +202,7 @@ export const memberApi = {
 
 export const paymentsApi = {
   initiatePayment: async (payload) => unwrap(await api.post('/payments/initialize', payload)),
-  verifyPayment: async (reference) => unwrap(await api.get(`/payments/verify/${encodeURIComponent(reference)}`)),
+  verifyPayment: async (reference) => unwrap(await api.post('/payments/verify', { reference })),
   checkoutTickets: async (payload) => unwrap(await api.post('/tickets/orders', payload)),
   checkinTicket: async (payload) => unwrap(await api.post('/tickets/check-in', payload)),
   refundPayment: async (paymentIdOrReference, reason) =>
