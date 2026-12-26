@@ -40,7 +40,7 @@ export default function PublicLayout() {
   }, [])
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={location.pathname === '/' ? 'choir-front flex min-h-screen flex-col' : 'flex min-h-screen flex-col'}>
       <header
         className={`sticky top-0 z-40 w-full transition-all duration-300 ${
           scrolled ? 'bg-white/95 shadow-card backdrop-blur' : 'bg-white'
@@ -95,7 +95,7 @@ export default function PublicLayout() {
           <button
             className="rounded-lg p-2 text-ink-700 hover:bg-ink-100 lg:hidden"
             onClick={() => setOpen(!open)}
-            aria-label="Toggle menu"
+            aria-label="Toggle menu" aria-expanded={open}
           >
             {open ? <X size={22} /> : <Menu size={22} />}
           </button>

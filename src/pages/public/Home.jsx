@@ -1,19 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, CalendarDays, MapPin, Ticket, Music, Users, PlayCircle, HeartHandshake, Newspaper, Images, ChevronRight, Video, X } from 'lucide-react'
+import { ArrowRight, CalendarDays, MapPin, Ticket, Music, HeartHandshake, Newspaper, Images, Video, X } from 'lucide-react'
 import { usePublicMedia } from '../../lib/usePublicMedia'
 import { formatDate, formatTime, formatMoney } from '../../lib/utils'
 import { images, newsImages, resolveGalleryPhotoSrc } from '../../lib/images'
-import { motion } from 'framer-motion'
+import { ArrowLeft, Play, Pause } from '@phosphor-icons/react'
+import '@fontsource-variable/manrope/index.css'
+import './Home.css'
 import NewsletterForm from '../../components/public/NewsletterForm'
 import VideoShowcasePlayer from '../../components/public/VideoShowcasePlayer'
 
-const fadeUp = {
-  initial: { opacity: 0, y: 24 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-60px' },
-  transition: { duration: 0.55, ease: 'easeOut' },
-}
 
 export default function Home() {
   const db = usePublicMedia()
@@ -47,129 +43,92 @@ export default function Home() {
   const homeAboutPhotos = managedAbout
   const photos = [...visiblePhotos].sort((a, b) => Number(!!b.featured) - Number(!!a.featured)).slice(0, 8)
 
+  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const move = delta => {
+    setPaused(true)
+    setHeroIdx((safeHeroIdx + delta + heroSlides.length) % heroSlides.length)
+  }
+
   useEffect(() => {
-    if (heroSlides.length <= 1) return undefined
+    if (paused || heroSlides.length <= 1) return undefined
     const timer = setInterval(() => {
       setHeroIdx((prev) => (prev + 1) % heroSlides.length)
-    }, 5000)
+    }, 8000)
     return () => clearInterval(timer)
-  }, [heroSlides.length])
+  }, [heroSlides.length, paused])
 
   return (
-    <div>
-      {/* Hero */}
-      <section className="relative flex min-h-[82vh] items-center overflow-hidden bg-ink-950">
-        {heroSlides.map((img, i) => (
-          <img
-            key={img.id}
-            src={img.src}
-            alt={img.label}
-            className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-1000 ${
-              i === safeHeroIdx ? 'opacity-45' : 'opacity-0'
-            }`}
-          />
-        ))}
-        <div className="absolute inset-0 bg-gradient-to-b from-ink-950/90 via-ink-950/75 to-ink-950/90" />
-        <div className="container-app relative py-16 sm:py-20">
-          <div className="mx-auto max-w-3xl text-center">
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-              className="font-display text-4xl font-bold leading-[1.1] text-white sm:text-5xl lg:text-6xl"
-            >
-              {cms.heroHeadline || 'Adom Choir Kumasi'}
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.16 }}
-              className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-ink-200 sm:text-lg"
-            >
-              {cms.heroSubtitle || 'We’re an interdenominational choir in Kumasi, Ghana. We sing for the joy of it and to glorify God.'}
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.24 }}
-              className="mt-8 flex flex-wrap justify-center gap-3"
-            >
-              <Link to="/events" className="btn-primary">See upcoming events <ArrowRight size={16} /></Link>
-              <Link to="/register" className="btn bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur hover:bg-white/20">
-                Join the choir
-              </Link>
-              <Link to="/music" className="btn bg-transparent px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10">
-                <PlayCircle size={17} /> Music Library
-              </Link>
-            </motion.div>
+    <div className="choir-home">
+      <section className="choir-opening" aria-label="Welcome to Adom Choir Kumasi">
+        <svg aria-hidden="true" className="choir-staff" viewBox="0 0 1440 400" preserveAspectRatio="none">
+          {[0, 1, 2, 3, 4].map(i => (
+            <path key={i} d="M-30 220 C400 520 690 20 1020 100 S1350 350 1500 10" fill="none" stroke="currentColor" transform={`translate(0 ${i * 13})`} />
+          ))}
+        </svg>
+        <div className="container-app choir-stage">
+          <div className="choir-copy">
+            <p className="choir-kicker"><span aria-hidden="true" />Kumasi, Ghana &nbsp; &middot; &nbsp; Est. 2017</p>
+            <h1>{cms.heroHeadline || 'Adom Choir Kumasi'}</h1>
+            <p className="choir-lead">{cms.heroSubtitle || 'We sing hymns and choral music in Kumasi, Ghana, to glorify God.'}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-6">
+              <Link to="/music" className="choir-listen"><Play weight="fill" size={18} /> Hear the choir</Link>
+              <Link to="/events" className="choir-events">Upcoming events <ArrowRight size={18} /></Link>
+            </div>
           </div>
-
-          {/* Admin-Managed Hero Choir Photographs */}
-          {managedHeroPhotos.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.3 }}
-              className="mx-auto mt-12 max-w-4xl"
-            >
-              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
-                {managedHeroPhotos.map((img, i) => (
-                  <button
-                    key={img.id}
-                    type="button"
-                    onClick={() => setHeroIdx(i)}
-                    title={img.label}
-                    className={`group relative overflow-hidden rounded-lg border transition-all duration-300 ${
-                      i === safeHeroIdx
-                        ? 'scale-[1.03] border-accent-400 ring-2 ring-accent-400/70 shadow-lg'
-                        : 'border-white/20 opacity-80 hover:border-white/50 hover:opacity-100'
-                    }`}
-                  >
-                    <img
-                      src={img.src}
-                      alt={img.label}
-                      className="aspect-[4/3] w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                    />
-                    <div className={`absolute inset-x-0 bottom-0 h-1 transition-colors ${i === safeHeroIdx ? 'bg-brand-600' : 'bg-transparent'}`} />
-                  </button>
+          {activeHero && (
+            <figure className="choir-figure" aria-label="Choir photographs">
+              <div className="choir-frame">
+                {heroSlides.map((image, i) => (
+                  <img key={image.id} src={image.src} alt={image.label} aria-hidden={i !== safeHeroIdx}
+                    loading={i === 0 ? 'eager' : 'lazy'} className={i === safeHeroIdx ? 'opacity-100' : 'opacity-0'} />
                 ))}
               </div>
-              <p className="mt-2.5 text-center text-xs text-ink-300">{activeHero.label}</p>
-            </motion.div>
+              <figcaption>
+                <span className="min-w-0" aria-live={paused ? 'polite' : 'off'}>{activeHero.label}</span>
+                {heroSlides.length > 1 && (
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button aria-label="Previous photograph" onClick={() => move(-1)}><ArrowLeft size={18} /></button>
+                    <span className="text-xs tabular-nums">{safeHeroIdx + 1} / {heroSlides.length}</span>
+                    <button aria-label="Next photograph" onClick={() => move(1)}><ArrowRight size={18} /></button>
+                    <button aria-label={paused ? 'Start slideshow' : 'Pause slideshow'} onClick={() => setPaused(!paused)}>
+                      {paused ? <Play size={16} /> : <Pause size={16} />}
+                    </button>
+                  </div>
+                )}
+              </figcaption>
+            </figure>
           )}
         </div>
       </section>
 
-      {/* About / Mission & Vision */}
-      <section className="py-16 lg:py-20">
+      <section className="bg-white py-16 lg:py-20">
         <div className="container-app">
-          <motion.div {...fadeUp} className="mx-auto mb-10 max-w-2xl text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">About</p>
-            <h2 className="mt-2 text-3xl font-bold sm:text-4xl">{cms.aboutHeading || 'About Adom Choir Kumasi'}</h2>
-            <p className="mt-3 text-ink-500">{cms.aboutIntro}</p>
-          </motion.div>
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="card p-7">
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">Mission</p>
-              <p className="mt-2 text-sm leading-relaxed text-ink-600">{cms.mission}</p>
+          <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-16">
+            <div>
+              <p className="choir-kicker"><span aria-hidden="true" />Our story</p>
+              <h2 className="mt-4 text-3xl font-bold sm:text-4xl">{cms.aboutHeading || 'About Adom Choir Kumasi'}</h2>
+              <p className="mt-4 text-lg leading-relaxed text-ink-600">{cms.aboutIntro}</p>
+              <Link to="/about" className="choir-events mt-6 text-brand-700">Read our story <ArrowRight size={18} /></Link>
             </div>
-            <div className="card p-7">
-              <p className="text-xs font-semibold uppercase tracking-wider text-accent-700">Vision</p>
-              <p className="mt-2 text-sm leading-relaxed text-ink-600">{cms.vision}</p>
-            </div>
-          </div>
-          {homeAboutPhotos.length > 0 && (
-            <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {homeAboutPhotos.map((img) => (
-                <div key={img.id} className="group overflow-hidden rounded-xl border border-ink-200 bg-white shadow-card">
-                  <div className="aspect-[4/3] overflow-hidden">
-                    <img
-                      src={img.src}
-                      alt={img.label}
-                      loading="lazy"
-                      className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                  <p className="truncate px-3 py-2 text-xs font-medium text-ink-600">{img.label}</p>
+            <div className="space-y-6">
+              {[['Mission', cms.mission], ['Vision', cms.vision]].map(([title, text]) => text && (
+                <div key={title}>
+                  <h3 className="mb-2 text-lg font-bold">{title}</h3>
+                  <p className="leading-relaxed text-ink-600">{text}</p>
                 </div>
               ))}
             </div>
-          )}
-          <div className="mt-8 text-center">
-            <Link to="/about" className="btn-secondary">About Adom Choir Kumasi <ChevronRight size={16} /></Link>
           </div>
+          {homeAboutPhotos.length > 0 && (
+            <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {homeAboutPhotos.map(img => (
+                <button key={img.id} className="group overflow-hidden rounded-xl"
+                  onClick={() => setLightboxPhoto({ ...img, caption: img.label })}>
+                  <img src={img.src} alt={img.label} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -255,15 +214,15 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Choir Song Videos */}
+      {/* Watch the choir */}
       {videos.length > 0 && (
         <section className="border-t border-ink-200 bg-white py-16 lg:py-20">
           <div className="container-app">
-            <div className="mb-8 flex items-end justify-between">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Media</p>
                 <h2 className="mt-2 text-3xl font-bold">Choir Song Videos</h2>
-                <p className="mt-1 text-sm text-ink-500">Watch the choir in concert.</p>
+                <p className="mt-1 text-sm text-ink-500">Performances from our video library.</p>
               </div>
               <Link to="/videos" className="btn-ghost"><Video size={16} /> Video Gallery</Link>
             </div>
@@ -276,7 +235,7 @@ export default function Home() {
       {news.length > 0 && (
         <section className="border-t border-ink-200 bg-ink-50 py-16 lg:py-20">
           <div className="container-app">
-            <div className="mb-8 flex items-end justify-between">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Updates</p>
                 <h2 className="mt-2 text-3xl font-bold">News &amp; Announcements</h2>
@@ -308,7 +267,7 @@ export default function Home() {
       {photos.length > 0 && (
         <section className="py-16 lg:py-20">
           <div className="container-app">
-            <div className="mb-8 flex items-end justify-between">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Photos</p>
                 <h2 className="mt-2 text-3xl font-bold">Photo Gallery</h2>
@@ -331,7 +290,7 @@ export default function Home() {
                       loading="lazy"
                       className="aspect-square w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 flex items-end bg-gradient-to-t from-ink-950/70 via-transparent to-transparent p-2.5 opacity-0 transition-opacity group-hover:opacity-100">
+                    <div className="absolute inset-0 flex items-end bg-black/40 p-2.5 opacity-0 transition-opacity group-hover:opacity-100">
                       <p className="line-clamp-2 text-xs font-medium text-white">{p.caption}</p>
                     </div>
                   </button>
@@ -360,11 +319,10 @@ export default function Home() {
       )}
 
       {/* Join CTA */}
-      <section className="relative overflow-hidden bg-brand-950 py-16">
+      <section className="relative overflow-hidden bg-brand-700 py-16">
         <div className="container-app relative text-center">
           <div className="mx-auto max-w-2xl">
-            <Users size={36} className="mx-auto mb-3 text-accent-400" />
-            <h2 className="text-3xl font-bold text-white">Join Adom Choir Kumasi</h2>
+            <JoinInvitation />
             <p className="mt-2 text-sm text-ink-200">
               Tell us about your singing experience and the part you enjoy singing.
             </p>
@@ -397,5 +355,33 @@ export default function Home() {
         </div>
       </section>
     </div>
+  )
+}
+
+function JoinInvitation() {
+  const heading = useRef(null)
+  useEffect(() => {
+    const node = heading.current
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.IntersectionObserver) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        node.classList.remove('waiting')
+        observer.disconnect()
+      }
+    }, { threshold: 0.35 })
+    node.classList.add('waiting')
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <h2 ref={heading} className="choir-invitation text-3xl font-bold text-white sm:text-5xl">
+      {['Sing your part.', 'Come rehearse with us.'].map((line, row) => (
+        <span className="block" key={line}>
+          {line.split(' ').map((word, i) => (
+            <span key={word} style={{ transitionDelay: (row * 3 + i) * 80 + 'ms' }}>{word}{' '}</span>
+          ))}
+        </span>
+      ))}
+    </h2>
   )
 }
