@@ -7,8 +7,25 @@
     <meta name="description" content="Meet Adom Choir Kumasi, an interdenominational choir in Ghana. Listen to our music, find a concert or apply to sing with us." />
     <title>Adom Choir Kumasi | Official Website</title>
     <meta name="twitter:card" content="summary_large_image">
+    <style>
+      #choir-loader {
+        position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
+        background: #faf7f0; animation: reveal-site .3s 5s forwards;
+      }
+      #choir-loader img {animation: breathe 1.4s ease-in-out infinite alternate}
+      #choir-loader.ready {animation: reveal-site .3s forwards}
+      @keyframes breathe {to {transform: scale(1.06)}}
+      @keyframes reveal-site {to {opacity: 0; visibility: hidden}}
+      @media (prefers-reduced-motion: reduce) {
+        #choir-loader img {animation: none}
+        #choir-loader.ready {visibility: hidden}
+      }
+    </style>
   </head>
   <body>
+    <div id="choir-loader" role="status" aria-label="Loading Adom Choir Kumasi">
+      <img src="/logo.svg" alt="Adom Choir Kumasi" width="120" height="88" fetchpriority="high" />
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

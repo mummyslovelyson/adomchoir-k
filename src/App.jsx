@@ -111,6 +111,20 @@ const adminWorkspaceRoutes = [
   <Route key="monitoring" path="monitoring" element={<AdminMonitoring />} />,
 ]
 
+function InitialReveal({ hydrated }) {
+  useEffect(() => {
+    const loader = document.getElementById('choir-loader')
+    if (!loader || !hydrated) return
+    const delay = Math.max(0, 650 - performance.now())
+    const timer = setTimeout(() => {
+      loader.classList.add('ready')
+      setTimeout(() => loader.remove(), 350)
+    }, delay)
+    return () => clearTimeout(timer)
+  }, [hydrated])
+  return null
+}
+
 export default function App() {
   const hydrated = useDatabaseStore((s) => s.hydrated)
   useEffect(() => {
@@ -127,6 +141,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Suspense fallback={<div role="status" className="p-8 text-center">Loading…</div>}>
+        <InitialReveal hydrated={hydrated} />
         <Routes key={hydrated ? 'hydrated' : 'init'}>
           <Route element={<PublicLayout />}>
             <Route path="payment/return" element={<PaymentReturn />} />

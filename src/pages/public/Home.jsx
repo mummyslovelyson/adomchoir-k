@@ -4,7 +4,7 @@ import { ArrowRight, CalendarDays, MapPin, Ticket, Music, HeartHandshake, Newspa
 import { usePublicMedia } from '../../lib/usePublicMedia'
 import { formatDate, formatTime, formatMoney } from '../../lib/utils'
 import { images, newsImages, resolveGalleryPhotoSrc } from '../../lib/images'
-import { ArrowLeft, Play, Pause } from '@phosphor-icons/react'
+import HomeHero from '../../components/public/HomeHero'
 import '@fontsource-variable/manrope/index.css'
 import './Home.css'
 import NewsletterForm from '../../components/public/NewsletterForm'
@@ -14,7 +14,6 @@ import VideoShowcasePlayer from '../../components/public/VideoShowcasePlayer'
 export default function Home() {
   const db = usePublicMedia()
   const cms = db.cms || {}
-  const [heroIdx, setHeroIdx] = useState(0)
   const [lightboxPhoto, setLightboxPhoto] = useState(null)
 
   const events = (db.events || []).filter((e) => e.status === 'Published').slice(0, 3)
@@ -35,71 +34,13 @@ export default function Home() {
   })
 
   const managedHeroPhotos = visiblePhotos.filter((p) => p.showInHero).slice(0, 6).map(toPhoto)
-  const heroSlides = managedHeroPhotos
-  const safeHeroIdx = heroIdx % (heroSlides.length || 1)
-  const activeHero = heroSlides[safeHeroIdx] || heroSlides[0]
-
   const managedAbout = visiblePhotos.filter((p) => p.showInAbout).slice(0, 4).map(toPhoto)
   const homeAboutPhotos = managedAbout
   const photos = [...visiblePhotos].sort((a, b) => Number(!!b.featured) - Number(!!a.featured)).slice(0, 8)
 
-  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const move = delta => {
-    setPaused(true)
-    setHeroIdx((safeHeroIdx + delta + heroSlides.length) % heroSlides.length)
-  }
-
-  useEffect(() => {
-    if (paused || heroSlides.length <= 1) return undefined
-    const timer = setInterval(() => {
-      setHeroIdx((prev) => (prev + 1) % heroSlides.length)
-    }, 8000)
-    return () => clearInterval(timer)
-  }, [heroSlides.length, paused])
-
   return (
     <div className="choir-home">
-      <section className="choir-opening" aria-label="Welcome to Adom Choir Kumasi">
-        <svg aria-hidden="true" className="choir-staff" viewBox="0 0 1440 400" preserveAspectRatio="none">
-          {[0, 1, 2, 3, 4].map(i => (
-            <path key={i} d="M-30 220 C400 520 690 20 1020 100 S1350 350 1500 10" fill="none" stroke="currentColor" transform={`translate(0 ${i * 13})`} />
-          ))}
-        </svg>
-        <div className="container-app choir-stage">
-          <div className="choir-copy">
-            <p className="choir-kicker"><span aria-hidden="true" />Kumasi, Ghana &nbsp; &middot; &nbsp; Est. 2017</p>
-            <h1>{cms.heroHeadline || 'Adom Choir Kumasi'}</h1>
-            <p className="choir-lead">{cms.heroSubtitle || 'We sing hymns and choral music in Kumasi, Ghana, to glorify God.'}</p>
-            <div className="mt-8 flex flex-wrap items-center gap-6">
-              <Link to="/music" className="choir-listen"><Play weight="fill" size={18} /> Hear the choir</Link>
-              <Link to="/events" className="choir-events">Upcoming events <ArrowRight size={18} /></Link>
-            </div>
-          </div>
-          {activeHero && (
-            <figure className="choir-figure" aria-label="Choir photographs">
-              <div className="choir-frame">
-                {heroSlides.map((image, i) => (
-                  <img key={image.id} src={image.src} alt={image.label} aria-hidden={i !== safeHeroIdx}
-                    loading={i === 0 ? 'eager' : 'lazy'} className={i === safeHeroIdx ? 'opacity-100' : 'opacity-0'} />
-                ))}
-              </div>
-              <figcaption>
-                <span className="min-w-0" aria-live={paused ? 'polite' : 'off'}>{activeHero.label}</span>
-                {heroSlides.length > 1 && (
-                  <div className="flex shrink-0 items-center gap-2">
-                    <button aria-label="Previous photograph" onClick={() => move(-1)}><ArrowLeft size={18} /></button>
-                    <span className="text-xs tabular-nums">{safeHeroIdx + 1} / {heroSlides.length}</span>
-                    <button aria-label="Next photograph" onClick={() => move(1)}><ArrowRight size={18} /></button>
-                    <button aria-label={paused ? 'Start slideshow' : 'Pause slideshow'} onClick={() => setPaused(!paused)}>
-                      {paused ? <Play size={16} /> : <Pause size={16} />}
-                    </button>
-                  </div>
-                )}
-              </figcaption>
-            </figure>
-          )}
-        </div>
-      </section>
+      <HomeHero cms={cms} heroSlides={managedHeroPhotos} />
 
       <section className="bg-white py-16 lg:py-20">
         <div className="container-app">

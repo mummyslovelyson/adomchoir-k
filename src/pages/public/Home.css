@@ -1,6 +1,6 @@
 .choir-front, .choir-front :is(h1,h2,h3,h4,.font-display) {font-family:"Manrope Variable",sans-serif}
 .choir-front {background:#faf7f0}
-.choir-front > header {top:12px;margin:12px auto 0;width:min(96%,1280px);border-radius:20px;background:#fffffff2;backdrop-filter:blur(16px);box-shadow:0 4px 24px #3020000c}
+.choir-front > header {position:fixed;inset:12px 0 auto;margin:auto;width:min(96%,1280px);border-radius:20px;background:#fffffff2;backdrop-filter:blur(16px);box-shadow:0 4px 24px #3020000c}
 .choir-front > header > :first-child {display:none}
 .choir-front > header nav a {padding-inline:8px}
 .choir-front > header .btn {white-space:nowrap}
@@ -11,40 +11,15 @@
 }
 .choir-home :is(h1,h2,h3){text-wrap:balance}
 .choir-home p {text-wrap:pretty}
-.choir-opening {position:relative;overflow:hidden}
-.choir-staff {position:absolute;bottom:0;width:100%;height:44%;color:#bd8a2f;opacity:.4;pointer-events:none}
-.choir-opening .choir-stage {position:relative;display:grid;grid-template-columns: .92fr 1.08fr;align-items:center;gap:48px;padding-block:64px 40px}
-.choir-copy {padding-bottom:64px}
-.choir-copy:only-child {grid-column:1/-1}
 .choir-kicker {display:flex;align-items:center;gap:12px;text-transform:uppercase;letter-spacing:.16em;color:#9e1116;font-size:12px;font-weight:700}
 .choir-kicker span {width:40px;height:2px;background:#be9037}
-.choir-copy h1 {font-size:clamp(60px,6.6vw,96px);font-weight:700;line-height:1.03;letter-spacing:-.052em;word-spacing:.055em;margin-block:24px;max-width:680px;background:linear-gradient(90deg,#000,#666);background-clip:text;color:transparent;overflow-wrap:anywhere;padding-bottom:4px}
-.choir-lead {font-size:18px;line-height:1.65;color:#504c45;max-width:480px}
 .choir-listen,.choir-events {display:inline-flex;gap:12px;align-items:center;font-weight:700;min-height:48px;transition:color .3s,background-color .3s}
 .choir-listen {background:#c8161d;color:white;border-radius:999px;padding:8px 24px}
 .choir-listen:hover {background:#9e1116}
 .choir-events:hover {color:#c8161d}
-.choir-figure {min-width:0}
-.choir-frame {position:relative;aspect-ratio:1.1;border-radius:50% 50% 16px 16px;outline:1px solid #c89b3c;outline-offset:8px;background:#eee6d9;overflow:hidden}
-.choir-frame img {position:absolute;width:100%;height:100%;object-fit:cover;transition:opacity .5s cubic-bezier(.22,1,.36,1)}
-.choir-figure figcaption {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;font-size:14px;font-weight:600}
-.choir-figure button {display:grid;place-items:center;border:1px solid #dcd3c0;border-radius:100%;width:40px;height:40px;transition:background .3s,color .3s}
-.choir-figure button:hover {background:#181818;color:white}
 .choir-home .card {box-shadow:none}
 .choir-home .bg-ink-900 {background:#181818}
-@media(max-width:900px){
-  .choir-opening .choir-stage {grid-template-columns:1fr;gap:32px;padding:48px 24px 32px;max-width:680px}
-  .choir-copy {padding:0}
-  .choir-copy h1 {font-size:clamp(48px,13vw,72px);margin-block:16px}
-  .choir-lead {font-size:16px}
-  .choir-copy > div {margin-top:24px;gap:16px;font-size:14px}
-  .choir-listen {padding-inline:16px}
-  .choir-frame {aspect-ratio:1.35;border-radius:48% 48% 12px 12px}
-  .choir-figure figcaption {flex-wrap:wrap;font-size:12px}
-  .choir-staff {height:28%}
-}
 @media(prefers-reduced-motion:reduce){.choir-front * {transition:none!important;animation:none!important}}
-@media(forced-colors:active){.choir-copy h1 {color:CanvasText}}
 
 .choir-invitation span span {transition:opacity .5s cubic-bezier(.22,1,.36,1)}
 .choir-invitation.waiting span span {opacity:.35}
