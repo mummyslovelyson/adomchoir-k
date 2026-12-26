@@ -1,7 +1,7 @@
 import {
   BarChart3, BookOpen, CalendarClock, CalendarDays, ClipboardCheck, Globe,
   Image as ImageIcon, Megaphone, MessageSquare, Mic2, Music,
-  Receipt, ScrollText, Settings, Shield, Ticket, UserCog, UserPlus, Users,
+  Receipt, Ticket, UserPlus, Users,
 } from 'lucide-react'
 
 /**
@@ -11,31 +11,19 @@ import {
  */
 export const WORKSPACES = {
   superadmin: {
-    label: 'System owner',
+    label: 'Super Admin',
     title: 'Super Admin overview',
     description: 'Full control: accounts, roles, settings and every choir record.',
     badge: 'Super Admin',
     kpis: ['members', 'applications', 'attendance', 'collections'],
-    focus: [
-      { to: '/users', label: 'User accounts', hint: 'Create and manage sign-ins', icon: UserCog },
-      { to: '/roles', label: 'Roles and permissions', hint: 'Who can see and edit each page', icon: Shield },
-      { to: '/settings', label: 'Choir settings', hint: 'Registration and maintenance', icon: Settings },
-      { to: '/audit-logs', label: 'Activity log', hint: 'Recent changes and sign-ins', icon: ScrollText },
-    ],
     panels: ['members', 'finance', 'operations', 'announcements', 'activity', 'monitoring'],
   },
   admin: {
-    label: 'Choir administration',
+    label: 'Admin',
     title: 'Choir administration',
     description: 'Review member accounts, payments and recent changes.',
     badge: 'Admin',
     kpis: ['members', 'applications', 'attendance', 'collections'],
-    focus: [
-      { to: '/members', label: 'Members', hint: 'Keep the register current', icon: Users },
-      { to: '/finance', label: 'Finance', hint: 'Payments and reconciliation', icon: Receipt },
-      { to: '/events', label: 'Events', hint: 'Programmes and ticket sales', icon: CalendarDays },
-      { to: '/reports', label: 'Reports', hint: 'Export choir data', icon: BarChart3 },
-    ],
     panels: ['members', 'finance', 'operations', 'announcements', 'activity'],
   },
   president: {

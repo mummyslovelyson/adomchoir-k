@@ -140,7 +140,6 @@ export default function AdminLogin() {
               <div>
                 <div className="flex items-baseline justify-between gap-2">
                   <label className="label" htmlFor="admin-password">Password</label>
-                  <Link to="/forgot-password" className="text-xs font-medium text-brand-700 hover:underline">Forgot password?</Link>
                 </div>
                 <div className="relative">
                   <input

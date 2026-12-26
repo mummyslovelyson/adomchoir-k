@@ -1,3 +1,4 @@
+import { authApi } from '../../lib/api'
 import { useState } from 'react'
 import { UserCog, Plus, Ban, CheckCircle2, KeyRound, Edit, LogOut, Shield, ShieldOff, History, Copy, Check } from 'lucide-react'
 import { getUsers, saveUsers, useDatabaseStore, uid, logAudit } from '../../lib/db'
@@ -6,7 +7,7 @@ import { PageHeader, DataTable, SearchInput, Tabs, SelectFilter } from '../../co
 import { Modal, ConfirmDialog } from '../../components/ui/Feedback'
 import Badge from '../../components/ui/Badge'
 
-const generatePassword = () => `Adom#${Math.random().toString(36).slice(2, 6).toUpperCase()}${Math.floor(10 + Math.random() * 89)}`
+const generatePassword = () => 'Adom#' + crypto.randomUUID().replaceAll('-', '') + '9A'
 
 export default function AdminUsers() {
   const currentUser = useAuthStore((s) => s.user)
@@ -116,31 +117,20 @@ export default function AdminUsers() {
     pushToast(`Account ${nextStatus === 'suspended' ? 'suspended' : 'reactivated'}.`, 'success')
   }
 
+  const [sendingReset, setSendingReset] = useState(false)
   const confirmSecureReset = async (e) => {
     e.preventDefault()
-    if (!resetTarget) return
-    const { user: target, password, revokeActive, requireReset } = resetTarget
-    const list = getUsers().map((item) =>
-      item.id === target.id
-        ? {
-            ...item,
-            password,
-            mustChangePassword: Boolean(requireReset),
-            ...(revokeActive ? { sessionRevokedAt: new Date().toISOString() } : {}),
-          }
-        : item,
-    )
-    if (!await persistUsers(list)) return
-    logAudit(currentUser, 'ACCOUNT_RESET_WORKFLOW', target.email, `Sessions revoked: ${revokeActive ? 'Yes' : 'No'}`, 'Security')
-    setCreatedCreds({
-      name: target.name,
-      email: target.email,
-      password,
-      role: getRoleLabel(target.role),
-      loginPath: target.role === 'member' ? '/login' : '/admin/login',
-    })
-    setResetTarget(null)
-    pushToast(`Account reset completed for ${target.name}.`, 'success')
+    if (!resetTarget || sendingReset) return
+    setSendingReset(true)
+    try {
+      await authApi.requestPasswordReset(resetTarget.user.email)
+      setResetTarget(null)
+      pushToast('Reset requested. Ask the account owner to check their messages.', 'success')
+    } catch {
+      pushToast('Could not request a reset. Please try again later.', 'error')
+    } finally {
+      setSendingReset(false)
+    }
   }
 
   const confirmRevokeRole = async () => {
@@ -263,7 +253,7 @@ export default function AdminUsers() {
                 <button onClick={() => setEditing({ ...u })} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="Edit account or role"><Edit size={15} /></button>
                 <button onClick={() => setHistoryUser(u)} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100" title="View Login History"><History size={15} /></button>
                 <button
-                  onClick={() => setResetTarget({ user: u, password: generatePassword(), revokeActive: true, requireReset: true })}
+                  onClick={() => setResetTarget({ user: u })}
                   className="rounded-lg p-1.5 text-brand-700 hover:bg-brand-50"
                   title="Reset account"
                 >
@@ -375,43 +365,8 @@ export default function AdminUsers() {
       <Modal open={Boolean(resetTarget)} onClose={() => setResetTarget(null)} title={resetTarget ? `Reset account: ${resetTarget.user.name}` : ''} size="sm">
         {resetTarget && (
           <form onSubmit={confirmSecureReset} className="space-y-4">
-            <p className="text-xs text-ink-500">
-              Account: <strong>{resetTarget.user.email}</strong>
-            </p>
-            <div>
-              <label className="label">Temporary password</label>
-              <div className="flex gap-2">
-                <input
-                  value={resetTarget.password}
-                  onChange={(e) => setResetTarget({ ...resetTarget, password: e.target.value })}
-                  className="input flex-1 font-mono text-sm"
-                  minLength={6}
-                  required
-                />
-                <button type="button" onClick={() => setResetTarget({ ...resetTarget, password: generatePassword() })} className="btn-secondary btn-sm shrink-0">
-                  Generate
-                </button>
-              </div>
-            </div>
-            <label className="flex items-center gap-2 text-xs text-ink-700">
-              <input
-                type="checkbox"
-                checked={resetTarget.revokeActive}
-                onChange={(e) => setResetTarget({ ...resetTarget, revokeActive: e.target.checked })}
-                className="rounded border-ink-300 text-brand-600"
-              />
-              Sign this person out on all devices now
-            </label>
-            <label className="flex items-center gap-2 text-xs text-ink-700">
-              <input
-                type="checkbox"
-                checked={resetTarget.requireReset}
-                onChange={(e) => setResetTarget({ ...resetTarget, requireReset: e.target.checked })}
-                className="rounded border-ink-300 text-brand-600"
-              />
-              Ask for a new password at the next sign-in
-            </label>
-            <button type="submit" className="btn-primary w-full"><KeyRound size={15} /> Reset password</button>
+            <p>Request a reset code for {resetTarget.user.email}. Only the account owner should enter the code and choose a new password.</p>
+            <button className="btn-primary" disabled={sendingReset}>{sendingReset ? 'Sending...' : 'Send reset code'}</button>
           </form>
         )}
       </Modal>

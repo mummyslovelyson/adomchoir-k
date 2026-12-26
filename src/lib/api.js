@@ -138,6 +138,10 @@ export const authApi = {
     if (payload?.accessToken) setMemoryAccessToken(payload.accessToken)
     return payload
   },
+  deleteAccount: async (currentPassword, confirmation) => {
+    await api.delete('/auth/account', { data: { currentPassword, confirmation } })
+    setMemoryAccessToken(null)
+  },
   logout: async () => {
     setMemoryAccessToken(null)
     await api.post('/auth/logout')

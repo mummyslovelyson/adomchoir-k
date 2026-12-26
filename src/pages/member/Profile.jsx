@@ -306,6 +306,8 @@ export default function MemberProfile() {
         </div>
       )}
 
+      {tab === 'security' && user?.role === 'member' && <DeleteAccount />}
+
       {tab === 'preferences' && (
         <div className="card max-w-xl space-y-4 p-6">
           <div className="flex items-center gap-2">
@@ -340,5 +342,35 @@ export default function MemberProfile() {
         </div>
       )}
     </div>
+  )
+}
+
+function DeleteAccount() {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const submit = async event => {
+    event.preventDefault()
+    if (busy) return
+    const data = new FormData(event.currentTarget)
+    setBusy(true)
+    try {
+      await authApi.deleteAccount(data.get('password'), data.get('confirmation'))
+      window.location.replace('/login')
+    } catch (err) {
+      setError(getApiError(err, 'Your account could not be deleted.'))
+      setBusy(false)
+    }
+  }
+  return (
+    <details className="card max-w-xl border-brand-200 p-5">
+      <summary className="cursor-pointer font-semibold text-brand-700">Delete my account</summary>
+      <form className="mt-4 space-y-4" onSubmit={submit}>
+        <p className="text-sm">This signs you out everywhere and removes you from the active choir register. Your account and membership records are archived. Payment, attendance and activity history remain on file. Contact the choir to request erasure of personal information.</p>
+        <label className="label">Current password<input className="input mt-1" name="password" autoComplete="current-password" type="password" required /></label>
+        <label className="label">Type DELETE to confirm<input className="input mt-1" name="confirmation" pattern="DELETE" autoComplete="off" required /></label>
+        {error && <p role="alert" className="text-brand-700">{error}</p>}
+        <button className="btn-danger" disabled={busy}>{busy ? 'Deleting...' : 'Delete my account and sign out'}</button>
+      </form>
+    </details>
   )
 }
