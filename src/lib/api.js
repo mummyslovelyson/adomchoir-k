@@ -166,6 +166,9 @@ export const authApi = {
 export const dataApi = {
   bootstrap: async () => unwrap(await readWhenReady('/bootstrap')),
   fetchUsers: async () => unwrap(await api.get('/users')),
+  backups: async () => unwrap(await api.get('/admin/settings/backups')),
+  updateBackupPolicy: async changes => unwrap(await api.patch('/admin/settings/backups', changes)),
+  queueBackup: async () => unwrap(await api.post('/admin/settings/backups', {})),
   readSettings: async () => unwrap(await api.get('/admin/settings')),
   saveSettings: async (changes) => unwrap(await api.patch('/admin/settings', changes)),
   syncDatabase: async (db, removals = {}) => {

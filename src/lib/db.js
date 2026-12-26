@@ -173,7 +173,7 @@ export const createEmptyDB = () => ({
     smsProvider: 'SMSonlineGH',
     maintenanceMode: false,
     lastBackup: '',
-    backupStatus: 'Healthy',
+    backupStatus: 'Unverified',
   },
   auditLogs: [],
   loginActivity: [],

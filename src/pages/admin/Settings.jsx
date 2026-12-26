@@ -1,5 +1,6 @@
+import BackupSettings from './BackupSettings'
 import { useEffect, useState } from 'react'
-import { Settings, Save, Database, ShieldCheck, RefreshCw } from 'lucide-react'
+import { Settings, Save, ShieldCheck } from 'lucide-react'
 import { getDB, useDatabaseStore, logAudit, hydrateAppFromApi } from '../../lib/db'
 import { dataApi, getApiError } from '../../lib/api'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
@@ -12,6 +13,8 @@ export default function AdminSettings() {
   const [settings, setSettings] = useState(() => ({ ...getDB().settings }))
   const [tab, setTab] = useState('general')
 
+  const [original, setOriginal] = useState(null)
+  const [duration, setDuration] = useState(60)
   const [saving, setSaving] = useState(false)
   const [maintenance, setMaintenance] = useState(null)
   const [loadError, setLoadError] = useState('')
@@ -24,14 +27,18 @@ export default function AdminSettings() {
     dataApi.readSettings().then(row => {
       if (!active) return
       if (typeof row?.maintenance_mode !== 'boolean') throw new Error('Maintenance status unavailable.')
+      setOriginal(row)
       setMaintenance(row.maintenance_mode)
       setSettings(current => ({
         ...current,
         checkoutStatus: row.checkoutStatus,
         recordingUploads: row.recordingUploads,
         maintenanceMode: row.maintenance_mode,
-        backupStatus: row.backup_status || 'Unknown',
-        lastBackup: row.last_backup_at ? new Date(row.last_backup_at).toLocaleString() : 'No backup recorded',
+        version: row.version, delivery: row.delivery, maintenanceUntil: row.maintenance_until,
+        choirName: row.choir_name, tagline: row.tagline, currency: row.currency,
+        mandatoryFields: row.mandatory_fields, registrationOpen: row.registration_open,
+        highValueExpenseThreshold: row.high_value_expense_threshold,
+        emailProvider: row.email_provider, smsProvider: row.sms_provider,
       }))
       setLoadError('')
     }).catch(err => {
@@ -44,23 +51,32 @@ export default function AdminSettings() {
     if (saving || maintenance === null) return
     setSaving(true)
     try {
-      const changes = toggle ? { maintenanceMode: !maintenance } : {
+      const updates = toggle ? { maintenanceMode: !maintenance, maintenanceMinutes: maintenance ? 0 : duration } : {
         choirName: settings.choirName, tagline: settings.tagline, currency: settings.currency,
         registrationOpen: settings.registrationOpen, mandatoryFields: settings.mandatoryFields,
-        highValueExpenseThreshold: Number(settings.highValueExpenseThreshold || 1000),
-        emailProvider: settings.emailProvider, smsProvider: settings.smsProvider,
+        highValueExpenseThreshold: Number(settings.highValueExpenseThreshold),
       }
-      const saved = await dataApi.saveSettings(changes)
+      const changes = toggle ? updates : Object.fromEntries(Object.entries(updates).filter(([key, value]) => {
+        const savedKey = key.replace(/[A-Z]/g, letter => '_' + letter.toLowerCase())
+        const savedValue = key === 'highValueExpenseThreshold' ? Number(original[savedKey]) : original[savedKey]
+        return JSON.stringify(value) !== JSON.stringify(savedValue)
+      }))
+      if (!Object.keys(changes).length) {
+        pushToast('No changes to save.', 'info')
+        return
+      }
+      const saved = await dataApi.saveSettings({ ...changes, version: settings.version })
       const mode = saved?.maintenance_mode
       if (typeof mode !== 'boolean' || (toggle && mode !== changes.maintenanceMode)) {
         throw new Error('We couldn’t confirm the change. Refresh the settings and check again.')
       }
+      setOriginal(saved)
       setMaintenance(mode)
-      setSettings(current => ({ ...current, maintenanceMode: mode }))
+      setSettings(current => ({ ...current, version: saved.version, maintenanceUntil: saved.maintenance_until, maintenanceMode: mode }))
       useDatabaseStore.setState(({ db }) => ({
         db: { ...db, settings: { ...db.settings, ...changes, maintenanceMode: mode } },
       }))
-      logAudit(user, 'SYSTEM_SETTINGS_UPDATED', 'Adom Choir Configuration', 'Maintenance mode ' + (mode ? 'on' : 'off'), 'System')
+      logAudit(user, 'SYSTEM_SETTINGS_UPDATED', 'Adom Choir Configuration', toggle ? 'Maintenance mode ' + (mode ? 'on' : 'off') : Object.keys(changes).join(', '), 'System')
       pushToast(toggle ? (mode ? 'Maintenance is on. Public access is paused.' : 'The site is open again.') : 'Settings saved.', 'success')
       if (dbError && !mode) await hydrateAppFromApi()
     } catch (err) {
@@ -74,17 +90,21 @@ export default function AdminSettings() {
     <div className="space-y-6">
       {loadError && <div role="alert">{loadError} <button type="button" onClick={() => setReload(n => n + 1)}>Retry settings</button></div>}
       <PageHeader
-        title="Choir settings"
-        subtitle="Update the choir’s details, open registration or pause public access."
-        actions={<button disabled={saving || maintenance === null || Boolean(dbError)} onClick={() => saveSettings()} className="btn-primary btn-sm"><Save size={15} /> Save All Settings</button>}
+        title="System settings"
+        subtitle="Manage registration, connected services, maintenance and backups."
+        actions={tab === 'general' && <button disabled={saving || maintenance === null || Boolean(dbError)} onClick={() => saveSettings()} className="btn-primary btn-sm"><Save size={15} /> Save settings</button>}
       />
 
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span>{maintenance === null ? 'Checking site status' : maintenance ? 'Maintenance is on' : 'Site open'} &middot; {settings.registrationOpen ? 'Registration open' : 'Registration closed'}</span>
+        <button className="btn-secondary btn-sm" disabled={saving} onClick={() => { setMaintenance(null); setReload(n => n + 1) }}>Reload saved settings</button>
+      </div>
       <Tabs
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: 'general', label: 'Choir details and registration' },
-          { id: 'integrations', label: 'Payments and messages' },
+          { id: 'general', label: 'General' },
+          { id: 'integrations', label: 'Integrations' },
           { id: 'health', label: 'Backups and maintenance' },
         ]}
       />
@@ -147,31 +167,22 @@ export default function AdminSettings() {
               <button type="button" className="btn-secondary btn-sm mt-2" onClick={() => setReload(n => n + 1)}>Check again</button>
               <p className="mt-3 text-sm">Recording uploads: {settings.recordingUploads ? 'Cloudinary configured' : 'Use a direct recording link until Cloudinary is configured.'}</p>
             </div>
-            <div>
-              <label className="label">Email Service Provider</label>
-              <input value={settings.emailProvider || 'Resend'} onChange={(e) => setSettings({ ...settings, emailProvider: e.target.value })} className="input" />
-            </div>
-            <div>
-              <label className="label">Text message provider</label>
-              <input value={settings.smsProvider || 'SMSonlineGH'} onChange={(e) => setSettings({ ...settings, smsProvider: e.target.value })} className="input" />
-            </div>
+            {settings.delivery?.map(service => (
+              <div key={service.channel}>
+                <h3 className="label">{service.channel} via {service.provider}</h3>
+                <p className="text-sm">{service.configured ? 'API key configured' : 'API key missing'}</p>
+              </div>
+            ))}
           </div>
           <p className="rounded-lg bg-ink-50 p-3 text-xs text-ink-500">
-            Ask the site administrator to update payment, email or SMS keys on the server.
+            These checks confirm which keys are configured. They do not send messages or charge a card.
           </p>
         </div>
       )}
 
       {tab === 'health' && (
-        <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
-          <div className="card space-y-3 p-5">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 font-bold"><Database size={18} className="text-brand-600" /> Database backups</span>
-              <Badge status="Active">{settings.backupStatus || 'Healthy'}</Badge>
-            </div>
-            <p className="text-xs text-ink-500">Last recorded backup: <strong>{settings.lastBackup}</strong></p>
-            <button disabled={saving} onClick={() => { setMaintenance(null); setReload(n => n + 1) }} className="btn-secondary btn-sm"><RefreshCw size={14} /> Refresh status</button>
-          </div>
+        <div className="max-w-5xl space-y-5">
+          {(user?.role === 'superadmin' || user?.roles?.includes('superadmin')) && <BackupSettings />}
 
           <div className="card space-y-3 p-5">
             <div className="flex items-center justify-between">
@@ -179,9 +190,17 @@ export default function AdminSettings() {
               {maintenance === null ? <span>Not checked</span> : <Badge status={maintenance ? 'Suspended' : 'Active'}>{maintenance ? 'Maintenance' : 'Online'}</Badge>}
             </div>
             <p className="text-xs text-ink-500">While maintenance is on, only administrators can use the site. Turn it off to let members and visitors back in.</p>
+            {maintenance && settings.maintenanceUntil && <p className="text-sm">Scheduled to reopen {new Date(settings.maintenanceUntil).toLocaleString()}</p>}
+            {maintenance === false && (
+              <label className="block text-sm font-semibold">Reopen automatically
+                <select className="input mt-2 max-w-xs" value={duration} onChange={e => setDuration(Number(e.target.value))}>
+                  {[[15,'After 15 minutes'],[30,'After 30 minutes'],[60,'After one hour'],[120,'After two hours'],[240,'After four hours'],[0,'Reopen manually']].map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+            )}
             <button
               disabled={saving || maintenance === null}
-              onClick={() => saveSettings(true)}
+              onClick={() => { if (maintenance || window.confirm('Pause public access for maintenance?')) saveSettings(true) }}
               className="btn-secondary btn-sm"
             >
               <Settings size={14} /> {saving ? 'Saving...' : maintenance === null ? 'Status unavailable' : maintenance ? 'Reopen the site' : 'Turn on maintenance'}
