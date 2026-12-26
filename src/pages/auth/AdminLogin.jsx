@@ -14,6 +14,10 @@ const adminLoginSchema = z.object({
   password: z.string().min(6, 'Enter at least six characters.'),
 })
 
+// The administrator portal is for administrators only. Every other role
+// (finance, leadership and the other offices) signs in through the main page.
+const ADMIN_ROLES = ['admin', 'superadmin']
+
 export default function AdminLogin() {
   const navigate = useNavigate()
   const login = useAuthStore((s) => s.login)
@@ -42,9 +46,9 @@ export default function AdminLogin() {
       setMfaChallenge({ challengeToken: res.challengeToken })
       return
     }
-    if (res.user.role === 'member') {
+    if (!ADMIN_ROLES.includes(res.user.role)) {
       logout()
-      setError('Please use the member sign-in page for this account.')
+      setError('Only administrators can sign in here. Please use the main sign-in page.')
       return
     }
     pushToast(`Welcome, ${res.user.name}.`, 'success')
@@ -64,9 +68,9 @@ export default function AdminLogin() {
       setError(res.error)
       return
     }
-    if (res.user.role === 'member') {
+    if (!ADMIN_ROLES.includes(res.user.role)) {
       logout()
-      setError('Please use the member sign-in page for this account.')
+      setError('Only administrators can sign in here. Please use the main sign-in page.')
       return
     }
     pushToast(`Welcome, ${res.user.name}.`, 'success')
@@ -89,7 +93,7 @@ export default function AdminLogin() {
               <Logo size="lg" />
             </Link>
             <h1 className="text-xl font-bold text-ink-900">Admin sign-in</h1>
-            {!mfaChallenge && <p className="mt-1 text-sm text-ink-500">For choir officers and administrators</p>}
+            {!mfaChallenge && <p className="mt-1 text-sm text-ink-500">For administrators only</p>}
           </div>
 
           {error && (
@@ -168,7 +172,7 @@ export default function AdminLogin() {
           )}
 
           <div className="mt-6 border-t border-ink-100 pt-4 text-center text-xs text-ink-500">
-            <Link to="/login" className="mr-4 font-semibold text-brand-700 hover:underline">Member sign-in</Link>
+            <Link to="/login" className="mr-4 font-semibold text-brand-700 hover:underline">Main sign-in</Link>
             <Link to="/" className="hover:text-ink-800 hover:underline">
               Back to the choir website
             </Link>
