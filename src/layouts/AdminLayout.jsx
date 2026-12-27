@@ -178,7 +178,7 @@ export default function AdminLayout() {
     : []
 
   return (
-    <div className="dashboard-shell flex h-screen w-full overflow-hidden bg-ink-50">
+    <div className="dashboard-shell admin-shell flex h-screen w-full overflow-hidden bg-ink-50">
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 max-w-full shrink-0 flex-col border-r border-ink-800 bg-ink-950 transition-transform lg:visible lg:static lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : 'invisible -translate-x-full'
           }`}
@@ -372,7 +372,7 @@ export default function AdminLayout() {
           </div>
         </header>
 
-        <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3 sm:p-5 lg:p-8">
+        <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3 sm:p-4 lg:p-5">
           {userSaveError && <div role="alert" className="mb-4 rounded-xl bg-brand-50 p-4 text-brand-900">User changes were not saved. {userSaveError}</div>}
           {syncError && (
             <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-300 bg-brand-50 p-4 text-sm text-brand-900">

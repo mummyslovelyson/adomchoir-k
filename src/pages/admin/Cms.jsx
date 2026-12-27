@@ -60,7 +60,7 @@ export default function AdminCms() {
       />
 
       {tab === 'homepage' && (
-        <div className="card max-w-3xl space-y-4 p-6">
+        <div className="card w-full space-y-4 p-6">
           <div>
             <label className="label">Main heading</label>
             <input value={cms.heroHeadline || ''} onChange={(e) => setCms({ ...cms, heroHeadline: e.target.value })} className="input" />
@@ -87,7 +87,7 @@ export default function AdminCms() {
       )}
 
       {tab === 'about' && (
-        <div className="card max-w-3xl space-y-4 p-6">
+        <div className="card w-full space-y-4 p-6">
           <div>
             <label className="label">Choir History</label>
             <textarea rows={4} value={cms.history || ''} onChange={(e) => setCms({ ...cms, history: e.target.value })} className="input" />
@@ -114,7 +114,7 @@ export default function AdminCms() {
       )}
 
       {tab === 'values' && (
-        <div className="max-w-4xl space-y-6">
+        <div className="w-full space-y-6">
           {/* Core Values */}
           <div className="card space-y-3 p-6">
             <div className="flex items-center justify-between">
@@ -220,7 +220,7 @@ export default function AdminCms() {
       )}
 
       {tab === 'sections' && (
-        <div className="card max-w-3xl space-y-4 p-6">
+        <div className="card w-full space-y-4 p-6">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-ink-900">Voice sections</h3>
             <button
@@ -253,7 +253,7 @@ export default function AdminCms() {
       )}
 
       {tab === 'contact' && (
-        <div className="card max-w-3xl space-y-4 p-6">
+        <div className="card w-full space-y-4 p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label">Choir email</label>
@@ -290,7 +290,7 @@ export default function AdminCms() {
       )}
 
       {tab === 'legal' && (
-        <div className="card max-w-3xl space-y-4 p-6">
+        <div className="card w-full space-y-4 p-6">
           <div>
             <label className="label">Membership Terms &amp; Conditions</label>
             <textarea rows={4} value={cms.terms || ''} onChange={(e) => setCms({ ...cms, terms: e.target.value })} className="input" />

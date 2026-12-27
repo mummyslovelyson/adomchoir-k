@@ -24,7 +24,7 @@ export function DataTable({ columns, data, sort, onSort, keyField = 'id', action
   }
 
   return (
-    <div className="w-full min-w-0 overflow-x-auto rounded-xl border border-ink-200 bg-white shadow-card">
+    <div className="records-table w-full min-w-0 overflow-x-auto rounded-xl border border-ink-200 bg-white shadow-card">
       <table className="table-base">
         <thead>
           <tr>
@@ -36,7 +36,7 @@ export function DataTable({ columns, data, sort, onSort, keyField = 'id', action
                 className={col.sortable ? 'cursor-pointer select-none' : ''}
               >
                 <span className="inline-flex items-center gap-1">
-                  {col.label}
+                  {col.sortable ? <button type="button">{col.label}</button> : col.label}
                   {col.sortable && sortKey === col.key && (sortDir === 'asc' ? <ChevronUp size={13} /> : <ChevronDown size={13} />)}
                 </span>
               </th>
@@ -55,9 +55,9 @@ export function DataTable({ columns, data, sort, onSort, keyField = 'id', action
             sorted.map((row) => (
               <tr key={row[keyField]} className="transition-colors hover:bg-ink-50">
                 {columns.map((col) => (
-                  <td key={col.key}>{col.render ? col.render(row) : row[col.key]}</td>
+                  <td key={col.key} data-field={typeof col.label === 'string' ? col.label : col.key}>{col.render ? col.render(row) : row[col.key]}</td>
                 ))}
-                {actions && <td className="text-right">{actions(row)}</td>}
+                {actions && <td data-field="Actions" className="text-right">{actions(row)}</td>}
               </tr>
             ))
           )}
@@ -150,7 +150,7 @@ export function PageHeader({ title, subtitle, actions }) {
 
 export function Tabs({ tabs, active, onChange }) {
   return (
-    <div className="mb-5 flex gap-1 overflow-x-auto border-b border-ink-200">
+    <div className="page-tabs mb-5 flex gap-1 overflow-x-auto border-b border-ink-200">
       {tabs.map((t) => (
         <button
           key={t.id}

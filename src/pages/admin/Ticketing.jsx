@@ -251,7 +251,7 @@ export default function AdminTicketing() {
 
       {tab === 'tickets' && (
         <div className="space-y-4">
-          <div className="max-w-xs">
+          <div className="w-full">
             <SearchInput value={ticketFilter} onChange={setTicketFilter} placeholder="Search ticket number or holder..." />
           </div>
           <DataTable

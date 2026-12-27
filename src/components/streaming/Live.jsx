@@ -196,10 +196,10 @@ function Page({ id, studio }) {
     finally { setBusy(false) }
   }
 
-  return <div className={studio ? 'mx-auto max-w-6xl space-y-5' : 'mx-auto max-w-6xl space-y-6 px-4 py-12'}>
+  return <div className={studio ? 'w-full space-y-5' : 'mx-auto max-w-6xl space-y-6 px-4 py-12'}>
     <h1 className="text-4xl font-bold">{studio ? 'Broadcast studio' : 'Adom Choir Live'}</h1>
     {error && <p role="alert">{error} <button className="underline" onClick={() => {setError('');refresh()}}>Retry</button></p>}
-    {!enabled ? <div className="max-w-2xl space-y-6">
+    {!enabled ? <div className={studio ? 'w-full space-y-6' : 'max-w-2xl space-y-6'}>
       <p>Live broadcasts are unavailable. <Link className="underline" to="/videos">Watch choir videos</Link></p>
       {studio && <DeviceCheck/>}
     </div> : data ? <fieldset disabled={busy} className="min-w-0">

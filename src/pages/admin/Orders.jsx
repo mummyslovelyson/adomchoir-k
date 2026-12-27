@@ -50,7 +50,7 @@ export default function AdminOrders() {
         <StatCard icon={Package} label="Orders to prepare" value={(dbState.orders || []).filter((o) => !['Delivered', 'Cancelled'].includes(o.status) && o.paymentStatus !== 'Refunded').length} tone="amber" />
       </div>
 
-      <div className="max-w-xs">
+      <div className="w-full">
         <SelectFilter value={statusFilter} onChange={setStatusFilter} options={ORDER_STATUSES} placeholder="All orders" />
       </div>
 

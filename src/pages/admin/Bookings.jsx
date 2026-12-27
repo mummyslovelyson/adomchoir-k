@@ -54,7 +54,7 @@ export default function AdminBookings() {
     <div className="space-y-6">
       <PageHeader title="Booking requests" subtitle="Check the calendar before you send a quote or confirm a booking." />
 
-      <div className="max-w-xs">
+      <div className="w-full">
         <SelectFilter value={statusFilter} onChange={setStatusFilter} options={BOOKING_STATUSES} placeholder="All Booking Statuses" />
       </div>
 

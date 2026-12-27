@@ -127,7 +127,7 @@ export default function AdminSettings() {
       />
 
       {tab === 'general' && (
-        <div className="card max-w-2xl space-y-5 p-6">
+        <div className="card w-full space-y-5 p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label">Choir Name</label>
@@ -171,7 +171,7 @@ export default function AdminSettings() {
       )}
 
       {tab === 'integrations' && (
-        <div className="card max-w-2xl space-y-4 p-6">
+        <div className="card w-full space-y-4 p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <h3 className="label">Paystack on the running server</h3>
@@ -234,7 +234,7 @@ export default function AdminSettings() {
       )}
 
       {tab === 'health' && (
-        <div className="max-w-5xl space-y-5">
+        <div className="w-full space-y-5">
           {(user?.role === 'superadmin' || user?.roles?.includes('superadmin')) && <BackupSettings />}
 
           <div className="card space-y-3 p-5">

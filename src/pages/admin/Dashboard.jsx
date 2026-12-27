@@ -160,7 +160,7 @@ export default function AdminDashboard() {
     <div className="space-y-6">
       <h1 className="sr-only">{workspace.title}</h1>
       {focusItems.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="overview-row overview-links gap-4">
           {focusItems.map((item) => {
             const Icon = item.icon
             return (
@@ -183,7 +183,7 @@ export default function AdminDashboard() {
       )}
 
       {cards.length > 0 && (
-        <div className="admin-metrics grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="admin-metrics overview-row gap-3 sm:gap-4">
           {cards.map((spec) => (
             <StatCard key={spec.label} icon={spec.icon} label={spec.label} value={spec.value} sub={spec.sub} tone={spec.tone} />
           ))}
@@ -195,14 +195,14 @@ export default function AdminDashboard() {
       )}
 
       {(showMembersChart || showFinanceChart) && (
-        <div className={`grid gap-6 ${chartCount > 1 ? 'lg:grid-cols-2' : ''}`}>
+        <div className={`grid gap-6 ${chartCount === 3 ? 'lg:grid-cols-2 2xl:grid-cols-3 lg:[&>*:last-child]:col-span-full 2xl:[&>*:last-child]:col-span-1' : chartCount === 2 ? 'lg:grid-cols-2' : ''}`}>
           {showMembersChart && (
-            <div className={`card min-w-0 p-3 sm:p-5 ${chartCount === 1 ? 'mx-auto w-full max-w-3xl' : ''}`}>
+            <div className="card min-w-0 p-3 sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-bold text-ink-900">Singers by section</h2>
                 <Link to={`${base}/members`} className="text-xs font-semibold text-brand-700 hover:underline">View members &rarr;</Link>
               </div>
-              <div className="min-w-0 overflow-clip h-64">
+              <div className="min-w-0 overflow-clip h-64 2xl:h-80">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie data={voiceCounts} dataKey="count" nameKey="name" cx="50%" cy="50%" outerRadius="65%" label>
@@ -223,7 +223,7 @@ export default function AdminDashboard() {
                 <h2 className="font-bold text-ink-900">Income and expenses (GH&#8373;)</h2>
                 <Link to={`${base}/finance`} className="text-xs font-semibold text-brand-700 hover:underline">View payments &rarr;</Link>
               </div>
-              <div className="min-w-0 overflow-clip h-64">
+              <div className="min-w-0 overflow-clip h-64 2xl:h-80">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={financeMix}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#ededed" />
@@ -243,7 +243,7 @@ export default function AdminDashboard() {
                 <h2 className="font-bold text-ink-900">Income mix (GH&#8373;)</h2>
                 <Link to={`${base}/finance`} className="text-xs font-semibold text-brand-700 hover:underline">View payments &rarr;</Link>
               </div>
-              <div className="min-w-0 overflow-clip h-64">
+              <div className="min-w-0 overflow-clip h-64 2xl:h-80">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie data={financeMix} dataKey="amount" nameKey="name" cx="50%" cy="50%" outerRadius="65%" label>
@@ -261,7 +261,7 @@ export default function AdminDashboard() {
       )}
 
       {sectionCount > 0 && (
-        <div className={`grid gap-6 ${sectionCount >= 3 ? 'md:grid-cols-2 xl:grid-cols-3' : sectionCount === 2 ? 'lg:grid-cols-2' : ''}`}>
+        <div className={`grid gap-6 ${sectionCount >= 3 ? 'md:grid-cols-2 xl:grid-cols-3 md:[&>*:last-child]:col-span-full xl:[&>*:last-child]:col-span-1' : sectionCount === 2 ? 'lg:grid-cols-2' : ''}`}>
           {operationItems.length > 0 && (
             <div className="card p-5">
               <div className="mb-3 flex items-center justify-between">
@@ -352,7 +352,7 @@ export default function AdminDashboard() {
             </Link>
           </div>
 
-          <div className="admin-metrics grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <div className="admin-metrics overview-row gap-3 sm:gap-4">
             <StatCard icon={LogIn} label="Sign-ins tracked" value={loginActivity.length} sub={`${loginActivity.length - failedLogins.length} successful`} />
             <StatCard icon={AlertTriangle} label="Failed sign-ins" value={failedLogins.length} sub="Needs review" />
             <StatCard icon={UserCog} label="Suspended accounts" value={suspendedAccounts.length} sub={`${allUsers.length} accounts in total`} />

@@ -114,14 +114,88 @@ body:has(.dashboard-shell) {
   overflow-wrap: anywhere;
 }
 .dashboard-shell main > :not(.fixed) {
-  max-width: 96rem;
-  margin-inline: auto;
+  width: 100%;
+  max-width: none;
+}
+.dashboard-shell .overview-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+.dashboard-shell .overview-row > * {
+  flex: 1 1 calc(50% - 1rem);
+  min-width: 0;
+}
+@media (min-width: 1280px) {
+  .dashboard-shell .overview-row > * {
+    flex-basis: calc(25% - 1rem);
+  }
+}
+@media (max-width: 639px) {
+  .dashboard-shell .overview-row.overview-links > * {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 359px) {
+  .dashboard-shell .overview-row > * {
+    flex-basis: 100%;
+  }
 }
 .dashboard-shell main :where(.grid, .card, .flex, .input) {
   min-width: 0;
 }
 .dashboard-shell table {
   overflow-wrap: normal;
+}
+.admin-shell .page-tabs {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.admin-shell .page-tabs button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.admin-shell .records-table {
+  container-type: inline-size;
+}
+.admin-shell .records-table td {
+  overflow-wrap: anywhere;
+}
+@container (max-width: 760px) {
+  .admin-shell .records-table :is(table, thead, tbody, tr, td) {
+    display: block;
+    width: 100%;
+  }
+  .admin-shell .records-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .admin-shell .records-table th:not([aria-sort]) {
+    display: none;
+  }
+  .admin-shell .records-table tbody tr + tr {
+    border-top: 4px solid #f2f2f2;
+  }
+  .admin-shell .records-table td[data-field] {
+    text-align: left;
+    white-space: normal;
+    padding: .6rem .85rem;
+  }
+  .admin-shell .records-table td[data-field]::before {
+    content: attr(data-field);
+    display: block;
+    margin-bottom: .25rem;
+    font-size: .75rem;
+    font-weight: 600;
+    color: #625d58;
+  }
+  .admin-shell .records-table td[data-field] > .flex {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .admin-shell .records-table td .truncate {
+    white-space: normal;
+    max-width: none;
+  }
 }
 .dashboard-shell .dashboard-stat {
   container-type: inline-size;

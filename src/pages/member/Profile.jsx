@@ -309,7 +309,7 @@ export default function MemberProfile() {
       {tab === 'security' && user?.role === 'member' && <DeleteAccount />}
 
       {tab === 'preferences' && (
-        <div className="card max-w-xl space-y-4 p-6">
+        <div className="card w-full space-y-4 p-6">
           <div className="flex items-center gap-2">
             <Bell size={18} className="text-brand-600" />
             <h3 className="text-lg font-bold">Notification Preferences</h3>
@@ -362,7 +362,7 @@ function DeleteAccount() {
     }
   }
   return (
-    <details className="card max-w-xl border-brand-200 p-5">
+    <details className="card w-full border-brand-200 p-5">
       <summary className="cursor-pointer font-semibold text-brand-700">Delete my account</summary>
       <form className="mt-4 space-y-4" onSubmit={submit}>
         <p className="text-sm">This signs you out everywhere and removes you from the active choir register. Your account and membership records are archived. Payment, attendance and activity history remain on file. Contact the choir to request erasure of personal information.</p>

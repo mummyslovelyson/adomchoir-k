@@ -210,7 +210,7 @@ export default function AdminFinance() {
 
       {tab === 'ledger' && (
         <>
-          <div className="max-w-sm">
+          <div className="w-full">
             <SearchInput value={search} onChange={setSearch} placeholder="Search by reference, name or payment form…" />
           </div>
 
