@@ -16,7 +16,7 @@ test('browser protections preserve same-origin camera capture', () => {
   assert.equal(global['X-Frame-Options'], 'DENY')
   assert.equal(global['X-Content-Type-Options'], 'nosniff')
   assert.equal(global['Referrer-Policy'], 'no-referrer')
-  assert.equal(global['Permissions-Policy'], 'camera=(self), microphone=(), geolocation=()')
+  assert.equal(global['Permissions-Policy'], 'camera=(self), microphone=(self), geolocation=()')
 })
 
 test('API rewrites precede SPA fallback and avoid caching', () => {
