@@ -17,6 +17,7 @@ const Leadership = lazy(() => import('./pages/public/Leadership'))
 const VoiceSections = lazy(() => import('./pages/public/VoiceSections'))
 const Music = lazy(() => import('./pages/public/Music'))
 const Videos = lazy(() => import('./pages/public/Videos'))
+const Live = lazy(() => import('./components/streaming/Live'))
 const Gallery = lazy(() => import('./pages/public/Gallery'))
 const News = lazy(() => import('./pages/public/News'))
 const NewsArticle = lazy(() => import('./pages/public/NewsArticle'))
@@ -109,6 +110,8 @@ const adminWorkspaceRoutes = [
   <Route key="settings" path="settings" element={<AdminSettings />} />,
   <Route key="audit-logs" path="audit-logs" element={<AdminAuditLogs />} />,
   <Route key="monitoring" path="monitoring" element={<AdminMonitoring />} />,
+  <Route key="live" path="live" element={<Live studio />} />,
+  <Route key="live-detail" path="live/:id" element={<Live studio />} />,
 ]
 
 function InitialReveal({ hydrated }) {
@@ -151,6 +154,8 @@ export default function App() {
             <Route path="voice-sections" element={<PublicRoute><VoiceSections /></PublicRoute>} />
             <Route path="music" element={<PublicRoute><Music /></PublicRoute>} />
             <Route path="videos" element={<PublicRoute><Videos /></PublicRoute>} />
+            <Route path="live" element={<PublicRoute><Live /></PublicRoute>} />
+            <Route path="live/:id" element={<PublicRoute><Live /></PublicRoute>} />
             <Route path="gallery" element={<PublicRoute><Gallery /></PublicRoute>} />
             <Route path="news" element={<PublicRoute><News /></PublicRoute>} />
             <Route path="news/:id" element={<PublicRoute><NewsArticle /></PublicRoute>} />
