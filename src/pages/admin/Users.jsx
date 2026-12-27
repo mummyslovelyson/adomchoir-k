@@ -1,3 +1,4 @@
+import MemberImport from '../../components/MemberImport'
 import { authApi } from '../../lib/api'
 import { useState } from 'react'
 import { UserCog, Plus, Ban, CheckCircle2, KeyRound, Edit, LogOut, Shield, ShieldOff, History, Copy, Check } from 'lucide-react'
@@ -192,6 +193,7 @@ export default function AdminUsers() {
         subtitle="Find an account, change who has access or help someone sign in."
         actions={
           <>
+            <MemberImport accountsDefault />
             <button
               onClick={() => setEditing({ name: '', email: '', phone: '', role: 'president', status: 'active', voice: 'Tenor', password: generatePassword(), mfaEnabled: false, isExecFlow: true })}
               className="btn-secondary btn-sm"

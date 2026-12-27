@@ -194,6 +194,7 @@ export const publicApi = {
 }
 
 export const memberApi = {
+  importMembers: async payload => unwrap(await api.post('/members/import', payload, { timeout: 60000 })),
   requestAttendanceCorrection: async (payload) => unwrap(await api.post('/attendance/corrections', payload)),
   markNotificationRead: async (id) => unwrap(await api.patch(`/notifications/${encodeURIComponent(id)}/read`)),
   markAllNotificationsRead: async () => unwrap(await api.post('/notifications/read-all')),

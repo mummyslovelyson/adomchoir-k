@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Search } from 'lucide-react'
 
-export function DataTable({ columns, data, keyField = 'id', actions, emptyMessage = 'No records found.' }) {
-  const [sortKey, setSortKey] = useState(null)
-  const [sortDir, setSortDir] = useState('asc')
+export function DataTable({ columns, data, sort, onSort, keyField = 'id', actions, emptyMessage = 'No records found.' }) {
+  const [localSort,setLocalSort] = useState({key:null,dir:'asc'})
+  const { key: sortKey, dir: sortDir } = sort || localSort
 
   const sorted = [...data]
-  if (sortKey) {
+  if (sortKey && !sort) {
     sorted.sort((a, b) => {
       const av = a[sortKey]
       const bv = b[sortKey]
@@ -19,11 +19,8 @@ export function DataTable({ columns, data, keyField = 'id', actions, emptyMessag
 
   const toggleSort = (key, sortable) => {
     if (!sortable) return
-    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
-    else {
-      setSortKey(key)
-      setSortDir('asc')
-    }
+    const change = onSort || setLocalSort
+    change({ key, dir: sortKey === key && sortDir === 'asc' ? 'desc' : 'asc' })
   }
 
   return (
@@ -34,6 +31,7 @@ export function DataTable({ columns, data, keyField = 'id', actions, emptyMessag
             {columns.map((col) => (
               <th
                 key={col.key}
+                aria-sort={sortKey === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                 onClick={() => toggleSort(col.key, col.sortable)}
                 className={col.sortable ? 'cursor-pointer select-none' : ''}
               >

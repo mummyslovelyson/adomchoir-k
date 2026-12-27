@@ -48,7 +48,8 @@ export const exportToCSV = (filename, rows, columns) => {
   const headers = columns ? columns.map((c) => c.label) : Object.keys(rows[0])
   const keys = columns ? columns.map((c) => c.key) : Object.keys(rows[0])
   const escape = (val) => {
-    const str = String(val ?? '')
+    const value = String(val ?? '')
+    const str = /^\s*[=+@-]/.test(value) ? "'" + value : value
     return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str
   }
   const csv = [

@@ -1,3 +1,5 @@
+import MemberImport from '../../components/MemberImport'
+import { columns, saveWorkbook } from '../../lib/memberFiles'
 import { activityText } from '../../lib/activityText'
 import { dataApi, getApiError } from '../../lib/api'
 import { useState, useMemo } from 'react'
@@ -25,6 +27,8 @@ export default function AdminMembers() {
   const usersList = useDatabaseStore(s => s.users)
   const [portalAccount, setPortalAccount] = useState(null)
   const [search, setSearch] = useState('')
+  const [sort,setSort] = useState({key:'name',dir:'asc'})
+  const [genderFilter,setGenderFilter] = useState('')
   const [voiceFilter, setVoiceFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
@@ -150,19 +154,21 @@ export default function AdminMembers() {
     )
   }
 
+  const resetFilters = () => {
+    setSearch(''); setVoiceFilter(''); setStatusFilter(''); setGenderFilter(''); setPage(1)
+  }
   const filtered = useMemo(() => {
     return memberDirectory(dbState.members, usersList).filter((m) => {
+      if (genderFilter && m.gender !== genderFilter) return false
       if (voiceFilter && m.voice !== voiceFilter) return false
       if (statusFilter && m.status !== statusFilter) return false
       if (search) {
-        const q = search.toLowerCase()
-        if (!m.name.toLowerCase().includes(q) && !m.email.toLowerCase().includes(q) && !(m.memberNo || '').toLowerCase().includes(q)) {
-          return false
-        }
+        const q = search.trim().toLowerCase()
+        if (![m.name,m.email,m.memberNo,m.phone].some(value => String(value || '').toLowerCase().includes(q))) return false
       }
       return true
-    })
-  }, [dbState.members, usersList, search, voiceFilter, statusFilter])
+    }).sort((a,b) => (sort.dir === 'desc' ? -1 : 1) * String(a[sort.key] || '').localeCompare(String(b[sort.key] || ''),'en',{numeric:true,sensitivity:'base'}))
+  }, [dbState.members, usersList, search, voiceFilter, statusFilter, genderFilter, sort])
 
   const pageSize = 8
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
@@ -282,6 +288,13 @@ export default function AdminMembers() {
     pushToast(`Sign-in details saved for ${credModal.member.name}.`, 'success')
   }
 
+  const exportExcel = async () => {
+    try {
+      await saveWorkbook(filtered)
+      logAudit(user, 'MEMBERS_EXPORTED', filtered.length+' records', 'Member directory Excel export', 'Data Export')
+      pushToast('Excel file prepared.', 'success')
+    } catch { pushToast('Excel export failed.', 'error') }
+  }
   const handleExport = () => {
     exportToCSV('adom-choir-members.csv', filtered, [
       { key: 'memberNo', label: 'Member No' },
@@ -311,7 +324,9 @@ export default function AdminMembers() {
         subtitle="Find a singer, update their details or change their voice section."
         actions={
           <>
-            <button onClick={handleExport} className="btn-secondary btn-sm"><Download size={15} /> Export CSV</button>
+            <MemberImport onComplete={resetFilters} />
+            <button disabled={!filtered.length} onClick={exportExcel} className="btn-secondary btn-sm"><Download size={15} /> Export Excel ({filtered.length})</button>
+            <button disabled={!filtered.length} onClick={handleExport} className="btn-secondary btn-sm"><Download size={15} /> Export CSV</button>
             {canCreate && (
               <button
                 onClick={() => setEditing({ name: '', email: '', phone: '', voice: 'Soprano', gender: 'Female', dob: '', emergencyContact: '', status: 'Active', address: '', instruments: '', photo: '', createLogin: true, loginPassword: generatePassword() })}
@@ -326,13 +341,24 @@ export default function AdminMembers() {
 
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="sm:col-span-2">
-          <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Search by name, email or member number…" />
+          <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Name, email, phone or member number" />
         </div>
         <SelectFilter value={voiceFilter} onChange={(v) => { setVoiceFilter(v); setPage(1) }} options={VOICES} placeholder="All Voice Sections" />
-        <SelectFilter value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1) }} options={STATUSES} placeholder="All Statuses" />
+        <SelectFilter value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1) }} options={[...new Set([...STATUSES,'Inactive','Alumni'])]} placeholder="All Statuses" />
       </div>
 
-      <DataTable
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="max-w-full"><SelectFilter value={genderFilter} onChange={v=>{setGenderFilter(v);setPage(1)}} options={[...new Set((dbState.members||[]).map(m=>m.gender).filter(Boolean))]} placeholder="All genders"/></div>
+        <label className="flex items-center gap-2 text-sm">Sort
+          <select className="input" value={sort.key} onChange={e=>{setSort({...sort,key:e.target.value});setPage(1)}}>
+            {Object.entries(columns).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
+        <button className="btn-secondary btn-sm" onClick={()=>{setSort({...sort,dir:sort.dir==='asc'?'desc':'asc'});setPage(1)}}>{sort.dir==='asc'?'Ascending':'Descending'}</button>
+        <button className="btn-ghost btn-sm" onClick={resetFilters}>Clear filters</button>
+        <span className="text-sm text-ink-500">{filtered.length} results</span>
+      </div>
+      <DataTable sort={sort} onSort={value=>{setSort(value);setPage(1)}}
         columns={[
           { key: 'memberNo', label: 'ID No.', sortable: true, render: (m) => <span className="font-mono text-xs">{m.portalOnly ? 'Account only' : m.memberNo || m.id}</span> },
           {
