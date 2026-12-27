@@ -5,7 +5,7 @@ import {
   Menu, X, Bell, Search, ChevronDown, LogOut, User, LayoutDashboard, Users, UserPlus,
   Award, CalendarClock, ClipboardCheck, Music, CalendarDays, Ticket, Wallet, FileText,
   Receipt, HeartHandshake, ShoppingBag, Package, BookOpen, Megaphone, MessageSquare,
-  Image, BarChart3, UserCog, Shield, Globe, Settings, ScrollText, CheckCheck, Mic2, ShieldCheck,
+  Image, BarChart3, UserCog, Shield, Globe, Settings, ScrollText, CheckCheck, Mic2, ShieldCheck, Radio,
 } from 'lucide-react'
 import Logo from '../components/ui/Logo'
 import { useAuthStore, useNotificationStore, getRoleLabel, hasPermission } from '../lib/authStore'
@@ -24,6 +24,7 @@ const NAV = [
   { to: '/attendance', label: 'Attendance', icon: ClipboardCheck, module: 'attendance', group: 'Programme' },
   { to: '/music', label: 'Music library', icon: Music, module: 'music', group: 'Programme' },
   { to: '/events', label: 'Events', icon: CalendarDays, module: 'events', group: 'Programme' },
+  { to: '/live', label: 'Live studio', icon: Radio, module: 'events', group: 'Programme' },
   { to: '/ticketing', label: 'Ticketing', icon: Ticket, module: 'ticketing', group: 'Programme' },
   { to: '/finance', label: 'Finance', icon: Wallet, module: 'finance', group: 'Finance' },
   { to: '/payment-forms', label: 'Payment forms', icon: FileText, module: 'paymentForms', group: 'Finance' },

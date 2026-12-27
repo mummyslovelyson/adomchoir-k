@@ -17,6 +17,7 @@ const memberNav = [
   { to: '/member/payments', label: 'My Payments' },
   { to: '/member/music', label: 'Music Library' },
   { to: '/member/events', label: 'My Events' },
+  { to: '/live', label: 'Live Broadcasts' },
   { to: '/member/notifications', label: 'Notifications' },
 ]
 

@@ -12,6 +12,7 @@ const nav = [
   { to: '/about', label: 'About' },
   { to: '/music', label: 'Music' },
   { to: '/events', label: 'Events' },
+  { to: '/live', label: 'Live' },
   { to: '/auditions', label: 'Auditions' },
   { to: '/gallery', label: 'Gallery' },
   { to: '/news', label: 'News' },
