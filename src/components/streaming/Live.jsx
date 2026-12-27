@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useCallback, lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, getApiError } from '../../lib/api'
 import DeviceCheck from './DeviceCheck'
@@ -43,6 +43,7 @@ function Directory({ data, studio, run }) {
     (!filter || (filter === 'replay' ? e.replay : e.status === filter))
   ).sort((a,b) => Number(b.featured) - Number(a.featured))
   return <div className="space-y-6">
+    {studio && <DeviceCheck/>}
     {studio && data.organizer && <Schedule run={run} storage={data.storage}/>}
     <div className="flex flex-wrap gap-3">
       <input type="search" className="input flex-1 min-w-0" aria-label="Search broadcasts" placeholder="Search broadcasts" onChange={e => search(e.target.value)}/>
@@ -75,6 +76,7 @@ function Broadcast({ data, run, refresh }) {
   const [devices, choose] = useState({})
   const [link, show] = useState('')
   const [replay, play] = useState('')
+  const leave = useCallback(() => join(null), [])
   const live = event.status === 'live'
   const scheduled = event.status === 'scheduled'
   const paid = event.privacy === 'paid'
@@ -86,8 +88,9 @@ function Broadcast({ data, run, refresh }) {
     <p>{event.description}</p>
     {paid && !allowed && <p>Ticket sales are unavailable.</p>}
     {!allowed && !invite && !paid && <p>Ask the host for an invitation.</p>}
+    {live && publish && !session && <p>Join with your camera and microphone off. Turn them on when you are ready to be seen or heard.</p>}
     {live && allowed && session ? <Suspense fallback={<p>Connecting...</p>}>
-      <Stage {...{ data, session, devices, run, refresh }} leave={() => join(null)}/>
+      <Stage {...{ data, session, devices, run, refresh }} leave={leave}/>
     </Suspense> : (invite || (allowed && live) || (host && scheduled)) && <>
       {(publish || host || invite) && <DeviceCheck onSelect={choose}/>}
       <label className="block">Display name<input className="input" value={name} maxLength={70} onChange={e => setName(e.target.value)}/></label>
@@ -105,7 +108,7 @@ function Broadcast({ data, run, refresh }) {
     {host && scheduled && !paid && <Schedule key={event.starts_at} {...{ event, run, storage }}/>}
     {host && (scheduled || live) && <section className="card flex flex-wrap gap-3 p-4">
       {['viewer','speaker','moderator'].map(kind => <button className="btn-secondary" key={kind}
-        onClick={() => run('/invitations',{kind},'post',result => show(location.origin + location.pathname + '#invite=' + encodeURIComponent(result.code)))}>
+        onClick={() => run('/invitations',{kind},'post',result => show(location.origin + '/live/' + event.id + '#invite=' + encodeURIComponent(result.code)))}>
         Invite {kind}</button>)}
       {link && <label className="w-full">Share privately<input className="input" readOnly value={link} onFocus={e => e.target.select()}/></label>}
       {live && <button className="btn-primary" onClick={() => {
@@ -114,7 +117,7 @@ function Broadcast({ data, run, refresh }) {
       {live && storage && <button className="btn-secondary" onClick={() =>
         run('/recordings',{action: recording ? 'stop' : 'start'})}>{recording ? 'Stop' : 'Start'} recording</button>}
     </section>}
-    {allowed && recordings.filter(r => host || r.published).map(r => <div className="flex flex-wrap gap-3" key={r.id}>
+    {allowed && recordings.filter(r => r.state === 'ready' && (host || r.published)).map(r => <div className="flex flex-wrap gap-3" key={r.id}>
       <button className="btn-secondary" onClick={() => run('/recordings/'+r.id,{},'get',result => play(result.url))}>Replay {date(r.created_at)}</button>
       {host && <button className="btn-secondary" onClick={() => run('/recordings',{id:r.id,action:r.published ? 'unpublish' : 'publish'})}>
         {r.published ? 'Unpublish' : 'Publish'} replay</button>}
@@ -134,7 +137,7 @@ function Page({ id, studio }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [revision, reload] = useState(0)
-  const refresh = () => reload(n => n+1)
+  const refresh = useCallback(() => reload(n => n+1), [])
   useEffect(() => {
     if (!enabled) return
     const controller = new AbortController()

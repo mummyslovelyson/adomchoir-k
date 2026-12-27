@@ -1,16 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  ControlBar,
-  GridLayout,
-  LiveKitRoom,
-  ParticipantTile,
-  RoomAudioRenderer,
-  useRoomContext,
-  useTracks,
+  ControlBar, LiveKitRoom, RoomAudioRenderer, useRoomContext,
 } from '@livekit/components-react'
 import '@livekit/components-styles'
-import { RoomEvent, Track } from 'livekit-client'
-import Hls from 'hls.js'
+import Production from './Production.jsx'
+import { RoomEvent } from 'livekit-client'
 import { io } from 'socket.io-client'
 import { Maximize2, Minimize2, Smile, Volume2 } from 'lucide-react'
 
@@ -40,24 +34,58 @@ function AudioUnlockButton() {
   )
 }
 
-function RoomStage({ canPublish, isFullscreen, onToggleFullscreen }) {
-  const tracks = useTracks(
-    [
-      { source: Track.Source.Camera, withPlaceholder: true },
-      { source: Track.Source.ScreenShare, withPlaceholder: false },
-    ],
-    { onlySubscribed: false },
-  )
+function HoldToTalk() {
+  const room = useRoomContext()
+  const held = useRef(false)
+  const [warning, warn] = useState('')
+  useEffect(() => {
+    function release() {
+      if (!held.current) return
+      held.current = false
+      room.localParticipant.setMicrophoneEnabled(false).catch(() => warn('Check your microphone mute status.'))
+    }
+    window.addEventListener('blur', release)
+    document.addEventListener('visibilitychange', release)
+    return () => {
+      window.removeEventListener('blur', release)
+      document.removeEventListener('visibilitychange', release)
+      release()
+    }
+  }, [room])
+  async function toggle(down) {
+    const local = room.localParticipant
+    if (down === held.current || (down && local.isMicrophoneEnabled)) return
+    held.current = down
+    warn('')
+    try {
+      await local.setMicrophoneEnabled(down)
+      if (down && !held.current) await local.setMicrophoneEnabled(false)
+    } catch { warn('Check microphone permissions and mute status.') }
+  }
+  return <div>
+    <button className="touch-none select-none rounded border px-3 py-2" type="button"
+      onPointerDown={e => {
+        if (e.button !== 0) return
+        e.currentTarget.setPointerCapture(e.pointerId)
+        toggle(true)
+      }}
+      onLostPointerCapture={() => toggle(false)}
+      onPointerUp={() => toggle(false)}
+      onPointerCancel={() => toggle(false)}
+      onKeyDown={e => { if (e.key === ' ' && !e.repeat) toggle(true) }}
+      onKeyUp={e => { if (e.key === ' ') toggle(false) }}
+      onBlur={() => toggle(false)}>Hold to talk when muted</button>
+    {warning && <p role="alert">{warning}</p>}
+  </div>
+}
 
+function RoomStage({ host, canPublish, isFullscreen, onToggleFullscreen }) {
   return (
     <div className="space-y-3">
-      <div className={isFullscreen ? 'h-[calc(100vh-8rem)] w-full overflow-hidden rounded-xl bg-black' : 'aspect-video w-full overflow-hidden rounded-xl bg-black'}>
-        <GridLayout tracks={tracks}>
-          <ParticipantTile />
-        </GridLayout>
-      </div>
+      <Production host={host} fullscreen={isFullscreen}/>
       <RoomAudioRenderer />
       <div className="flex flex-wrap items-center justify-between gap-2">
+        {canPublish && <HoldToTalk/>}
         <ControlBar
           variation="minimal"
           controls={{
@@ -86,6 +114,7 @@ function RoomStage({ canPublish, isFullscreen, onToggleFullscreen }) {
 
 function HlsPlayer({ src }) {
   const videoRef = useRef(null)
+  const [failed,setFailed] = useState(false)
 
   useEffect(() => {
     const video = videoRef.current
@@ -94,15 +123,21 @@ function HlsPlayer({ src }) {
       video.src = src
       return
     }
-    if (!Hls.isSupported()) return
-    const hls = new Hls({ lowLatencyMode: true })
-    hls.loadSource(src)
-    hls.attachMedia(video)
-    return () => hls.destroy()
+    let hls, disposed = false
+    import('hls.js').then(({default:Hls}) => {
+      if (disposed) return
+      if (!Hls.isSupported()) return setFailed(true)
+      hls = new Hls({ lowLatencyMode: true })
+      hls.on(Hls.Events.ERROR, (_,detail) => { if (detail.fatal) setFailed(true) })
+      hls.loadSource(src)
+      hls.attachMedia(video)
+    }).catch(() => { if (!disposed) setFailed(true) })
+    return () => { disposed = true; hls?.destroy() }
   }, [src])
 
+  if (failed) return <p role="alert">Playback failed. Leave and rejoin to retry.</p>
   return (
-    <video
+    <video onError={() => setFailed(true)}
       ref={videoRef}
       controls
       autoPlay
@@ -114,8 +149,11 @@ function HlsPlayer({ src }) {
 
 export default function Stage({ data, session, devices, refresh, leave }) {
   const { event, host, publish } = data || {}
+  const [roomError, setRoomError] = useState('')
   const canPublish = Boolean(host || publish)
   const [messages, setMessages] = useState(() => session?.messages || [])
+  const [reply, setReply] = useState(null)
+  const [notice, setNotice] = useState('')
   const [draft, setDraft] = useState('')
   const [showEmojis, setShowEmojis] = useState(false)
   const [viewers, setViewers] = useState(null)
@@ -125,12 +163,18 @@ export default function Stage({ data, session, devices, refresh, leave }) {
   const socketRef = useRef(null)
   const stageRef = useRef(null)
   const chatEndRef = useRef(null)
+  const [options] = useState(() => ({
+    adaptiveStream: true,
+    dynacast: true,
+    videoCaptureDefaults: { deviceId: devices?.video, resolution: devices?.resolution },
+    audioCaptureDefaults: {
+      deviceId: devices?.audio,
+      echoCancellation: true, noiseSuppression: true, autoGainControl: true,
+      ...devices?.processing,
+    },
+  }))
 
-  useEffect(() => {
-    if (Array.isArray(session?.messages)) {
-      setMessages(session.messages)
-    }
-  }, [session?.messages])
+
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
@@ -151,7 +195,8 @@ export default function Stage({ data, session, devices, refresh, leave }) {
     })
     socketRef.current = socket
 
-    socket.on('connect', () => setSocketReady(true))
+    socket.on('connect', () => { setSocketReady(true); setNotice('') })
+    socket.on('connect_error', () => setNotice('Chat could not connect. Leave and rejoin if this continues.'))
     socket.on('disconnect', () => setSocketReady(false))
     socket.on('message', (msg) => {
       if (!msg) return
@@ -185,7 +230,13 @@ export default function Stage({ data, session, devices, refresh, leave }) {
     e.preventDefault()
     const body = draft.trim()
     if (!body || !socketRef.current) return
-    socketRef.current.emit('message', { body }, (ok) => {
+    setNotice('')
+    socketRef.current.timeout(8000).emit('message', { body, reply: reply?.id }, (error, ok) => {
+      if (error || !ok) {
+        setNotice('Message not confirmed. Check the chat before trying again.')
+        return
+      }
+      setReply(null)
       if (ok) {
         setDraft('')
         setShowEmojis(false)
@@ -204,15 +255,15 @@ export default function Stage({ data, session, devices, refresh, leave }) {
   return (
     <section
       ref={stageRef}
-      className={isFullscreen ? 'card space-y-4 overflow-y-auto bg-white p-5' : 'card space-y-5 p-5'}
+      className="choir-studio space-y-4"
       aria-label="Live broadcast stage"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-xs font-bold uppercase text-red-800">
-            Live stage{typeof viewers === 'number' ? ` / ${viewers} watching` : ''}
+          <p className="text-xs font-bold uppercase text-amber-200">
+            Live stage{data.recordings?.some(r => ['starting','active','recording'].includes(r.state)) && ' / Recording'}{typeof viewers === 'number' ? ` / ${viewers} watching` : ''}
           </p>
-          {reactionNote && <p className="text-sm text-slate-600">Latest reaction: {reactionNote}</p>}
+          {reactionNote && <p className="text-sm text-stone-200">Latest reaction: {reactionNote}</p>}
         </div>
         <div className="flex items-center gap-2">
           {!(session?.url && session?.token) && (
@@ -231,24 +282,21 @@ export default function Stage({ data, session, devices, refresh, leave }) {
         </div>
       </div>
 
+      {roomError && <p role="alert">{roomError}</p>}
       {session?.url && session?.token ? (
         <LiveKitRoom
           serverUrl={session.url}
           token={session.token}
           connect
-          audio={canPublish ? (devices?.audio ? { deviceId: devices.audio } : true) : false}
-          video={canPublish ? (devices?.video ? { deviceId: devices.video } : true) : false}
-          options={{
-            audioCaptureDefaults: {
-              echoCancellation: true,
-              noiseSuppression: true,
-              autoGainControl: true,
-            },
-          }}
+          audio={false}
+          video={false}
+          options={options}
+          onError={() => setRoomError('Connection failed. Leave and rejoin to try again.')}
+          onMediaDeviceFailure={() => setRoomError('Device unavailable. Check permissions and select another input.')}
           onDisconnected={() => leave?.()}
           data-lk-theme="default"
         >
-          <RoomStage
+          <RoomStage host={host}
             canPublish={canPublish}
             isFullscreen={isFullscreen}
             onToggleFullscreen={toggleFullscreen}
@@ -280,19 +328,25 @@ export default function Stage({ data, session, devices, refresh, leave }) {
             <div className="space-y-2">
               <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border p-3 text-sm">
                 {!messages.length ? (
-                  <p className="text-slate-500">No chat messages yet.</p>
+                  <p className="text-stone-300">No chat messages yet.</p>
                 ) : (
                   messages.map((m, idx) => (
-                    <p key={m.id || idx}>
+                    <div className="py-1" key={m.id || idx}>
+                      {m.pinned && <strong>Pinned </strong>}
+                      {m.created_at && <small>{new Date(m.created_at).toLocaleTimeString()}</small>}
+                      {m.reply_id && <blockquote className="border-l pl-2 text-stone-300">{messages.find(item => item.id === m.reply_id)?.body || 'Earlier message'}</blockquote>}
                       <span className="font-semibold">{m.name || 'Participant'}:</span> {m.body}
-                    </p>
+                      <button className="ml-2 text-amber-200 underline" onClick={() => setReply(m)}>Reply</button>
+                    </div>
                   ))
                 )}
                 <div ref={chatEndRef} />
               </div>
 
+              {notice && <p role="alert">{notice}</p>}
+              {reply && <p>Replying to {reply.name} <button onClick={() => setReply(null)}>Cancel</button></p>}
               {showEmojis && (
-                <div className="flex flex-wrap gap-1.5 rounded-lg border bg-slate-50 p-2">
+                <div className="flex flex-wrap gap-1.5 rounded-lg border bg-stone-800 p-2">
                   {CHAT_EMOJIS.map((emoji) => (
                     <button
                       key={emoji}
@@ -306,7 +360,7 @@ export default function Stage({ data, session, devices, refresh, leave }) {
                 </div>
               )}
 
-              <form className="flex gap-2" onSubmit={sendMessage}>
+              <form className="flex flex-wrap gap-2" onSubmit={sendMessage}>
                 <button
                   type="button"
                   className="btn-secondary px-3"

@@ -1,0 +1,28 @@
+.choir-studio {
+  background:#151516; color:#f8f5ee; border-radius:1rem; padding:clamp(.65rem,2vw,1.5rem);
+  color-scheme:dark; overflow-wrap:anywhere; overflow-y:auto;
+}
+.choir-studio :is(details,select,textarea,button:not([class])) {
+  border:1px solid #505051; border-radius:.6rem; background:#252526; color:white; padding:.5rem;
+}
+.choir-studio summary {cursor:pointer; color:#eed193}
+.choir-studio textarea {display:block; width:100%; margin:.6rem 0}
+.choir-studio .btn-secondary {background:#282829;color:white;border-color:#555}
+.choir-studio .input {background:#fff;color:#151516;min-width:0}
+.choir-studio .lk-control-bar {height:auto;flex-wrap:wrap;padding:.4rem}
+.choir-monitor {position:relative;background:#070707;aspect-ratio:16/9;overflow:hidden;border-radius:.8rem}
+.choir-monitor.expanded {aspect-ratio:auto;height:70dvh}
+.choir-monitor strong {background:#910e16;padding:.4rem;border-radius:.4rem;align-self:start}
+.choir-monitor .lk-participant-tile {width:100%;height:100%}
+.choir-monitor video {object-fit:contain}
+.choir-feeds {height:100%;display:grid;gap:4px;grid-auto-rows:minmax(0,1fr)}
+.mosaic {grid-template-columns:repeat(var(--feeds),minmax(0,1fr))}
+.featured-feed {grid-template-columns:3fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));overflow:auto;grid-auto-rows:33%}
+.featured-feed>div:first-child {grid-row:span 3}
+.inset-feed>div+div {position:absolute;bottom:4%;right:3%;width:27%;height:28%;border:1px solid #dbb56b}
+.choir-caption {position:absolute;bottom:8%;left:4%;max-width:92%;background:#191919ed;border-left:4px solid #dbb56b;padding:.6rem;white-space:pre-line}
+@media(max-width:600px){
+  .choir-monitor {aspect-ratio:4/3}
+  .choir-studio .lk-control-bar {max-width:100%}
+  .choir-studio select {max-width:100%}
+}
