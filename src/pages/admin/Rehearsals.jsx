@@ -85,7 +85,7 @@ export default function AdminRehearsals() {
     <div className="space-y-6">
       <PageHeader
         title="Rehearsals"
-        subtitle="Choose the music, invite the sections you need and send a reminder."
+        subtitle={rehearsals.length === 1 ? "1 scheduled rehearsal" : rehearsals.length + " scheduled rehearsals"}
         actions={
           canCreate && (
             <button
@@ -108,41 +108,63 @@ export default function AdminRehearsals() {
       />
 
       {view === 'list' && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <section aria-label="Scheduled rehearsals" className="card divide-y divide-ink-200">
+          {!rehearsals.length && <p className="p-6 text-sm text-ink-500">No rehearsals scheduled.</p>}
           {rehearsals.map((r) => (
-            <div key={r.id} className="card flex flex-col justify-between space-y-3 p-5">
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <Badge variant="brand">{r.category}</Badge>
-                    <h3 className="mt-2 text-lg font-bold text-ink-900">{r.title}</h3>
-                  </div>
-                  <div className="flex gap-1">
-                    <button onClick={() => sendReminder(r)} className="rounded-lg p-1.5 text-brand-700 hover:bg-brand-50" title="Send Reminder"><Bell size={15} /></button>
-                    {canEdit && (
-                      <button
-                        onClick={() => setEditing({ ...r, sectionsText: (r.sections || []).join(', '), songsText: (r.songs || []).join(', ') })}
-                        className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100"
-                        title="Edit"
-                      >
-                        <Edit size={15} />
-                      </button>
-                    )}
-                    {canDelete && (
-                      <button onClick={() => setDeleting(r)} className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="Cancel"><Trash2 size={15} /></button>
-                    )}
-                  </div>
-                </div>
-                <p className="mt-2 flex items-center gap-2 text-sm text-ink-600"><CalendarClock size={14} className="text-brand-600" /> {formatDate(r.date)} &middot; {formatTime(r.start)} to {formatTime(r.end)}</p>
-                <p className="mt-1 flex items-center gap-2 text-sm text-ink-600"><MapPin size={14} className="text-brand-600" /> {r.venue}</p>
-                <p className="mt-2 text-xs text-ink-500"><strong>Sections:</strong> {(r.sections || ['All']).join(', ')}</p>
-                {r.songs?.length > 0 && <p className="mt-1 text-xs text-brand-700"><strong>Songs:</strong> {r.songs.join(', ')}</p>}
-                {r.materials && <p className="mt-1 text-xs text-ink-500"><strong>Materials:</strong> {r.materials}</p>}
-                {r.notes && <p className="mt-1 text-xs text-ink-500"><strong>Notes:</strong> {r.notes}</p>}
+            <article key={r.id} className="rehearsal-row grid items-center gap-4 p-4 text-sm sm:p-5 md:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_auto]">
+              <div className="space-y-1">
+                <time dateTime={r.date} className="flex items-center gap-2 font-bold text-ink-900">
+                  <CalendarClock size={17} className="shrink-0 text-brand-600"/> {formatDate(r.date)}
+                </time>
+                <p className="pl-6 tabular-nums text-ink-600">{formatTime(r.start)} to {formatTime(r.end)}</p>
               </div>
-            </div>
+              <div className="grid min-w-0 gap-3 md:border-l md:border-ink-200 md:pl-5 2xl:grid-cols-2">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-lg font-bold text-ink-900">{r.title}</h3>
+                    <Badge variant="brand">{r.category}</Badge>
+                  </div>
+                  <p className="flex items-start gap-1.5 text-ink-600">
+                    <MapPin size={16} className="mt-0.5 shrink-0 text-ink-500"/> {r.venue}
+                  </p>
+                </div>
+                <dl className="space-y-1 text-ink-700">
+                  {[
+                    ['Sections', r.sections?.join(', ') || 'All'],
+                    ['Songs', r.songs?.join(', ')],
+                    ['Materials', r.materials],
+                    ['Notes', r.notes],
+                  ].map(([label,value]) => value && (
+                    <div key={label} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-2">
+                      <dt className="font-medium text-ink-500">{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 md:col-span-2 md:justify-end xl:col-span-1">
+                <button onClick={() => sendReminder(r)} className="btn-secondary btn-sm">
+                  <Bell size={15}/> Send reminder
+                </button>
+                {canEdit && (
+                  <button
+                    onClick={() => setEditing({ ...r, sectionsText: (r.sections || []).join(', '), songsText: (r.songs || []).join(', ') })}
+                    className="rounded-lg p-2 text-ink-600 hover:bg-ink-100"
+                    aria-label={'Edit ' + r.title} title="Edit rehearsal"
+                  >
+                    <Edit size={17}/>
+                  </button>
+                )}
+                {canDelete && (
+                  <button onClick={() => setDeleting(r)} className="rounded-lg p-2 text-brand-600 hover:bg-brand-50"
+                    aria-label={'Cancel ' + r.title} title="Cancel rehearsal">
+                    <Trash2 size={17}/>
+                  </button>
+                )}
+              </div>
+            </article>
           ))}
-        </div>
+        </section>
       )}
 
       {view === 'calendar' && (

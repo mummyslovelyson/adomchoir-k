@@ -344,14 +344,14 @@ export default function AdminFinance() {
       )}
 
       {tab === 'accounts' && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-3">
           {(dbState.financialAccounts || []).map((acc) => (
-            <div key={acc.id} className="card p-5">
+            <div key={acc.id} className="card grid items-center gap-3 p-5 md:grid-cols-[1fr_1fr_auto]">
               <div className="flex items-center justify-between">
                 <span className="badge bg-brand-50 text-brand-700">{acc.type}</span>
                 <span className="text-xs text-ink-400">Reconciled: {acc.lastReconciled ? formatDate(acc.lastReconciled) : 'Never'}</span>
               </div>
-              <h3 className="mt-2 font-bold text-ink-900">{acc.name}</h3>
+              <h3 className="font-bold text-ink-900 md:order-first">{acc.name}</h3>
               <p className="mt-1 text-2xl font-bold text-brand-700">{formatMoney(acc.balance)}</p>
             </div>
           ))}

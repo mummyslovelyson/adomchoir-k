@@ -652,24 +652,24 @@ export default function AdminAuditions() {
 
       {/* TAB 2: AUDITION PROGRAMMES */}
       {!loading && tab === 'programmes' && canManage && (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-3">
           {programmes.map((p) => (
-            <div key={p.id} className="card flex flex-col justify-between p-5">
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
+            <div key={p.id} className="card grid items-center gap-4 p-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
+              <div className="grid gap-2 md:grid-cols-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="brand">{p.audition_type}</Badge>
                   <Badge status={p.status} />
                 </div>
-                <h3 className="text-lg font-bold text-ink-900">{p.title}</h3>
-                <p className="whitespace-pre-wrap break-words text-xs text-ink-600">{p.description}</p>
-                <div className="space-y-1 rounded-lg bg-ink-50 p-3 text-xs text-ink-700">
+                <h3 className="text-lg font-bold text-ink-900 md:col-start-1">{p.title}</h3>
+                <p className="whitespace-pre-wrap break-words text-xs text-ink-600 md:col-start-1">{p.description}</p>
+                <div className="space-y-1 rounded-lg bg-ink-50 p-3 text-xs text-ink-700 md:col-start-2 md:row-start-1 md:row-span-3">
                   <p><strong>Venue:</strong> {p.venue}</p>
                   <p><strong>Audition:</strong> {formatDate(p.audition_date)} at {String(p.audition_time).slice(0, 5)}</p>
                   <p><strong>Registration:</strong> {formatDate(p.registration_open_date)} to {formatDate(p.registration_close_date)}</p>
                   <p><strong>Applicants:</strong> {p.applications_count || 0} / {p.available_slots} slots</p>
                 </div>
               </div>
-              <div className="mt-4 flex flex-wrap gap-1.5 border-t border-ink-100 pt-3">
+              <div className="flex flex-wrap gap-1.5 xl:justify-end">
                 <button
                   onClick={() =>
                     setProgModal({
@@ -853,7 +853,7 @@ export default function AdminAuditions() {
                   <Plus size={14} /> Create Slot
                 </button>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-2">
                 {slots.map((s) => (
                   <div key={s.id} className="flex items-center justify-between rounded-xl border border-ink-200 p-3 text-xs">
                     <div>

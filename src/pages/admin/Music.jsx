@@ -160,7 +160,7 @@ export default function AdminMusic() {
       )}
 
       {tab === 'albums' && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-3">
           {(dbState.albums || []).map((a) => (
             <div key={a.id} className="card flex items-center justify-between p-5">
               <div>

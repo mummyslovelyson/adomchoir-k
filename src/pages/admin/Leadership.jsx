@@ -296,9 +296,9 @@ export default function AdminLeadership() {
       )}
 
       {tab === 'committees' && (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-3">
           {(dbState.committees || []).map((c) => (
-            <div key={c.id} className="card flex flex-col justify-between p-5">
+            <div key={c.id} className="card grid items-center gap-4 p-5 md:grid-cols-2">
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-bold text-ink-900">{c.name}</h3>
@@ -321,7 +321,7 @@ export default function AdminLeadership() {
                 <p className="mt-1 text-xs font-semibold text-brand-700">Chair: {c.chair}</p>
                 <p className="mt-2 text-xs text-ink-600">{c.mandate}</p>
               </div>
-              <div className="mt-4 border-t border-ink-100 pt-3">
+              <div className="md:border-l md:border-ink-200 md:pl-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-400">Members ({(c.members || []).length})</p>
                 <p className="mt-1 text-xs text-ink-700">{(c.members || []).join(' \u00B7 ') || 'None assigned'}</p>
               </div>
