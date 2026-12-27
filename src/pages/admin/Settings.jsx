@@ -199,6 +199,14 @@ export default function AdminSettings() {
                 <li>Alert queue: {settings.alerts.queue ? 'ready' : 'migration 043 not applied'}</li>
                 <li>Email channel: {settings.alerts.email ? 'configured' : 'missing key'}</li>
                 <li>SMS channel: {settings.alerts.sms ? 'configured' : 'missing key'}</li>
+                {settings.alerts.recent?.map(item => (
+                  <li key={item.channel} className="pt-2">
+                    Last {item.channel === 'sms' ? 'SMS' : 'email'} request &middot; {item.status === 'sent' ? 'accepted by provider' : item.status}
+                    {item.hint && <strong className="text-brand-700"> ({item.hint})</strong>}
+                    <span className="block text-xs text-ink-500">{new Date(item.sent_at).toLocaleString()}</span>
+                  </li>
+                ))}
+                <li className="pt-2">Legacy record encryption &middot; {settings.alerts.protection?.state || 'Not confirmed'}</li>
               </ul>
             </div>
           )}
