@@ -146,7 +146,7 @@ export default function AdminAnnouncements() {
                   <p className="flex items-center gap-1.5 font-semibold text-ink-900">
                     {a.pinned && <Pin size={13} className="text-brand-600" />} {a.title}
                   </p>
-                  <p className="mt-0.5 line-clamp-1 max-w-md text-xs text-ink-500">{a.body}</p>
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-xs text-ink-500">{a.body}</p>
                 </div>
               ),
             },

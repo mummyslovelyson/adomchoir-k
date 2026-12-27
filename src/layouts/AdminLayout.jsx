@@ -46,6 +46,7 @@ const NAV = [
 ]
 
 export default function AdminLayout() {
+  const [desktopMenu, setDesktopMenu] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
@@ -70,6 +71,7 @@ export default function AdminLayout() {
 
   useEffect(() => {
     setSidebarOpen(false)
+    setDesktopMenu(false)
     mainRef.current?.scrollTo({ top: 0, behavior: 'auto' })
   }, [location.pathname])
 
@@ -116,6 +118,7 @@ export default function AdminLayout() {
   // Restricted pages stay unreachable for roles that cannot view them, so an
   // Admin typing /admin/users (or opening a stale link) is sent to the workspace home.
   const pathKey = location.pathname.slice(base.length)
+  const subpage = pathKey.split('/').some(Boolean)
   const currentNavItem = NAV.find((item) => item.to === pathKey)
   useEffect(() => {
     if (!user || !currentNavItem) return
@@ -179,8 +182,8 @@ export default function AdminLayout() {
 
   return (
     <div className="dashboard-shell admin-shell flex h-screen w-full overflow-hidden bg-ink-50">
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 max-w-full shrink-0 flex-col border-r border-ink-800 bg-ink-950 transition-transform lg:visible lg:static lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : 'invisible -translate-x-full'
+      <aside id="workspace-menu"
+        className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 max-w-full shrink-0 flex-col border-r border-ink-800 bg-ink-950 transition-transform ${subpage && !desktopMenu ? 'lg:hidden' : 'lg:visible lg:static lg:translate-x-0'} ${sidebarOpen ? 'translate-x-0' : 'invisible -translate-x-full'
           }`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-ink-800 px-4">
@@ -225,6 +228,12 @@ export default function AdminLayout() {
             <button className="rounded-lg p-2 hover:bg-ink-100 lg:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open menu" aria-expanded={sidebarOpen}>
               <Menu size={20} />
             </button>
+            {subpage && (
+              <button className="hidden items-center gap-2 rounded-lg border border-ink-200 px-3 py-2 text-sm font-semibold lg:flex"
+                aria-controls="workspace-menu" aria-expanded={desktopMenu} onClick={() => setDesktopMenu(open => !open)}>
+                <Menu size={18}/> {desktopMenu ? 'Hide menu' : 'Menu'}
+              </button>
+            )}
             <nav className="hidden min-w-0 items-center gap-1.5 truncate text-sm text-ink-400 md:flex" aria-label="Breadcrumb">
               {breadcrumbs.map((crumb, i) => (
                 <span key={i} className="flex items-center gap-1.5">

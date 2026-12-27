@@ -292,7 +292,7 @@ export default function AdminPaymentForms() {
                           onChange={() => toggleTargetMember(m.name)}
                           className="rounded border-ink-300 text-brand-600"
                         />
-                        <span className="truncate">{m.name}</span>
+                        <span className="min-w-0 break-words">{m.name}</span>
                       </label>
                     ))}
                   </div>

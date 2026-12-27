@@ -146,7 +146,7 @@ export default function AdminRoles() {
                     <p className="text-sm font-bold text-ink-900">{r.name}</p>
                     <Badge variant="neutral">{count} user{count === 1 ? '' : 's'}</Badge>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-xs text-ink-500">{r.description}</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-xs text-ink-500">{r.description}</p>
                 </button>
               )
             })}
@@ -177,7 +177,7 @@ export default function AdminRoles() {
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="records-table overflow-x-auto">
                   <table className="table-base">
                     <thead>
                       <tr>
@@ -192,9 +192,10 @@ export default function AdminRoles() {
                           {ACTIONS.map((act) => {
                             const checked = Boolean(activeRole.permissions?.[mod]?.includes(act))
                             return (
-                              <td key={act} className="text-center">
+                              <td key={act} data-field={act} className="text-center">
                                 <input
                                   type="checkbox"
+                                  aria-label={mod + ' ' + act}
                                   checked={checked}
                                   disabled={['superadmin', 'admin'].includes(activeRole.key)}
                                   onChange={() => togglePerm(mod, act)}

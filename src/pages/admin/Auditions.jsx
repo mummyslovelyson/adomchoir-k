@@ -661,7 +661,7 @@ export default function AdminAuditions() {
                   <Badge status={p.status} />
                 </div>
                 <h3 className="text-lg font-bold text-ink-900">{p.title}</h3>
-                <p className="line-clamp-2 text-xs text-ink-600">{p.description}</p>
+                <p className="whitespace-pre-wrap break-words text-xs text-ink-600">{p.description}</p>
                 <div className="space-y-1 rounded-lg bg-ink-50 p-3 text-xs text-ink-700">
                   <p><strong>Venue:</strong> {p.venue}</p>
                   <p><strong>Audition:</strong> {formatDate(p.audition_date)} at {String(p.audition_time).slice(0, 5)}</p>
@@ -965,7 +965,7 @@ export default function AdminAuditions() {
                       <span className="font-bold text-ink-900">{c.name}</span>
                       <Badge variant="brand">Max {Number(c.max_score)}</Badge>
                     </div>
-                    <p className="mt-1 line-clamp-2 text-ink-500">{c.description}</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-ink-500">{c.description}</p>
                     <div className="mt-2 flex gap-2">
                       <button
                         onClick={() =>

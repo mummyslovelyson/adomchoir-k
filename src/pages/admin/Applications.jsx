@@ -114,7 +114,7 @@ export default function AdminApplications() {
         columns={[
           { key: 'name', label: 'Applicant', sortable: true, render: (a) => <div><p className="font-semibold text-ink-900">{a.name}</p><p className="text-xs text-ink-400">{a.email}</p></div> },
           { key: 'voice', label: 'Preferred Voice' },
-          { key: 'experience', label: 'Musical Background', render: (a) => <span className="line-clamp-1 max-w-xs text-xs">{a.experience}</span> },
+          { key: 'experience', label: 'Musical Background', render: (a) => <span className="whitespace-pre-wrap break-words text-xs">{a.experience}</span> },
           { key: 'submitted', label: 'Submitted', sortable: true, render: (a) => formatDate(a.submitted) },
           { key: 'status', label: 'Status', render: (a) => <Badge status={a.status} /> },
         ]}

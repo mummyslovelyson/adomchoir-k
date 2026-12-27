@@ -214,7 +214,7 @@ export default function AdminAttendance() {
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-xl border border-ink-200 bg-white shadow-card">
+          <div className="records-table overflow-x-auto rounded-xl border border-ink-200 bg-white shadow-card">
             <table className="table-base">
               <thead>
                 <tr>
@@ -231,13 +231,13 @@ export default function AdminAttendance() {
                   )
                   return (
                     <tr key={m.id}>
-                      <td>
+                      <td data-field="Member">
                         <p className="font-semibold text-ink-900">{m.name}</p>
                         <p className="text-xs text-ink-400">{m.memberNo || m.id}</p>
                       </td>
-                      <td>{m.voice}</td>
-                      <td>{rec ? <Badge status={rec.status} /> : <span className="text-xs text-ink-400">Unmarked</span>}</td>
-                      <td className="text-right">
+                      <td data-field="Voice">{m.voice}</td>
+                      <td data-field="Current status">{rec ? <Badge status={rec.status} /> : <span className="text-xs text-ink-400">Unmarked</span>}</td>
+                      <td data-field="Quick mark" className="text-right">
                         {canCreate && (
                           <div className="inline-flex flex-wrap justify-end gap-1">
                             {ATT_STATUSES.map((st) => (

@@ -415,7 +415,7 @@ export default function AdminMedia() {
                 </div>
                 <div className="space-y-3 p-4">
                   <div>
-                    <p className="truncate text-sm font-semibold text-ink-900">{p.caption}</p>
+                    <p className="break-words text-sm font-semibold text-ink-900">{p.caption}</p>
                     <p className="text-xs text-ink-400">
                       {albumTitleMap[p.albumId] || 'No album'} &middot; {p.downloadAllowed ? 'Downloadable' : 'Protected'}
                     </p>
@@ -516,8 +516,8 @@ export default function AdminMedia() {
                         className="h-10 w-16 shrink-0 rounded object-cover"
                       />
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-ink-900">{v.title}</p>
-                        <p className="max-w-xs truncate text-xs text-ink-400">{v.url}</p>
+                        <p className="break-words font-semibold text-ink-900">{v.title}</p>
+                        <p className="break-words text-xs text-ink-400">{v.url}</p>
                       </div>
                     </div>
                   )

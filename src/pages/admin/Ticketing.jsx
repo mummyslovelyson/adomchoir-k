@@ -222,7 +222,10 @@ export default function AdminTicketing() {
           </div>
 
           <div className="card p-6">
-            <h3 className="mb-3 font-bold text-ink-900">Recent Tickets</h3>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-bold text-ink-900">Recent tickets</h3>
+              {tickets.length > 6 && <button className="text-sm font-semibold text-brand-700" onClick={() => setTab('tickets')}>View all {tickets.length} tickets</button>}
+            </div>
             <div className="space-y-2.5">
               {tickets.length === 0 ? (
                 <p className="text-sm text-ink-400">No tickets issued yet.</p>
