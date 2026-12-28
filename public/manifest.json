@@ -1,0 +1,23 @@
+{
+  "name": "Adom Choir Kumasi",
+  "short_name": "Adom Choir",
+  "description": "Adom Choir - Singing in Grace & Mercy",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#171717",
+  "background_color": "#faf7f0",
+  "icons": [
+    {
+      "src": "logo192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "logo512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "id": "/",
+  "scope": "/"
+}

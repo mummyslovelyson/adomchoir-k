@@ -11,7 +11,7 @@ import { Maximize2, Minimize2, Volume2 } from 'lucide-react'
 
 const REACTIONS = ['Amen', 'Applause', 'Prayer', 'Music', 'Fire', 'Support', 'Smile']
 
-function CHAT_EMOJIS = ['Applause', 'Prayer', 'Music', 'Fire', 'Support', 'Smile', 'Thanks']
+const CHAT_EMOJIS = ['Applause', 'Prayer', 'Music', 'Fire', 'Support', 'Smile', 'Thanks']
 
 function AudioUnlockButton() {
   const room = useRoomContext()
@@ -97,13 +97,13 @@ function ReactionBar({ onReaction, draft }) {
   )
 }
 
-function ChatInput({ onSend, draft }) {
+function ChatInput({ onSend, draft, setDraft }) {
   return (
     <div className="flex items-center gap-2">
       <input
         type="text"
         value={draft}
-        onChange={(e) => setDraft((prev) => (prev + e.target.value).slice(0, 500))}
+        onChange={(e) => setDraft(e.target.value.slice(0, 500))}
         className="input flex-1"
         placeholder="Type a reaction or chat message..."
         aria-label="Chat message"
@@ -163,9 +163,9 @@ export default function Stage({ data, Schedule, run, date, refresh }) {
         ))}
     </div>
 
-    <ChatInput onSend={({draft}) => {
+    <ChatInput onSend={() => {
       socketRef.current?.emit('chat', draft)
       setDraft('')
-    } draft={draft} />
+    }} draft={draft} setDraft={setDraft} />
   </div>
 }

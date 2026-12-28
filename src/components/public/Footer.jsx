@@ -1,3 +1,4 @@
+import InstallApp from '../../components/InstallApp.jsx'
 import { Link } from 'react-router-dom'
 import { Mail, Phone, MapPin } from 'lucide-react'
 import Logo from '../ui/Logo'
@@ -106,6 +107,7 @@ export default function Footer() {
         <div className="container-app flex flex-col gap-3 py-5 text-xs text-ink-500 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-4">
             <p>&copy; {new Date().getFullYear()} Adom Choir. All rights reserved.</p>
+            <InstallApp className="text-brand-300" />
             <Link to="/security" className="hover:text-brand-300">Security policy</Link>
             <Link to="/terms" className="hover:text-brand-300">Terms &amp; Conditions</Link>
             <Link to="/privacy" className="hover:text-brand-300">Privacy Policy</Link>

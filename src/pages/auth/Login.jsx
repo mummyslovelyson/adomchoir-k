@@ -1,3 +1,4 @@
+import InstallApp from '../../components/InstallApp.jsx'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
@@ -147,6 +148,7 @@ export default function Login() {
           )}
 
           <div className="mt-6 border-t border-ink-100 pt-5 text-center text-sm text-ink-500">
+            <InstallApp className="text-brand-700 mb-3" />
             <p>
               Want to join Adom Choir?{' '}
               <Link to="/register" className="font-semibold text-brand-700 hover:underline">
