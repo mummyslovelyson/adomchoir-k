@@ -1,8 +1,8 @@
 import { audioTracks } from '../../lib/audioTracks'
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { Play, Pause, FileText, Download, Music as MusicIcon } from 'lucide-react'
-import { getDB } from '../../lib/db'
-import { openPrintableReport } from '../../lib/utils'
+import { useDatabaseStore } from '../../lib/db'
+import { downloadProps } from '../../lib/musicFiles'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
 import { PageHeader, SearchInput, SelectFilter, Tabs } from '../../components/ui/Table'
 import { EmptyState, Modal } from '../../components/ui/Feedback'
@@ -10,7 +10,7 @@ import { EmptyState, Modal } from '../../components/ui/Feedback'
 export default function MemberMusic() {
   const user = useAuthStore((s) => s.user)
   const pushToast = useNotificationStore((s) => s.push)
-  const db = getDB()
+  const db = useDatabaseStore(s => s.db)
 
   const memberRecord = (db.members || []).find(
     (m) => m.id === user?.memberId || m.email?.toLowerCase() === user?.email?.toLowerCase(),
@@ -58,15 +58,6 @@ export default function MemberMusic() {
     }
   }
 
-  const downloadSheet = (song) => {
-    openPrintableReport(
-      `${song.title} practice score`,
-      `<p><strong>Composer:</strong> ${song.composer} &middot; <strong>Arranger:</strong> ${song.arranger || 'Adom Choir'} &middot; <strong>Sheet File:</strong> ${song.sheetMusic || 'SATB_Score.pdf'}</p>
-       <pre style="white-space:pre-wrap;font-family:Georgia,serif;font-size:15px;margin-top:20px;line-height:1.8">${song.lyrics || song.description}</pre>`,
-    )
-    pushToast(`Downloaded practice sheet for ${song.title}.`, 'success')
-  }
-
   return (
     <div className="space-y-6">
       <audio
@@ -102,6 +93,7 @@ export default function MemberMusic() {
         <div className="space-y-4">
           {songs.map((song) => {
             const parts = audioTracks(song)
+            const score = downloadProps(song.sheetUrl || song.sheetMusic, song.title + ' score', true)
             return (
               <div key={song.id} className="card p-5">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
@@ -116,13 +108,13 @@ export default function MemberMusic() {
                     </p>
                     <p className="mt-1 text-xs text-ink-500">{song.description}</p>
                   </div>
-                  <div className="flex shrink-0 gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button onClick={() => setLyricsSong(song)} className="btn-secondary btn-sm">
                       <FileText size={14} /> Lyrics
                     </button>
-                    <button onClick={() => downloadSheet(song)} className="btn-secondary btn-sm">
-                      <Download size={14} /> Sheet Music
-                    </button>
+                    {score && <a {...score} className="btn-secondary btn-sm">
+                      <Download size={14} /> Download PDF score
+                    </a>}
                   </div>
                 </div>
 
@@ -131,9 +123,10 @@ export default function MemberMusic() {
                   {parts.map(({part, url}) => {
                     const isCurrent = activeTrack?.songId === song.id && activeTrack?.part === part
                     const isMyVoice = part === voice
+                    const file = downloadProps(url, song.title + ' ' + part)
                     return (
+                      <div key={part} className="flex flex-wrap items-center gap-1">
                       <button
-                        key={part}
                         onClick={() => togglePlay(song.id, part, url)}
                         className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                           isCurrent
@@ -144,8 +137,12 @@ export default function MemberMusic() {
                         }`}
                       >
                         {isCurrent ? <Pause size={13} /> : <Play size={13} />}
-                        {part} Practice
+                        {part === 'Full' ? 'Full choir' : part + ' practice'}
                       </button>
+                      {file && <a {...file} className="btn-secondary btn-sm" aria-label={'Download ' + part + ' audio for ' + song.title}>
+                        <Download size={14}/> Download audio
+                      </a>}
+                      </div>
                     )
                   })}
                 </div>

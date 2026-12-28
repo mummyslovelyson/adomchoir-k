@@ -1,3 +1,4 @@
+import { musicLink, prepareMusicFile } from '../../lib/musicFiles'
 import RecordingShelf from '../../components/ui/RecordingShelf'
 import { api, getApiError } from '../../lib/api'
 import { useState } from 'react'
@@ -20,29 +21,40 @@ export default function AdminMusic() {
   const canEdit = hasPermission(user?.role, 'music', 'edit')
   const canDelete = hasPermission(user?.role, 'music', 'delete')
 
-  const [uploading, setUploading] = useState(false)
-  const uploadRecording = async file => {
-    if (!file) return
-    const body = new FormData()
-    body.append('file', file)
-    setUploading(true)
+  const [uploading, setUploading] = useState('')
+  const attachFile = async (input, score = false) => {
+    const file = input.files?.[0]
+    if (!file || uploading) return
+    input.value = ''
+    setUploading(score ? 'PDF score' : 'recording')
     try {
-      const response = await api.post('/media/recordings', body, { headers: { 'Content-Type': undefined } })
-      const url = response.data?.data?.url
-      if (!url) throw new Error('Missing audio link')
-      setEditingSong(current => current && { ...current, audioUrl: url })
-      pushToast('Recording attached. Save the song to publish your changes.', 'success')
+      const body = await prepareMusicFile(file, score)
+      const response = await api.post(score ? '/media/upload' : '/media/recordings', body, {
+        headers: { 'Content-Type': undefined },
+      })
+      const url = musicLink(response.data?.data?.url)
+      if (!url) throw new Error('The upload did not return a file link. Try again.')
+      setEditingSong(current => current && {
+        ...current, ...(score ? { sheetUrl: url, sheetMusic: url } : { audioUrl: url }),
+      })
+      pushToast('File attached. Save the song to keep your changes.', 'success')
     } catch (error) {
-      pushToast(getApiError(error, 'Upload failed. You can also paste a direct recording link.'), 'error')
-    } finally { setUploading(false) }
+      pushToast(error.isAxiosError ? getApiError(error, 'Upload failed. Try a smaller file or paste a direct link.') : error.message, 'error')
+    } finally { setUploading('') }
   }
 
   const saveSong = (e) => {
     e.preventDefault()
     const latestDB = getDB()
     if (uploading) return
-    if (editingSong.audioUrl?.trim() && !/^https?:\/\//i.test(editingSong.audioUrl.trim())) {
+    if (editingSong.audioUrl?.trim() && !musicLink(editingSong.audioUrl)) {
       pushToast('Enter a direct recording link beginning with https://.', 'error')
+      return
+    }
+    const sheet = (editingSong.sheetUrl || editingSong.sheetMusic || '').trim()
+    const original = latestDB.songs?.find(song => song.id === editingSong.id)
+    if (sheet && !musicLink(sheet) && sheet !== (original?.sheetUrl || original?.sheetMusic)) {
+      pushToast('Upload the PDF or enter a direct link to the score.', 'error')
       return
     }
     const isNew = !editingSong.id
@@ -54,9 +66,9 @@ export default function AdminMusic() {
       ...editingSong,
       id: editingSong.id || uid('sng'),
       albumId: editingSong.albumId || null,
-      sheetUrl: editingSong.sheetUrl || editingSong.sheetMusic || '',
-      sheetMusic: editingSong.sheetUrl || editingSong.sheetMusic || '',
-      audioUrl: editingSong.audioUrl || '',
+      sheetUrl: sheet,
+      sheetMusic: sheet,
+      audioUrl: editingSong.audioUrl?.trim() || '',
       assignedTo: assignedTo.length ? assignedTo : ['All'],
       practiceTracks: editingSong.practiceTracks || {},
     }
@@ -107,7 +119,7 @@ export default function AdminMusic() {
                 <Plus size={15} /> Add Album
               </button>
               <button
-                onClick={() => setEditingSong({ albumId: '', title: '', composer: '', arranger: 'Adom Choir', category: 'Ghanaian Choral', voice: 'SATB', release: new Date().toISOString().slice(0, 10), public: true, description: '', lyrics: '', sheetUrl: '', sheetMusic: '', audioUrl: '', assignedEvent: '', assignedToText: 'All' })}
+                onClick={() => setEditingSong({ albumId: '', title: '', composer: '', arranger: 'Adom Choir', category: 'Ghanaian Choral', voice: 'SATB', release: new Date().toISOString().slice(0, 10), public: false, description: '', lyrics: '', sheetUrl: '', sheetMusic: '', audioUrl: '', assignedEvent: '', assignedToText: 'All' })}
                 className="btn-primary btn-sm"
               >
                 <Plus size={15} /> Add Song
@@ -126,6 +138,8 @@ export default function AdminMusic() {
             { key: 'title', label: 'Title', sortable: true, render: (s) => <div><p className="font-semibold text-ink-900">{s.title}</p><p className="text-xs text-ink-400">{s.composer} &middot; Arr. {s.arranger}</p></div> },
             { key: 'category', label: 'Category', sortable: true },
             { key: 'voice', label: 'Voicing' },
+            { key: 'files', label: 'Files', render: song =>
+              [song.audioUrl && 'Audio', musicLink(song.sheetUrl || song.sheetMusic) && 'PDF'].filter(Boolean).join(' / ') || 'None' },
             { key: 'assignedEvent', label: 'Assigned Event', render: (s) => <span className="text-xs">{s.assignedEvent || 'Unassigned'}</span> },
             {
               key: 'public',
@@ -220,28 +234,34 @@ export default function AdminMusic() {
                   {(dbState.albums || []).map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
                 </select>
               </div>
-              <div>
-                <label className="label">Sheet music link or file name</label>
-                <input
-                  value={editingSong.sheetUrl || editingSong.sheetMusic || ''}
-                  onChange={(e) => setEditingSong({ ...editingSong, sheetUrl: e.target.value, sheetMusic: e.target.value })}
-                  className="input"
-                  placeholder="https://... or Score_SATB.pdf"
-                />
-              </div>
               <div className="sm:col-span-2">
-                <label className="label">Attach an MP3 or WAV recording
-                  <input type="file" accept=".mp3,.wav" disabled={uploading} className="input mt-1" onChange={e => uploadRecording(e.target.files?.[0])} />
-                </label>
-                {uploading && <p role="status">Uploading recording...</p>}
-                {editingSong.audioUrl && <audio controls className="my-2 w-full" preload="none" src={editingSong.audioUrl} />}
-                <label className="label">Full choir audio link (optional)</label>
-                <input
-                  value={editingSong.audioUrl || ''}
-                  onChange={(e) => setEditingSong({ ...editingSong, audioUrl: e.target.value })}
-                  className="input"
-                  placeholder="https://.../track.mp3"
-                />
+                <p className="label">Practice files</p>
+                <p className="mb-3 text-sm text-ink-600">Attach either file or both. Up to 10 MB each. Members can download the files after you save.</p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="min-w-0 space-y-2">
+                    <label className="label">Choir recording (MP3 or WAV)
+                      <input type="file" accept=".mp3,.wav" disabled={!!uploading} className="input mt-1" onChange={e => attachFile(e.target)} />
+                    </label>
+                    <label className="label">Audio link
+                      <input className="input mt-1" placeholder="https://.../track.mp3" disabled={!!uploading}
+                        value={editingSong.audioUrl || ''} onChange={e => setEditingSong({ ...editingSong, audioUrl: e.target.value })}/>
+                    </label>
+                    {musicLink(editingSong.audioUrl) && <audio controls className="w-full" preload="none" src={editingSong.audioUrl}/>}
+                  </div>
+                  <div className="min-w-0 space-y-2">
+                    <label className="label">Music score (PDF)
+                      <input type="file" accept=".pdf,application/pdf" disabled={!!uploading} className="input mt-1" onChange={e => attachFile(e.target, true)} />
+                    </label>
+                    <label className="label">Score link
+                      <input className="input mt-1" placeholder="https://.../score.pdf" disabled={!!uploading}
+                        value={editingSong.sheetUrl || editingSong.sheetMusic || ''}
+                        onChange={e => setEditingSong({ ...editingSong, sheetUrl: e.target.value, sheetMusic: e.target.value })}/>
+                    </label>
+                    {musicLink(editingSong.sheetUrl || editingSong.sheetMusic) &&
+                      <a className="text-sm font-semibold text-brand-700 underline" href={musicLink(editingSong.sheetUrl || editingSong.sheetMusic)} target="_blank" rel="noopener noreferrer">Preview PDF</a>}
+                  </div>
+                </div>
+                {uploading && <p role="status">Uploading {uploading}...</p>}
               </div>
             </div>
             <div>
@@ -276,7 +296,7 @@ export default function AdminMusic() {
               <input type="checkbox" checked={Boolean(editingSong.public)} onChange={(e) => setEditingSong({ ...editingSong, public: e.target.checked })} className="rounded border-ink-300 text-brand-600" />
               Share on the public website. Leave unticked for members only.
             </label>
-            <button type="submit" disabled={uploading} className="btn-primary w-full"><MusicIcon size={15} /> Save Song</button>
+            <button type="submit" disabled={!!uploading} className="btn-primary w-full"><MusicIcon size={15} /> Save Song</button>
           </form>
         )}
       </Modal>
