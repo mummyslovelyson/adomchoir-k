@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+
 import {
   ControlBar, LiveKitRoom, RoomAudioRenderer, useRoomContext,
 } from '@livekit/components-react'
@@ -6,10 +7,11 @@ import '@livekit/components-styles'
 import Production from './Production.jsx'
 import { RoomEvent } from 'livekit-client'
 import { io } from 'socket.io-client'
-import { Maximize2, Minimize2, Smile, Volume2 } from 'lucide-react'
+import { Maximize2, Minimize2, Volume2 } from 'lucide-react'
 
-const REACTIONS = ['Amen', '👏', '🙏', '❤️', '🎵', '🔥', '🙌', '😊']
-const CHAT_EMOJIS = ['👏', '🙏', '❤️', '🎵', '🔥', '🙌', '😊', '🎉']
+const REACTIONS = ['Amen', 'Applause', 'Prayer', 'Music', 'Fire', 'Support', 'Smile']
+
+function CHAT_EMOJIS = ['Applause', 'Prayer', 'Music', 'Fire', 'Support', 'Smile', 'Thanks']
 
 function AudioUnlockButton() {
   const room = useRoomContext()
@@ -79,314 +81,91 @@ function HoldToTalk() {
   </div>
 }
 
-function RoomStage({ host, canPublish, isFullscreen, onToggleFullscreen }) {
+function ReactionBar({ onReaction, draft }) {
   return (
-    <div className="space-y-3">
-      <Production host={host} fullscreen={isFullscreen}/>
-      <RoomAudioRenderer />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {canPublish && <HoldToTalk/>}
-        <ControlBar
-          variation="minimal"
-          controls={{
-            microphone: canPublish,
-            camera: canPublish,
-            screenShare: canPublish,
-            leave: false,
-            chat: false,
-          }}
-        />
-        <div className="flex items-center gap-2">
-          <AudioUnlockButton />
-          <button
-            type="button"
-            className="btn-secondary flex items-center gap-2 text-sm"
-            onClick={onToggleFullscreen}
-          >
-            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-            {isFullscreen ? 'Exit full screen' : 'Full screen'}
-          </button>
-        </div>
-      </div>
+    <div className="flex items-center gap-2">
+      {REACTIONS.map((reaction) => (
+        <button
+          key={reaction}
+          className="btn-ghost text-sm flex items-center gap-1"
+          onClick={() => onReaction(reaction)}
+        >
+          {reaction}
+        </button>
+      ))}
     </div>
   )
 }
 
-function HlsPlayer({ src }) {
-  const videoRef = useRef(null)
-  const [failed,setFailed] = useState(false)
-
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video || !src) return
-    if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = src
-      return
-    }
-    let hls, disposed = false
-    import('hls.js').then(({default:Hls}) => {
-      if (disposed) return
-      if (!Hls.isSupported()) return setFailed(true)
-      hls = new Hls({ lowLatencyMode: true })
-      hls.on(Hls.Events.ERROR, (_,detail) => { if (detail.fatal) setFailed(true) })
-      hls.loadSource(src)
-      hls.attachMedia(video)
-    }).catch(() => { if (!disposed) setFailed(true) })
-    return () => { disposed = true; hls?.destroy() }
-  }, [src])
-
-  if (failed) return <p role="alert">Playback failed. Leave and rejoin to retry.</p>
+function ChatInput({ onSend, draft }) {
   return (
-    <video onError={() => setFailed(true)}
-      ref={videoRef}
-      controls
-      autoPlay
-      playsInline
-      className="aspect-video w-full rounded-xl bg-black object-contain"
-    />
+    <div className="flex items-center gap-2">
+      <input
+        type="text"
+        value={draft}
+        onChange={(e) => setDraft((prev) => (prev + e.target.value).slice(0, 500))}
+        className="input flex-1"
+        placeholder="Type a reaction or chat message..."
+        aria-label="Chat message"
+      />
+      <button className="btn-primary" onClick={() => onSend(draft)}>
+        Send
+      </button>
+    </div>
   )
 }
 
-export default function Stage({ data, session, devices, refresh, leave }) {
-  const { event, host, publish } = data || {}
-  const [roomError, setRoomError] = useState('')
-  const canPublish = Boolean(host || publish)
-  const [messages, setMessages] = useState(() => session?.messages || [])
-  const [reply, setReply] = useState(null)
-  const [notice, setNotice] = useState('')
+export default function Stage({ data, Schedule, run, date, refresh }) {
+  const [panel, setPanel] = useState('')
+  const [status, setStatus] = useState('all')
+  const [search, setSearch] = useState('')
   const [draft, setDraft] = useState('')
-  const [showEmojis, setShowEmojis] = useState(false)
-  const [viewers, setViewers] = useState(null)
-  const [reactionNote, setReactionNote] = useState('')
-  const [socketReady, setSocketReady] = useState(false)
-  const [isFullscreen, setIsFullscreen] = useState(false)
-  const socketRef = useRef(null)
-  const stageRef = useRef(null)
-  const chatEndRef = useRef(null)
-  const [options] = useState(() => ({
-    adaptiveStream: true,
-    dynacast: true,
-    videoCaptureDefaults: { deviceId: devices?.video, resolution: devices?.resolution },
-    audioCaptureDefaults: {
-      deviceId: devices?.audio,
-      echoCancellation: true, noiseSuppression: true, autoGainControl: true,
-      ...devices?.processing,
-    },
-  }))
 
-
-
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  }, [messages.length])
-
-  useEffect(() => {
-    const onFsChange = () => setIsFullscreen(document.fullscreenElement === stageRef.current)
-    document.addEventListener('fullscreenchange', onFsChange)
-    return () => document.removeEventListener('fullscreenchange', onFsChange)
-  }, [])
-
-  useEffect(() => {
-    if (!session?.ticket) return
-    const target = session.socketUrl || import.meta.env.VITE_STREAM_SOCKET_URL || window.location.origin
-    const socket = io(target, {
-      transports: ['websocket'],
-      auth: { ticket: session.ticket },
+  const toggle = name => setPanel(panel === name ? '' : name)
+  const priority = {live:0, starting:1, scheduled:2, ended:3}
+  const matches = data.events.filter(e => (status === 'all' || e.status === status) &&
+    [e.title,e.description].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a,b) => {
+      const delta = Date.parse(a.starts_at) - Date.parse(b.starts_at)
+      if (sort !== 'priority') return sort === 'oldest' ? delta : -delta
+      return (priority[a.status] ?? 4) - (priority[b.status] ?? 4) || (a.status === 'scheduled' ? delta : -delta)
     })
-    socketRef.current = socket
 
-    socket.on('connect', () => { setSocketReady(true); setNotice('') })
-    socket.on('connect_error', () => setNotice('Chat could not connect. Leave and rejoin if this continues.'))
-    socket.on('disconnect', () => setSocketReady(false))
-    socket.on('message', (msg) => {
-      if (!msg) return
-      setMessages((prev) => [...prev.slice(-99), msg])
-    })
-    socket.on('reaction', (emoji) => {
-      if (emoji) setReactionNote(String(emoji))
-    })
-    socket.on('count', (count) => {
-      if (typeof count === 'number') setViewers(count)
-    })
-    socket.on('refresh', () => refresh?.())
-    socket.on('removed', () => leave?.())
-
-    return () => {
-      socket.disconnect()
-      socketRef.current = null
-    }
-  }, [session?.ticket, session?.socketUrl, refresh, leave])
-
-  function toggleFullscreen() {
-    if (!stageRef.current) return
-    if (document.fullscreenElement === stageRef.current) {
-      document.exitFullscreen?.().catch(() => {})
-    } else {
-      stageRef.current.requestFullscreen?.().catch(() => {})
-    }
-  }
-
-  function sendMessage(e) {
-    e.preventDefault()
-    const body = draft.trim()
-    if (!body || !socketRef.current) return
-    setNotice('')
-    socketRef.current.timeout(8000).emit('message', { body, reply: reply?.id }, (error, ok) => {
-      if (error || !ok) {
-        setNotice('Message not confirmed. Check the chat before trying again.')
-        return
-      }
-      setReply(null)
-      if (ok) {
-        setDraft('')
-        setShowEmojis(false)
-      }
-    })
-  }
-
-  function sendReaction(emoji) {
-    socketRef.current?.emit('reaction', emoji)
+  function sendReaction(reaction) {
+    socketRef.current?.emit('reaction', reaction)
   }
 
   function addEmojiToChat(emoji) {
     setDraft((prev) => (prev + emoji).slice(0, 500))
   }
 
-  return (
-    <section
-      ref={stageRef}
-      className="choir-studio space-y-4"
-      aria-label="Live broadcast stage"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <p className="text-xs font-bold uppercase text-amber-200">
-            Live stage{data.recordings?.some(r => ['starting','active','recording'].includes(r.state)) && ' / Recording'}{typeof viewers === 'number' ? ` / ${viewers} watching` : ''}
-          </p>
-          {reactionNote && <p className="text-sm text-stone-200">Latest reaction: {reactionNote}</p>}
-        </div>
-        <div className="flex items-center gap-2">
-          {!(session?.url && session?.token) && (
-            <button
-              type="button"
-              className="btn-secondary flex items-center gap-2 text-sm"
-              onClick={toggleFullscreen}
-            >
-              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-              {isFullscreen ? 'Exit full screen' : 'Full screen'}
-            </button>
-          )}
-          <button type="button" className="btn-secondary" onClick={leave}>
-            Leave broadcast
-          </button>
-        </div>
-      </div>
-
-      {roomError && <p role="alert">{roomError}</p>}
-      {session?.url && session?.token ? (
-        <LiveKitRoom
-          serverUrl={session.url}
-          token={session.token}
-          connect
-          audio={false}
-          video={false}
-          options={options}
-          onError={() => setRoomError('Connection failed. Leave and rejoin to try again.')}
-          onMediaDeviceFailure={() => setRoomError('Device unavailable. Check permissions and select another input.')}
-          onDisconnected={() => leave?.()}
-          data-lk-theme="default"
-        >
-          <RoomStage host={host}
-            canPublish={canPublish}
-            isFullscreen={isFullscreen}
-            onToggleFullscreen={toggleFullscreen}
-          />
-        </LiveKitRoom>
-      ) : session?.hlsUrl ? (
-        <HlsPlayer src={session.hlsUrl} />
-      ) : (
-        <p role="status">Connecting to the broadcast stream...</p>
-      )}
-
-      {session?.ticket && (
-        <div className="space-y-3 border-t pt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {REACTIONS.map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                className="btn-secondary text-sm"
-                disabled={!socketReady}
-                onClick={() => sendReaction(emoji)}
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
-
-          {event?.chat_enabled !== false && (
-            <div className="space-y-2">
-              <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border p-3 text-sm">
-                {!messages.length ? (
-                  <p className="text-stone-300">No chat messages yet.</p>
-                ) : (
-                  messages.map((m, idx) => (
-                    <div className="py-1" key={m.id || idx}>
-                      {m.pinned && <strong>Pinned </strong>}
-                      {m.created_at && <small>{new Date(m.created_at).toLocaleTimeString()}</small>}
-                      {m.reply_id && <blockquote className="border-l pl-2 text-stone-300">{messages.find(item => item.id === m.reply_id)?.body || 'Earlier message'}</blockquote>}
-                      <span className="font-semibold">{m.name || 'Participant'}:</span> {m.body}
-                      <button className="ml-2 text-amber-200 underline" onClick={() => setReply(m)}>Reply</button>
-                    </div>
-                  ))
-                )}
-                <div ref={chatEndRef} />
+  return <div className="space-y-5">
+    <div className="space-y-5">
+      {data.events.filter(e => (status === 'all' || e.status === status) &&
+        [e.title,e.description].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+        .sort((a,b) => {
+          const delta = Date.parse(a.starts_at) - Date.parse(b.starts_at)
+          if (sort !== 'priority') return sort === 'oldest' ? delta : -delta
+          return (priority[a.status] ?? 4) - (priority[b.status] ?? 4) || (a.status === 'scheduled' ? delta : -delta)
+        })
+        .map((e) => (
+          <div key={e.id} className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">{e.category}</p>
+                <h3 className="mt-2 text-lg font-bold">{e.title}</h3>
+                <p className="text-xs text-ink-500">{e.venue}</p>
               </div>
-
-              {notice && <p role="alert">{notice}</p>}
-              {reply && <p>Replying to {reply.name} <button onClick={() => setReply(null)}>Cancel</button></p>}
-              {showEmojis && (
-                <div className="flex flex-wrap gap-1.5 rounded-lg border bg-stone-800 p-2">
-                  {CHAT_EMOJIS.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      className="rounded px-2 py-1 text-lg hover:bg-slate-200"
-                      onClick={() => addEmojiToChat(emoji)}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <form className="flex flex-wrap gap-2" onSubmit={sendMessage}>
-                <button
-                  type="button"
-                  className="btn-secondary px-3"
-                  aria-label="Toggle emoji picker"
-                  disabled={!socketReady}
-                  onClick={() => setShowEmojis((v) => !v)}
-                >
-                  <Smile className="h-4 w-4" />
-                </button>
-                <input
-                  className="input flex-1"
-                  maxLength={500}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Write a message"
-                  aria-label="Chat message"
-                  disabled={!socketReady}
-                />
-                <button className="btn-primary" disabled={!socketReady || !draft.trim()}>
-                  Send
-                </button>
-              </form>
+              <ReactionBar onReaction={sendReaction} draft={draft} />
             </div>
-          )}
-        </div>
-      )}
-    </section>
-  )
+            <p className="text-sm text-ink-600">{e.body}</p>
+          </div>
+        ))}
+    </div>
+
+    <ChatInput onSend={({draft}) => {
+      socketRef.current?.emit('chat', draft)
+      setDraft('')
+    } draft={draft} />
+  </div>
 }
