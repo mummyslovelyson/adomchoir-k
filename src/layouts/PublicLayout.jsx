@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import { Outlet, NavLink, Link, useLocation } from 'react-router-dom'
 import { Menu, X, LogIn, UserPlus, LayoutDashboard, ShoppingCart } from 'lucide-react'
 import Logo from '../components/ui/Logo'
@@ -22,6 +23,15 @@ const nav = [
 ]
 
 export default function PublicLayout() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <PublicSite />
+    </MotionConfig>
+  )
+}
+
+function PublicSite() {
+  const reduce = useReducedMotion()
   const maintenanceMessage = useDatabaseStore((s) => s.maintenance && s.error)
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -61,12 +71,21 @@ export default function PublicLayout() {
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  `relative rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                     isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900'
                   }`
                 }
               >
-                {item.label}
+                {({ isActive }) => (
+                  <>
+                    {item.label}
+                    {isActive && !reduce && (
+                      <motion.span aria-hidden="true" layoutId="public-nav-line"
+                        className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand-600"
+                        transition={{ type: 'spring', stiffness: 440, damping: 36 }} />
+                    )}
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>
@@ -103,41 +122,58 @@ export default function PublicLayout() {
           </button>
         </div>
 
-        {open && (
-          <div className="border-t border-ink-200 bg-white px-4 pb-4 pt-2 lg:hidden">
-            <nav className="flex flex-col">
-              {nav.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/'}
-                  className={({ isActive }) =>
-                    `rounded-lg px-3 py-2.5 text-sm font-medium ${
-                      isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-600 hover:bg-ink-100'
-                    }`
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ))}
-              <div className="mt-3 flex gap-2 border-t border-ink-200 pt-3">
-                {user ? (
-                  <Link to={user.role === 'member' ? '/member' : getWorkspaceBase(user.role)} className="btn-primary btn-sm flex-1">
-                    My Dashboard
-                  </Link>
-                ) : (
-                  <>
-                    <Link to="/login" className="btn-secondary btn-sm flex-1">Login</Link>
-                    <Link to="/register" className="btn-primary btn-sm flex-1">Join the Choir</Link>
-                  </>
-                )}
+        <AnimatePresence initial={false}>
+          {open && (
+            <motion.div
+              key="mobile-navigation"
+              initial={reduce ? false : { height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: reduce ? 0 : 0.22, ease: 'easeOut' }}
+              className="overflow-hidden lg:hidden"
+            >
+              <div className="max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-t border-ink-200 bg-white px-4 pb-4 pt-2">
+                <nav className="flex flex-col">
+                  {nav.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.to === '/'}
+                      className={({ isActive }) =>
+                        `rounded-lg px-3 py-2.5 text-sm font-medium ${
+                          isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-600 hover:bg-ink-100'
+                        }`
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  ))}
+                  <div className="mt-3 flex gap-2 border-t border-ink-200 pt-3">
+                    {user ? (
+                      <Link to={user.role === 'member' ? '/member' : getWorkspaceBase(user.role)} className="btn-primary btn-sm flex-1">
+                        My Dashboard
+                      </Link>
+                    ) : (
+                      <>
+                        <Link to="/login" className="btn-secondary btn-sm flex-1">Login</Link>
+                        <Link to="/register" className="btn-primary btn-sm flex-1">Join the Choir</Link>
+                      </>
+                    )}
+                  </div>
+                </nav>
               </div>
-            </nav>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
-      <main className="flex-1">
+      <motion.main
+        key={location.pathname}
+        className="flex-1"
+        initial={reduce ? false : { opacity: 0.35 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.28, ease: 'easeOut' }}
+      >
         {showMaintenance ? (
           <section role="status" className="mx-auto max-w-xl px-6 py-32 text-center">
             <h1 className="text-3xl font-bold">Scheduled maintenance</h1>
@@ -147,7 +183,7 @@ export default function PublicLayout() {
             <button className="rounded-lg bg-brand-700 px-5 py-3 text-white" onClick={() => window.location.reload()}>Try again</button>
           </section>
         ) : <Outlet />}
-      </main>
+      </motion.main>
 
       <Footer />
     </div>

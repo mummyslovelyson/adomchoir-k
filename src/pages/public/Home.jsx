@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarDays, MapPin, Ticket, Music, HeartHandshake, Newspaper, Images, Video, X } from 'lucide-react'
 import { usePublicMedia } from '../../lib/usePublicMedia'
@@ -11,7 +12,23 @@ import NewsletterForm from '../../components/public/NewsletterForm'
 import VideoShowcasePlayer from '../../components/public/VideoShowcasePlayer'
 
 
+function RevealSection({ className, children }) {
+  const reduce = useReducedMotion()
+  return (
+    <motion.section
+      className={className}
+      initial={reduce || !window.IntersectionObserver ? false : { opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 'some' }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.section>
+  )
+}
+
 export default function Home() {
+  const reduce = useReducedMotion()
   const db = usePublicMedia()
   const cms = db.cms || {}
   const [lightboxPhoto, setLightboxPhoto] = useState(null)
@@ -42,7 +59,7 @@ export default function Home() {
     <div className="choir-home">
       <HomeHero cms={cms} heroSlides={managedHeroPhotos} />
 
-      <section className="bg-white py-16 lg:py-20">
+      <RevealSection className="bg-white py-16 lg:py-20">
         <div className="container-app">
           <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-16">
             <div>
@@ -71,10 +88,10 @@ export default function Home() {
             </div>
           )}
         </div>
-      </section>
+      </RevealSection>
 
       {/* Upcoming Events */}
-      <section className="bg-ink-900 py-16 lg:py-20">
+      <RevealSection className="bg-ink-900 py-16 lg:py-20">
         <div className="container-app">
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -120,10 +137,10 @@ export default function Home() {
             </div>
           )}
         </div>
-      </section>
+      </RevealSection>
 
       {/* Featured Music */}
-      <section className="py-16 lg:py-20">
+      <RevealSection className="py-16 lg:py-20">
         <div className="container-app">
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -153,11 +170,11 @@ export default function Home() {
             </div>
           )}
         </div>
-      </section>
+      </RevealSection>
 
       {/* Watch the choir */}
       {videos.length > 0 && (
-        <section className="border-t border-ink-200 bg-white py-16 lg:py-20">
+        <RevealSection className="border-t border-ink-200 bg-white py-16 lg:py-20">
           <div className="container-app">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -169,12 +186,12 @@ export default function Home() {
             </div>
             <VideoShowcasePlayer videos={videos} />
           </div>
-        </section>
+        </RevealSection>
       )}
 
       {/* News & Announcements */}
       {news.length > 0 && (
-        <section className="border-t border-ink-200 bg-ink-50 py-16 lg:py-20">
+        <RevealSection className="border-t border-ink-200 bg-ink-50 py-16 lg:py-20">
           <div className="container-app">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -201,12 +218,12 @@ export default function Home() {
               ))}
             </div>
           </div>
-        </section>
+        </RevealSection>
       )}
 
       {/* Gallery Preview */}
       {photos.length > 0 && (
-        <section className="py-16 lg:py-20">
+        <RevealSection className="py-16 lg:py-20">
           <div className="container-app">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -239,28 +256,32 @@ export default function Home() {
               })}
             </div>
           </div>
-        </section>
+        </RevealSection>
       )}
 
-      {lightboxPhoto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/90 p-4" onClick={() => setLightboxPhoto(null)}>
-          <button
-            type="button"
-            onClick={() => setLightboxPhoto(null)}
-            className="absolute right-4 top-4 rounded-lg p-2 text-white/80 hover:bg-white/10 hover:text-white"
-            aria-label="Close preview"
-          >
-            <X size={24} />
-          </button>
-          <div className="max-w-4xl" onClick={(e) => e.stopPropagation()}>
-            <img src={lightboxPhoto.src} alt={lightboxPhoto.caption} className="max-h-[82vh] w-auto rounded-xl object-contain shadow-card-hover" />
-            <p className="mt-2.5 text-center text-sm text-ink-200">{lightboxPhoto.caption}</p>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {lightboxPhoto && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            transition={{ duration: reduce ? 0 : 0.18 }} className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/90 p-4" onClick={() => setLightboxPhoto(null)}>
+            <button
+              type="button"
+              onClick={() => setLightboxPhoto(null)}
+              className="absolute right-4 top-4 rounded-lg p-2 text-white/80 hover:bg-white/10 hover:text-white"
+              aria-label="Close preview"
+            >
+              <X size={24} />
+            </button>
+            <motion.div initial={{ scale: 0.96 }} animate={{ scale: 1 }} exit={{ scale: 0.98 }}
+              transition={{ duration: reduce ? 0 : 0.2 }} className="max-w-4xl" onClick={(e) => e.stopPropagation()}>
+              <img src={lightboxPhoto.src} alt={lightboxPhoto.caption} className="max-h-[82vh] w-auto rounded-xl object-contain shadow-card-hover" />
+              <p className="mt-2.5 text-center text-sm text-ink-200">{lightboxPhoto.caption}</p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Join CTA */}
-      <section className="relative overflow-hidden bg-brand-700 py-16">
+      <RevealSection className="relative overflow-hidden bg-brand-700 py-16">
         <div className="container-app relative text-center">
           <div className="mx-auto max-w-2xl">
             <JoinInvitation />
@@ -273,10 +294,10 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </section>
+      </RevealSection>
 
       {/* Donate + Newsletter */}
-      <section className="py-16 lg:py-20">
+      <RevealSection className="py-16 lg:py-20">
         <div className={`container-app grid gap-6 ${cms.donationEnabled !== false ? 'lg:grid-cols-2' : 'max-w-2xl'}`}>
           {cms.donationEnabled !== false && (
             <div className="card flex flex-col justify-between p-8">
@@ -294,7 +315,7 @@ export default function Home() {
             <NewsletterForm />
           </div>
         </div>
-      </section>
+      </RevealSection>
     </div>
   )
 }
