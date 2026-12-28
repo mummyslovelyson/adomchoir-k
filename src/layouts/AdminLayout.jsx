@@ -91,7 +91,7 @@ export default function AdminLayout() {
     pollInitializedRef.current = true
 
     const timer = setInterval(async () => {
-      if (isDbSyncPending() || useDatabaseStore.getState().maintenance) return
+      if (document.hidden || isDbSyncPending() || useDatabaseStore.getState().loading || useDatabaseStore.getState().maintenance) return
       const res = await hydrateAppFromApi()
       if (!res?.ok) return
       const freshNotifs = (useDatabaseStore.getState().db?.notifications || []).filter(

@@ -3,8 +3,12 @@ import axios from 'axios'
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1'
 
 let inMemoryAccessToken = null
+let sessionVersion = 0
+let refreshPromise = null
 
 export const setMemoryAccessToken = (token) => {
+  sessionVersion += 1
+  refreshPromise = null
   inMemoryAccessToken = token || null
 }
 
@@ -27,6 +31,7 @@ export const api = axios.create({
 
 let csrfRequest = null
 api.interceptors.request.use(async (config) => {
+  config.sessionVersion = sessionVersion
   if (inMemoryAccessToken) {
     config.headers.Authorization = `Bearer ${inMemoryAccessToken}`
   }
@@ -44,7 +49,6 @@ api.interceptors.request.use(async (config) => {
   return config
 })
 
-let refreshPromise = null
 api.interceptors.response.use(
   (res) => res,
   async (err) => {
@@ -53,23 +57,19 @@ api.interceptors.response.use(
       err?.response?.status === 401 &&
       original &&
       !original._retry &&
+      original.sessionVersion === sessionVersion &&
+      !String(original.url || '').includes('/auth/csrf-token') &&
+      !String(original.url || '').includes('/auth/logout') &&
       !String(original.url || '').includes('/auth/login') &&
       !String(original.url || '').includes('/auth/admin/login') &&
       !String(original.url || '').includes('/auth/refresh-token')
     ) {
       original._retry = true
       try {
-        if (!refreshPromise) {
-          refreshPromise = api.post('/auth/refresh-token').finally(() => {
-            refreshPromise = null
-          })
-        }
-        const refreshed = await refreshPromise
-        const token = refreshed?.data?.data?.accessToken || refreshed?.data?.accessToken
-        if (token) setMemoryAccessToken(token)
+        if (!inMemoryAccessToken || original.headers?.Authorization === `Bearer ${inMemoryAccessToken}`) await refreshSession()
         return api(original)
-      } catch {
-        setMemoryAccessToken(null)
+      } catch (refreshError) {
+        if (refreshError?.response?.status !== 401) throw refreshError
       }
     }
     return Promise.reject(err)
@@ -86,37 +86,58 @@ const unwrap = (res) => {
 
 const isGatewayError = (err) =>
   !['MAINTENANCE_MODE', 'SIGN_IN_DELIVERY_FAILED'].includes(err?.response?.data?.code) && [502, 503, 504].includes(err?.response?.status)
+const isTransportFailure = err => !err?.response &&
+  ['ERR_NETWORK', 'ECONNABORTED', 'ETIMEDOUT', 'ECONNRESET'].includes(err?.code)
 let lastReady = 0
 
 // Retry only read-only requests. Never replay login or payment submissions.
 async function readWhenReady(url) {
-  const delays = [0, 2000, 5000, 10000]
+  const version = sessionVersion
+  const delays = [0, 1000, 3000, 7000]
   for (const delay of delays) {
     if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
     try {
+      if (sessionVersion !== version) throw new axios.CanceledError('Session changed')
       const response = await api.get(url)
       lastReady = Date.now()
       return response
     } catch (err) {
-      if (!isGatewayError(err) || delay === delays.at(-1)) throw err
+      if ((!isGatewayError(err) && !isTransportFailure(err)) || delay === delays.at(-1) ||
+          globalThis.navigator?.onLine === false || ['ECONNABORTED', 'ETIMEDOUT'].includes(err.code)) throw err
     }
   }
 }
 
 export const getApiError = (err, fallback = 'We couldn’t complete your request. Please try again.') =>
-  isGatewayError(err)
-    ? 'The server is temporarily unavailable. Please try again in a moment.'
-    : err?.response?.data?.message || err?.response?.data?.error || err?.message || fallback
+  isTransportFailure(err)
+    ? (globalThis.navigator?.onLine === false
+      ? 'You are offline. Reconnect to the internet and try again.'
+      : 'The connection to the server was interrupted. Check your connection and try again.')
+    : isGatewayError(err)
+      ? 'The server is temporarily unavailable. Please try again in a moment.'
+      : err?.response?.data?.message || err?.response?.data?.error || err?.message || fallback
 
 // Availability: the access token only lives in memory, so a page reload (or the
 // 15-minute token expiry) leaves authenticated requests tokenless. The 7-day
 // refresh cookie can still be valid, so try to exchange it for a fresh token.
-export const refreshSession = async () => {
-  const res = await api.post('/auth/refresh-token')
-  const payload = unwrap(res)
-  const token = payload?.accessToken || res?.data?.accessToken
-  if (token) setMemoryAccessToken(token)
-  return payload?.user || null
+export function refreshSession() {
+  if (refreshPromise) return refreshPromise
+  const version = sessionVersion
+  const pending = api.post('/auth/refresh-token').then(res => {
+    if (version !== sessionVersion) throw new axios.CanceledError('Session changed')
+    const payload = unwrap(res)
+    const token = payload?.accessToken || res?.data?.accessToken
+    if (!token) throw new Error('The server did not return a session. Please sign in again.')
+    inMemoryAccessToken = token
+    return payload?.user || null
+  }).catch(err => {
+    if (version === sessionVersion && err?.response?.status === 401) setMemoryAccessToken(null)
+    throw err
+  }).finally(() => {
+    if (refreshPromise === pending) refreshPromise = null
+  })
+  refreshPromise = pending
+  return pending
 }
 
 export const authApi = {

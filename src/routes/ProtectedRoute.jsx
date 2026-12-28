@@ -6,6 +6,7 @@ import { getWorkspaceBase, getWorkspacePathByKey } from '../lib/workspaces'
 export default function ProtectedRoute({ children, roles, admin, workspace }) {
   const user = useAuthStore((s) => s.user)
   const hydrated = useDatabaseStore((s) => s.hydrated)
+  const error = useDatabaseStore(s => s.error)
   const location = useLocation()
 
   // Only gate the initial anonymous page load while the refresh-cookie session
@@ -16,6 +17,16 @@ export default function ProtectedRoute({ children, roles, admin, workspace }) {
       <div className="flex min-h-screen items-center justify-center bg-ink-50">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-600 border-t-transparent" />
       </div>
+    )
+  }
+
+  if (!user && error) {
+    return (
+      <main className="mx-auto max-w-lg space-y-4 px-5 py-20" role="alert">
+        <h1 className="text-2xl font-bold">Could not open your dashboard</h1>
+        <p>{error}</p>
+        <button className="btn-primary" onClick={() => window.location.reload()}>Retry</button>
+      </main>
     )
   }
 

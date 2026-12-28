@@ -131,11 +131,16 @@ function InitialReveal({ hydrated }) {
 export default function App() {
   const hydrated = useDatabaseStore((s) => s.hydrated)
   useEffect(() => {
-    hydrateAppFromApi((u) => {
-      if (u) {
-        useAuthStore.setState({ user: u })
-      }
+    const load = () => hydrateAppFromApi(user => {
+      if (user) useAuthStore.setState({ user })
     })
+    const reconnect = () => {
+      const state = useDatabaseStore.getState()
+      if (state.error && !state.loading && !state.maintenance) load()
+    }
+    load()
+    window.addEventListener('online', reconnect)
+    return () => window.removeEventListener('online', reconnect)
   }, [])
   const toasts = useNotificationStore((s) => s.toasts)
   const dismiss = useNotificationStore((s) => s.dismiss)

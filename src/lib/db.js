@@ -403,16 +403,21 @@ export const hydrateAppFromApi = async (onUser, options = {}) => {
   useDatabaseStore.setState({ loading: true })
   try {
     let payload = await dataApi.bootstrap()
+    if (run !== hydrationSeq) return { ok: false, stale: true }
 
     // Availability: attempt to restore the session from the refresh cookie when
     // the in-memory access token is gone (page reload / token expiry).
     if (payload && !payload.user && payload.hasRefreshCookie !== false) {
+      let restored = false
       try {
-        const refreshedUser = await refreshSession()
-        if (refreshedUser) payload = await dataApi.bootstrap()
-      } catch {
-        /* no valid refresh session. Continue as anonymous */
+        await refreshSession()
+        restored = true
+      } catch (error) {
+        // Only a rejected cookie means the visitor is signed out.
+        if (error?.response?.status !== 401) throw error
       }
+      if (run !== hydrationSeq) return { ok: false, stale: true }
+      if (restored) payload = await dataApi.bootstrap()
     }
 
     if (run !== hydrationSeq) return { ok: false, stale: true }
@@ -422,6 +427,9 @@ export const hydrateAppFromApi = async (onUser, options = {}) => {
       return { ok: false, skipped: 'sync-pending' }
     }
 
+    if (!payload || typeof payload !== 'object' || !payload.db || Array.isArray(payload.db) || typeof payload.db !== 'object') {
+      throw new Error('The server returned incomplete dashboard data. Please retry.')
+    }
     if (expectedUser && payload?.user?.id !== expectedUser.id) {
       throw new Error('Your session could not be restored. Please sign in again.')
     }

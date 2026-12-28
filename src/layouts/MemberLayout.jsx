@@ -5,7 +5,7 @@ import { Menu, X, Bell, Search, ChevronDown, LogOut, User, Settings, Home } from
 import Logo from '../components/ui/Logo'
 import { useAuthStore, getRoleLabel } from '../lib/authStore'
 import { api } from '../lib/api'
-import { useDatabaseStore } from '../lib/db'
+import { hydrateAppFromApi, useDatabaseStore } from '../lib/db'
 import { getWorkspace, getWorkspaceBase } from '../lib/workspaces'
 import WorkspaceSkeleton from '../components/ui/WorkspaceSkeleton'
 
@@ -50,6 +50,8 @@ export default function MemberLayout() {
   const [quickQuery, setQuickQuery] = useState('')
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
+  const dbError = useDatabaseStore(s => s.error)
+  const loading = useDatabaseStore(s => s.loading)
   const hydrated = useDatabaseStore((s) => s.hydrated)
   const navigate = useNavigate()
   const location = useLocation()
@@ -84,7 +86,7 @@ export default function MemberLayout() {
 
   const db = useDatabaseStore(s => s.db)
   useEffect(() => {
-    if (!hydrated || !user?.id || user.role !== 'member') return
+    if (!hydrated || dbError || !user?.id || user.role !== 'member') return
     let stopped = false
     let loading = false
     const refresh = async () => {
@@ -123,7 +125,7 @@ export default function MemberLayout() {
       clearInterval(timer)
       window.removeEventListener('focus', refresh)
     }
-  }, [hydrated, user?.id, user?.role])
+  }, [hydrated, dbError, user?.id, user?.role])
   const voice = user?.voice || 'All'
   const notifications = (db.notifications || []).filter(
     (n) => (n.userId && n.userId === user?.id) || (!n.userId && (n.audience === 'All Members' || n.audience === voice)),
@@ -287,7 +289,15 @@ export default function MemberLayout() {
         </header>
 
         <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3 sm:p-4 lg:p-5">
-          {!hydrated ? <WorkspaceSkeleton title="Loading your account…" /> : <Outlet />}
+          {dbError ? (
+            <section role="alert" className="card space-y-3 p-5">
+              <h2 className="font-bold">Could not load your account</h2>
+              <p>{dbError}</p>
+              <button className="btn-primary" disabled={loading} onClick={() => hydrateAppFromApi()}>
+                {loading ? 'Reconnecting...' : 'Retry'}
+              </button>
+            </section>
+          ) : !hydrated ? <WorkspaceSkeleton title="Loading your account..." /> : <Outlet />}
         </main>
       </div>
     </div>
