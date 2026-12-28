@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { X, CheckCircle2, AlertCircle, Info } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Maximize2, Minimize2, X, CheckCircle2, AlertCircle, Info } from 'lucide-react'
 
 export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
   useEffect(() => {
@@ -15,19 +15,32 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
   }, [open, onClose])
 
   if (!open) return null
+  return <DialogPanel {...{ onClose, title, children, footer, size }} />
+}
+
+function DialogPanel({ onClose, title, children, footer, size }) {
+  const [expanded, setExpanded] = useState(false)
   const widths = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="dialog-frame fixed inset-0 z-50 flex items-center justify-center p-4" data-size={size} data-expanded={expanded}>
       <div className="absolute inset-0 bg-ink-950/50 animate-fade-in-slow" onClick={onClose} />
-      <div className={`relative flex max-h-full min-w-0 w-full flex-col overflow-y-auto overscroll-contain ${widths[size]} rounded-xl bg-white shadow-card-hover animate-fade-in`}>
-        <div className="flex items-center justify-between border-b border-ink-200 px-5 py-4">
+      <div role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} className={`dialog-panel relative flex max-h-full min-w-0 w-full flex-col overflow-y-auto overscroll-contain ${widths[size]} rounded-xl bg-white shadow-card-hover animate-fade-in`}>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-ink-200 px-5 py-4">
           <h3 className="text-lg font-semibold text-ink-900">{title}</h3>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700" aria-label="Close">
+          {size !== 'sm' && (
+            <button type="button" className="dialog-resize ml-auto hidden shrink-0 rounded-lg p-2 text-ink-500 hover:bg-ink-100"
+              onClick={() => setExpanded(value => !value)}
+              aria-label={expanded ? 'Restore window' : 'Expand window'}
+              title={expanded ? 'Restore window' : 'Expand window'}>
+              {expanded ? <Minimize2 size={18}/> : <Maximize2 size={18}/>}
+            </button>
+          )}
+          <button type="button" onClick={onClose} className="shrink-0 rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700" aria-label="Close">
             <X size={18} />
           </button>
         </div>
-        <div className="min-h-[4rem] overflow-y-auto px-4 py-3 sm:px-5 sm:py-4">{children}</div>
+        <div className="dialog-content min-h-[4rem] overflow-y-auto px-4 py-3 sm:px-5 sm:py-4">{children}</div>
         {footer && <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-ink-200 px-5 py-4">{footer}</div>}
       </div>
     </div>

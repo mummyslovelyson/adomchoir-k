@@ -444,9 +444,9 @@ export default function AdminMembers() {
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-ink-200 bg-ink-50 p-4">
               <div className="flex items-center gap-3.5">
                 {viewing.photo ? (
-                  <img src={viewing.photo} alt={viewing.name} className="h-16 w-16 rounded-full border-2 border-white object-cover shadow" />
+                  <img src={viewing.photo} alt={viewing.name} className="h-16 w-16 shrink-0 rounded-full border-2 border-white object-cover shadow" />
                 ) : (
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-600 text-2xl font-bold text-white shadow">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-600 text-2xl font-bold text-white shadow">
                     {viewing.name?.charAt(0) || 'M'}
                   </div>
                 )}
@@ -487,26 +487,26 @@ export default function AdminMembers() {
             />
 
             {profileTab === 'overview' && (
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-3 rounded-xl border border-ink-200 p-4 text-xs">
-                  <h4 className="flex items-center gap-1.5 text-sm font-bold text-ink-900"><User size={15} className="text-brand-600" /> Member details</h4>
-                  <div className="grid grid-cols-2 gap-y-2 gap-x-3">
-                    <p className="flex items-center gap-1.5 col-span-2"><Mail size={13} className="text-ink-400" /> <strong>Email:</strong> {viewing.email}</p>
-                    <p className="flex items-center gap-1.5"><Phone size={13} className="text-ink-400" /> <strong>Phone:</strong> {viewing.phone || 'Not recorded'}</p>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="space-y-3 rounded-xl border border-ink-200 p-4 text-sm">
+                  <h4 className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-ink-900"><User size={15} className="text-brand-600" /> Member details</h4>
+                  <div className="grid sm:grid-cols-2 gap-y-2 gap-x-3">
+                    <p className="flex flex-wrap items-center gap-1.5 sm:col-span-2"><Mail size={13} className="text-ink-400" /> <strong>Email:</strong> {viewing.email}</p>
+                    <p className="flex flex-wrap items-center gap-1.5"><Phone size={13} className="text-ink-400" /> <strong>Phone:</strong> {viewing.phone || 'Not recorded'}</p>
                     <p><strong>Gender:</strong> {viewing.gender || 'Not recorded'}</p>
-                    <p className="flex items-center gap-1.5"><Calendar size={13} className="text-ink-400" /> <strong>DOB:</strong> {viewing.dob ? formatDate(viewing.dob) : 'Not recorded'}</p>
+                    <p className="flex flex-wrap items-center gap-1.5"><Calendar size={13} className="text-ink-400" /> <strong>DOB:</strong> {viewing.dob ? formatDate(viewing.dob) : 'Not recorded'}</p>
                     <p><strong>Joined:</strong> {formatDate(viewing.joined)}</p>
-                    <p className="flex items-center gap-1.5 col-span-2"><Music size={13} className="text-ink-400" /> <strong>Instruments:</strong> {viewing.instruments || 'None'}</p>
-                    <p className="flex items-center gap-1.5 col-span-2"><MapPin size={13} className="text-ink-400" /> <strong>Address:</strong> {viewing.address || 'Not recorded'}</p>
-                    <p className="col-span-2"><strong>Emergency Contact:</strong> {viewing.emergencyContact || 'Not recorded'}</p>
+                    <p className="flex flex-wrap items-center gap-1.5 sm:col-span-2"><Music size={13} className="text-ink-400" /> <strong>Instruments:</strong> {viewing.instruments || 'None'}</p>
+                    <p className="flex flex-wrap items-center gap-1.5 sm:col-span-2"><MapPin size={13} className="text-ink-400" /> <strong>Address:</strong> {viewing.address || 'Not recorded'}</p>
+                    <p className="sm:col-span-2"><strong>Emergency Contact:</strong> {viewing.emergencyContact || 'Not recorded'}</p>
                   </div>
                 </div>
 
                 <div className="space-y-4">
-                  <div className="space-y-2 rounded-xl border border-ink-200 p-4 text-xs">
-                    <h4 className="flex items-center gap-1.5 text-sm font-bold text-ink-900"><Shield size={15} className="text-brand-600" /> Account details</h4>
+                  <div className="space-y-2 rounded-xl border border-ink-200 p-4 text-sm">
+                    <h4 className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-ink-900"><Shield size={15} className="text-brand-600" /> Account details</h4>
                     {profileData.account ? (
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid sm:grid-cols-2 gap-2">
                         <p><strong>Account Status:</strong> {profileData.account.status}</p>
                         <p><strong>Assigned Role:</strong> {getRoleLabel(profileData.account.role)}</p>
                         <p><strong>Two-step sign-in:</strong> {profileData.account.mfaEnabled ? 'Yes' : 'No'}</p>
@@ -517,7 +517,7 @@ export default function AdminMembers() {
                     )}
                   </div>
 
-                  <div className="space-y-2 rounded-xl border border-ink-200 p-4 text-xs">
+                  <div className="space-y-2 rounded-xl border border-ink-200 p-4 text-sm">
                     <h4 className="text-sm font-bold text-ink-900">Membership application</h4>
                     {profileData.application ? (
                       <div className="space-y-1.5">
@@ -623,7 +623,7 @@ export default function AdminMembers() {
             {profileTab === 'activity' && (
               <div className="space-y-4 text-xs">
                 <div>
-                  <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-ink-900"><ClipboardCheck size={15} className="text-brand-600" /> Sign-in history</h4>
+                  <h4 className="mb-2 flex flex-wrap items-center gap-1.5 text-sm font-bold text-ink-900"><ClipboardCheck size={15} className="text-brand-600" /> Sign-in history</h4>
                   {profileData.logins.length === 0 ? (
                     <p className="text-ink-500">No sign-ins yet.</p>
                   ) : (
@@ -638,7 +638,7 @@ export default function AdminMembers() {
                   )}
                 </div>
                 <div>
-                  <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-ink-900"><Wallet size={15} className="text-brand-600" /> Changes to this account</h4>
+                  <h4 className="mb-2 flex flex-wrap items-center gap-1.5 text-sm font-bold text-ink-900"><Wallet size={15} className="text-brand-600" /> Changes to this account</h4>
                   {profileData.audits.length === 0 ? (
                     <p className="text-ink-500">No changes recorded yet.</p>
                   ) : (

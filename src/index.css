@@ -146,6 +146,42 @@ body:has(.dashboard-shell) {
 .dashboard-shell table {
   overflow-wrap: normal;
 }
+.admin-shell .dialog-frame.fixed {
+  margin: 0 !important;
+}
+.admin-shell .dialog-frame:not([data-size="sm"]) {
+  padding: clamp(.5rem, 2vw, 2rem);
+}
+.admin-shell .dialog-frame:not([data-size="sm"]) .dialog-panel {
+  max-width: 52rem;
+  overflow: hidden;
+}
+.admin-shell .dialog-frame[data-size="lg"] .dialog-panel {
+  max-width: 76rem;
+}
+.admin-shell .dialog-frame[data-size="xl"] .dialog-panel,
+.admin-shell .dialog-frame[data-expanded="true"] .dialog-panel {
+  max-width: none;
+}
+.admin-shell .dialog-content {
+  min-height: 0;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.admin-shell .dialog-resize {
+  display: inline-flex;
+}
+.admin-shell .dialog-frame[data-expanded="true"] {
+  padding: 0;
+}
+.admin-shell .dialog-frame[data-expanded="true"] .dialog-panel {
+  height: 100%;
+  border-radius: 0;
+}
+.admin-shell .dialog-frame[data-expanded="true"] .dialog-content {
+  flex: 1;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
 .admin-shell .page-tabs {
   flex-wrap: wrap;
   overflow: visible;
