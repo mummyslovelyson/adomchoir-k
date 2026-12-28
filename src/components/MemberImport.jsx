@@ -6,6 +6,13 @@ import { useDatabaseStore, hydrateAppFromApi } from '../lib/db'
 import { memberApi, getApiError } from '../lib/api'
 import { readFileRows, reviewRows, saveWorkbook, columns } from '../lib/memberFiles'
 
+const escapeHtml = (text) => text
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#039;')
+
 export default function MemberImport({ onComplete, accountsDefault=false }) {
   const user=useAuthStore(s=>s.user)
   const notify=useNotificationStore(s=>s.push)
@@ -71,7 +78,7 @@ export default function MemberImport({ onComplete, accountsDefault=false }) {
             <table className="table-base whitespace-nowrap">
               <thead className="sticky top-0 bg-white"><tr><th>Row</th><th>Review</th>{Object.values(columns).map(key=><th key={key}>{key}</th>)}</tr></thead>
               <tbody>{entries.map(e=><tr key={e.line}><td>{e.line}</td><td className={e.error?'text-brand-700':'text-green-800'}>{e.error || 'Ready'}</td>
-                {Object.keys(columns).map(key=><td key={key}>{e.row[key]}</td>)}</tr>)}</tbody>
+                {Object.keys(columns).map(key=><td key={key}>{escapeHtml(String(e.row[key] ?? ''))}</td>)}</tr>)}</tbody>
             </table>
           </div>
         </>}

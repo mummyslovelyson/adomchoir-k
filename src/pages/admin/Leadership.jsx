@@ -6,7 +6,15 @@ import { PageHeader, DataTable, Tabs } from '../../components/ui/Table'
 import { Modal, ConfirmDialog } from '../../components/ui/Feedback'
 import Badge from '../../components/ui/Badge'
 
-const generatePassword = () => `Exec#${Math.random().toString(36).slice(2, 6).toUpperCase()}${Math.floor(10 + Math.random() * 89)}`
+const generatePassword = () => {
+  const part1 = Array.from(crypto.getRandomValues(new Uint8Array(3)))
+    .map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 24])
+    .join('')
+  const part2 = Array.from(crypto.getRandomValues(new Uint8Array(2)))
+    .map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 24])
+    .join('')
+  return `Exec#${part1}${part2}`
+}
 
 export default function AdminLeadership() {
   const user = useAuthStore((s) => s.user)

@@ -28,6 +28,8 @@ export default function AdminFinance() {
   const verified = payments.filter((p) => p.status === 'Verified')
   const pending = payments.filter((p) => p.status === 'Pending')
 
+  const pageSize = 20
+  const pagePayments = payments.slice(0, pageSize)
   const duesIncome = verified.reduce((s, p) => s + Number(p.amount || 0), 0)
   const donationsIncome = (dbState.donations || []).reduce((s, d) => s + Number(d.amount || 0), 0)
   const ticketIncome = (dbState.ticketOrders || []).filter((t) => t.status !== 'Refunded').reduce((s, t) => s + Number(t.total || 0), 0)
@@ -37,14 +39,14 @@ export default function AdminFinance() {
   const totalExpenses = (dbState.expenses || []).filter((e) => e.status === 'Approved').reduce((s, e) => s + Number(e.amount || 0), 0)
   const netBalance = totalIncome - totalExpenses
 
-  const filtered = payments.filter(
+  const filtered = pagePayments.filter(
     (p) => !search || p.member.toLowerCase().includes(search.toLowerCase()) || p.ref.toLowerCase().includes(search.toLowerCase()) || p.form.toLowerCase().includes(search.toLowerCase()),
   )
 
   const recordManual = (e) => {
     e.preventDefault()
     const latestDB = getDB()
-    const ref = manual.ref.trim() || `ACH-MAN-${Math.floor(100000 + Math.random() * 900000)}`
+    const ref = manual.ref.trim() || `ACH-MAN-${uid().slice(0, 10)}`
     if ((latestDB.payments || []).some((p) => p.ref === ref)) {
       pushToast('This payment reference is already in use.', 'error')
       return
@@ -72,7 +74,7 @@ export default function AdminFinance() {
     }
     const rct = {
       id: uid('rct'),
-      receiptNo: `RCT-${Math.floor(100000 + Math.random() * 900000)}`,
+      receiptNo: `RCT-${uid().slice(0, 10)}`,
       paymentId: entry.id,
       ref: entry.ref,
       member: entry.member,
@@ -104,7 +106,7 @@ export default function AdminFinance() {
     }
     const rct = {
       id: uid('rct'),
-      receiptNo: `RCT-${Math.floor(100000 + Math.random() * 900000)}`,
+      receiptNo: `RCT-${uid().slice(0, 10)}`,
       paymentId: p.id,
       ref: p.ref,
       member: p.member,

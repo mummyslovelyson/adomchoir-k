@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { createMemoryStore } from './storeUtils'
-import { getDB, resetWorkspace, hydrateAppFromApi, useDatabaseStore } from './db'
+import { getDB, resetWorkspace, hydrateAppFromApi, useDatabaseStore, uid } from './db'
 import { authApi, getApiError } from './api'
 
 const DEFAULT_PERMS = {
@@ -229,7 +229,7 @@ export const useAuthStore = createMemoryStore((set) => ({
 export const useNotificationStore = create((set) => ({
   toasts: [],
   push: (message, type = 'success') => {
-    const id = Date.now() + Math.random()
+    const id = uid('ntf')
     set((s) => ({ toasts: [...s.toasts, { id, message, type }] }))
     setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 4000)
   },

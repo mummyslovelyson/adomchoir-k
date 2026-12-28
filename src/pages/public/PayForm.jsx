@@ -1,7 +1,7 @@
 import CheckoutButton from '../../components/ui/CheckoutButton'
 import { useState } from 'react'
 import { Wallet, CheckCircle2, Printer, ShieldCheck } from 'lucide-react'
-import { getDB, setDB } from '../../lib/db'
+import { getDB, setDB, uid } from '../../lib/db'
 import { paymentsApi, getApiError } from '../../lib/api'
 import { formatDate, formatMoney, openPrintableReport } from '../../lib/utils'
 import { useNotificationStore } from '../../lib/authStore'
@@ -34,7 +34,7 @@ export default function PayForm() {
     e.preventDefault()
     if (!selected || !payerName.trim()) return
     const latestDB = getDB()
-    const ref = `ACH-PUB-${Math.floor(100000 + Math.random() * 900000)}`
+    const ref = `ACH-PUB-${uid().slice(0, 12)}`
     const currency = selected.currency || 'GHS'
     const isManual = method === 'Bank Transfer'
 

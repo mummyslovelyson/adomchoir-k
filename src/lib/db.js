@@ -267,6 +267,7 @@ const flushDBSync = async () => {
     useDatabaseStore.setState({ syncError: getApiError(err, 'Could not save changes to the server.') })
   } finally {
     dbSyncInFlight = false
+    userWrites = Math.max(0, userWrites - 1)
     if (!dbSyncFailed && rev !== dbSyncRevision && dbSyncTimer === null) {
       dbSyncTimer = setTimeout(flushDBSync, 800)
     }
@@ -291,6 +292,7 @@ export const setDB = (db, removals = {}) => {
   for (const [key, ids] of Object.entries(removals)) {
     for (const id of ids) if (id) pendingRemovals.push([key, id])
   }
+  userWrites += 1
   useDatabaseStore.setState({ db: { ...db }, syncError: null })
   scheduleDBSync()
 }
@@ -361,14 +363,16 @@ export const pushSystemNotification = (title, message, type = 'info', audience =
   return item
 }
 
-export const uid = () => {
+export const uid = (prefix = '') => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
+    return `${prefix}${crypto.randomUUID()}`
   }
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0
-    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
-  })
+  // Fallback: best-effort RFC4122 v4 without Math.random predictability.
+  const buf = new Uint8Array(16)
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(buf)
+  }
+  return `${prefix}${[...buf].map((b) => b.toString(16).padStart(2, '0')).join('')}`
 }
 
 // Each hydration run gets a sequence number. A slower, older run (for example the

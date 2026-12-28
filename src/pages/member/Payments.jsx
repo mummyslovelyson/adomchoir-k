@@ -1,7 +1,7 @@
 import CheckoutButton from '../../components/ui/CheckoutButton'
 import { useState } from 'react'
 import { Wallet, CheckCircle2, Printer, ShieldCheck, Paperclip, ArrowRight } from 'lucide-react'
-import { getDB, setDB } from '../../lib/db'
+import { getDB, setDB, uid } from '../../lib/db'
 import { paymentsApi, getApiError } from '../../lib/api'
 import { formatDate, formatMoney, openPrintableReport } from '../../lib/utils'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
@@ -99,7 +99,7 @@ export default function MemberPayments() {
     const amt = Number(payAmount)
     const currency = activeForm.currency || 'GHS'
     const isOnlineGateway = method === 'Mobile Money' || method === 'Card'
-    const ref = manualRef.trim() || `ACH-PAY-${Math.floor(100000 + Math.random() * 900000)}`
+    const ref = manualRef.trim() || `ACH-PAY-${uid().slice(0, 10)}`
 
     try {
       const result = await paymentsApi.initiatePayment({

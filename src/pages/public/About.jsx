@@ -69,16 +69,18 @@ export default function About() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {managedAboutPhotos.map((item, idx) => (
-                <motion.div key={idx} {...fadeUp} className="group overflow-hidden rounded-xl border border-ink-200 bg-white shadow-card">
+                <motion.div key={idx} {...fadeUp} className="group relative rounded-xl border border-ink-200 bg-white shadow-card overflow-hidden transition-all duration-500 hover:translate-y-1 hover:shadow-lg group-hover:scale-101">
                   <div className="aspect-[4/3] overflow-hidden">
                     <img
                       src={item.src}
                       alt={item.caption}
                       loading="lazy"
-                      className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                      className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
                     />
                   </div>
-                  <p className="p-3 text-xs font-medium text-ink-600">{item.caption}</p>
+                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <p className="p-3 text-xs font-medium text-white">{item.caption}</p>
+                  </div>
                 </motion.div>
               ))}
             </div>

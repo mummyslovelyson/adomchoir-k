@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { uid } from './db'
 
 export const formatDate = (dateStr) => {
   if (!dateStr) return ''
@@ -112,7 +113,7 @@ export const openPrintableReport = (title, htmlBody) => {
 export const useToast = () => {
   const [toasts, setToasts] = useState([])
   const push = (message, type = 'success') => {
-    const id = Date.now() + Math.random()
+    const id = uid('ntf')
     setToasts((t) => [...t, { id, message, type }])
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3500)
   }

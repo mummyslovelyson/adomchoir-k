@@ -33,7 +33,7 @@ export default function AdminExpenses() {
       date: creating.date || new Date().toISOString().slice(0, 10),
       status: 'Pending',
       approvedBy: '',
-      receiptRef: `EXP-DOC-${Math.floor(100 + Math.random() * 900)}`,
+      receiptRef: `EXP-DOC-${uid().slice(0, 8)}`,
     }
     latestDB.expenses = [record, ...(latestDB.expenses || [])]
     setDB(latestDB)

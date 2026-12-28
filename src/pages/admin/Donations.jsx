@@ -3,7 +3,7 @@ import { HeartHandshake, Plus, Printer, Download } from 'lucide-react'
 import { getDB, setDB, uid, logAudit, useDatabaseStore } from '../../lib/db'
 import { formatDate, formatMoney, exportToCSV, openPrintableReport } from '../../lib/utils'
 import { useAuthStore, useNotificationStore } from '../../lib/authStore'
-import { PageHeader, StatCard, DataTable } from '../../components/ui/Table'
+import { PageHeader, StatCard, DataTable, Pagination } from '../../components/ui/Table'
 import { Modal } from '../../components/ui/Feedback'
 
 export default function AdminDonations() {
@@ -12,16 +12,23 @@ export default function AdminDonations() {
   const dbState = useDatabaseStore(s => s.db)
   const [openAdd, setOpenAdd] = useState(false)
   const [form, setForm] = useState({ donor: '', email: '', amount: 500, campaign: 'General Support', method: 'Bank Transfer', anonymous: false })
+  const [page, setPage] = useState(1)
 
   const donations = dbState.donations || []
   const total = donations.filter(d => d.status === 'Verified').reduce((s, d) => s + Number(d.amount || 0), 0)
+
+  const pageSize = 8
+  const totalPages = Math.max(1, Math.ceil(donations.length / pageSize))
+  const start = (page - 1) * pageSize
+  const end = start + pageSize
+  const paginatedDonations = donations.slice(start, end)
 
   const recordDonation = (e) => {
     e.preventDefault()
     const latestDB = getDB()
     const entry = {
       id: uid('don'),
-      ref: `DON-${Math.floor(1000 + Math.random() * 9000)}`,
+      ref: `DON-${uid().slice(0, 10)}`,
       donor: form.anonymous ? 'Anonymous' : form.donor,
       email: form.email || 'donor@adomchoir.org',
       amount: Number(form.amount),
@@ -76,10 +83,15 @@ export default function AdminDonations() {
           { key: 'method', label: 'Method' },
           { key: 'date', label: 'Date', sortable: true, render: (d) => formatDate(d.date) },
         ]}
-        data={donations}
+        data={paginatedDonations}
         actions={(d) => (
           <button onClick={() => printReceipt(d)} className="btn-ghost btn-sm text-brand-700"><Printer size={14} /> Receipt</button>
         )}
+      />
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        onPage={(p) => setPage(p)}
       />
 
       <Modal open={openAdd} onClose={() => setOpenAdd(false)} title="Record a gift received in person" size="sm">
